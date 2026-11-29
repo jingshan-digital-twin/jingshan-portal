@@ -70,6 +70,7 @@ export const INITIAL_BOOKED_COURT_KEYS: string[] = [
   'venue-wenfeng|2026-11-27|wf-1|19:00',
   'venue-wenfeng|2026-11-27|wf-2|20:00',
   'venue-senior|2026-11-27|sn-1|09:00',
+  'venue-senior|2026-11-27|sn-1|19:00',
   'venue-yongxing|2026-11-27|yx-1|19:00',
   'venue-international|2026-11-28|ic-1|15:00',
   'venue-international|2026-11-28|ic-3|10:00',

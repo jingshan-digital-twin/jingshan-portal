@@ -1,12 +1,13 @@
 import { MAP_ICONS } from '../components/portalMap'
+import type { CourtVenue, RadiusOption } from '../types/portal'
 
 export const VENUE_POI_FILTERS = [
-  { value: '全部', label: '全部周边' },
-  { value: '酒店', label: `${MAP_ICONS.hotel} 酒店` },
-  { value: '美食', label: `${MAP_ICONS.food} 美食` },
-  { value: '停车充电', label: `${MAP_ICONS.parking} 停车/充电` },
-  { value: '便民景点', label: `${MAP_ICONS.medical} 医疗/景点` },
-  { value: '康复理疗', label: `${MAP_ICONS.rehab} 康复理疗` },
+  { value: '全部', label: '全部业态', icon: '' },
+  { value: '美食', label: '美食', icon: MAP_ICONS.food },
+  { value: '住宿', label: '住宿', icon: MAP_ICONS.hotel },
+  { value: '景区', label: '景区', icon: MAP_ICONS.scenic },
+  { value: '娱乐', label: '娱乐', icon: MAP_ICONS.entertainment },
+  { value: '亲子', label: '亲子', icon: MAP_ICONS.family },
 ] as const
 
 export type MapPoiCategory = (typeof VENUE_POI_FILTERS)[number]['value']
@@ -19,60 +20,574 @@ export interface MapPoi {
   lng: number
   badgeIcon: string
   hotelId?: string
+  isCinema?: boolean
+  starLevel: 3 | 4 | 5
+  rating: number
   priceOrMeta: string
+  tag?: string
+  address: string
   desc: string
 }
 
-// 各球馆的周边商家和设施演示数据。
-export const VENUE_POIS: Record<string, MapPoi[]> = {
-  'venue-international': [
-    { name: '文峰花园酒店', category: '酒店', hotelId: 'hotel-wenfeng', lat: 31.0268, lng: 113.1132, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥318', desc: '距场馆0.8km · 赛事合作五星酒店 · 票根85折' },
-    { name: '京山国际网球公寓', category: '酒店', hotelId: 'hotel-apt-1', lat: 31.0262, lng: 113.1248, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥168', desc: '步行4分钟 · 短/长租拎包入住 · 含厨房洗衣机' },
-    { name: '京山网球运动酒店', category: '酒店', hotelId: 'hotel-sport', lat: 31.0168, lng: 113.1178, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥268', desc: '步行6分钟到赛场 · 免费冰袋与球拍穿线' },
-    { name: '桥米公馆(非遗鄂菜)', category: '美食', lat: 31.0238, lng: 113.1128, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥78', desc: '距场馆600m · 招牌桥米锅巴 · 票根85折' },
-    { name: '京源中心运动员餐厅', category: '美食', lat: 31.0185, lng: 113.1246, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥45', desc: '赛间营养简餐/低脂轻食 · 步行2分钟' },
-    { name: '国际中心P1停车场', category: '停车充电', lat: 31.0256, lng: 113.1192, badgeIcon: MAP_ICONS.parking, priceOrMeta: '剩84位', desc: '订场免费停3h · 含12个快充桩' },
-    { name: '温泉新区超充站', category: '停车充电', lat: 31.0222, lng: 113.1268, badgeIcon: MAP_ICONS.charger, priceOrMeta: '闲14桩', desc: '120kW超充 · 距场馆200m' },
-    { name: '赛场医疗急救/AED', category: '便民景点', lat: 31.0188, lng: 113.1136, badgeIcon: MAP_ICONS.medical, priceOrMeta: '24h值守', desc: '配备AED与赛后运动康复绿色通道' },
-  ],
-  'venue-training-base': [
-    { name: '京山国际网球公寓', category: '酒店', hotelId: 'hotel-apt-1', lat: 31.0276, lng: 113.1196, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥168', desc: '距训练基地300m · 陪读集训首选公寓' },
-    { name: '温泉新区青年公寓', category: '酒店', hotelId: 'hotel-youth-apt', lat: 31.0192, lng: 113.1278, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥138', desc: 'Loft复式短长租 · 球友共享客厅' },
-    { name: '京源温泉私汤民宿', category: '酒店', hotelId: 'hotel-hotspring', lat: 31.0286, lng: 113.1318, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥468', desc: '私汤入户 · 赛后泡温泉舒缓肌肉' },
-    { name: '省网校营养食堂', category: '美食', lat: 31.0258, lng: 113.1304, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥38', desc: '运动员配餐标准 · 干净卫生实惠' },
-    { name: '温泉土菜坊', category: '美食', lat: 31.0218, lng: 113.1316, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥62', desc: '现炖土鸡汤与京山桥米饭 · 票根85折' },
-    { name: '训练基地P2停车场', category: '停车充电', lat: 31.0278, lng: 113.1255, badgeIcon: MAP_ICONS.parking, priceOrMeta: '剩112位', desc: '大巴及自驾车位充足 · 免费停放' },
-    { name: '温泉新区超充站', category: '停车充电', lat: 31.0205, lng: 113.1214, badgeIcon: MAP_ICONS.charger, priceOrMeta: '闲18桩', desc: '120kW快充 · 满电即走' },
-    { name: '湖北省网球学校', category: '便民景点', lat: 31.0242, lng: 113.1182, badgeIcon: MAP_ICONS.scenic, priceOrMeta: '官方评测', desc: '体教融合示范校 · 五维能力晋升点' },
-  ],
-  'venue-wenfeng': [
-    { name: '锦江IU酒店(文峰店)', category: '酒店', lat: 31.0226, lng: 113.1074, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥132', desc: '步行5分钟到文峰球场 · 停车方便' },
-    { name: '惠亭湖畔精品酒店', category: '酒店', hotelId: 'hotel-lake', lat: 31.0142, lng: 113.1086, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥355', desc: '一线河景阳台 · 票根享85折' },
-    { name: '城市便捷酒店(新市)', category: '酒店', lat: 31.0222, lng: 113.1176, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥136', desc: '近文峰商圈 · 性价比高' },
-    { name: '文峰河畔夜市烧烤街', category: '美食', lat: 31.0152, lng: 113.1162, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥55', desc: '步行300m · 68家摊位 · 票根赠米茶' },
-    { name: '新市老字号桥米馆', category: '美食', lat: 31.0195, lng: 113.1188, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥48', desc: '地道京山桥米与排骨藕汤' },
-    { name: '文峰公园P2停车场', category: '停车充电', lat: 31.0168, lng: 113.1066, badgeIcon: MAP_ICONS.parking, priceOrMeta: '剩42位', desc: '距球场120m · 夜间好停车' },
-    { name: '文峰广场快充站', category: '停车充电', lat: 31.0226, lng: 113.1128, badgeIcon: MAP_ICONS.charger, priceOrMeta: '闲9桩', desc: '商场配套快充 · 步行4分钟' },
-    { name: '京山国际影城IMAX', category: '便民景点', lat: 31.0196, lng: 113.1058, badgeIcon: MAP_ICONS.cinema, priceOrMeta: '影票¥32起', desc: '中百广场4楼 · 赛后观影休闲' },
-  ],
-  'venue-senior': [
-    { name: '嘉泰大酒店(中百店)', category: '酒店', lat: 31.0252, lng: 113.1048, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥128', desc: '城区核心位置 · 步行6分钟到场' },
-    { name: '王府·君赞酒店', category: '酒店', lat: 31.0262, lng: 113.1116, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥258', desc: '品质商务酒店 · 含双早免费停车' },
-    { name: '京源大道私房鄂菜', category: '美食', lat: 31.0172, lng: 113.1066, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥52', desc: '本地市民口碑老店 · 现炒家常菜' },
-    { name: '老年大学免费停车场', category: '停车充电', lat: 31.0242, lng: 113.1092, badgeIcon: MAP_ICONS.parking, priceOrMeta: '剩36位', desc: '地面免费车位 · 进出便捷' },
-    { name: '京源大道市政充电桩', category: '停车充电', lat: 31.0178, lng: 113.1146, badgeIcon: MAP_ICONS.charger, priceOrMeta: '闲6桩', desc: '快充/慢充齐全' },
-    { name: '市人民医院运动康复', category: '便民景点', lat: 31.0238, lng: 113.1162, badgeIcon: MAP_ICONS.medical, priceOrMeta: '三甲保障', desc: '运动损伤诊疗与赛后理疗' },
-  ],
-  'venue-yongxing': [
-    { name: '丽枫酒店(汽车中心店)', category: '酒店', lat: 31.0156, lng: 113.1568, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥182', desc: '距永兴球馆600m · 舒适商务' },
-    { name: '豪威柏悦大酒店', category: '酒店', lat: 31.0074, lng: 113.1672, badgeIcon: MAP_ICONS.hotel, priceOrMeta: '¥162', desc: '近高铁站方向 · 免费停车' },
-    { name: '永兴土灶农家小院', category: '美食', lat: 31.0148, lng: 113.1678, badgeIcon: MAP_ICONS.food, priceOrMeta: '人均¥58', desc: '招牌柴火鸡与时令鲜蔬' },
-    { name: '永兴体育馆免费停车', category: '停车充电', lat: 31.0078, lng: 113.1578, badgeIcon: MAP_ICONS.parking, priceOrMeta: '剩68位', desc: '场馆门口超大免费停车场' },
-    { name: '永兴新能源超充站', category: '停车充电', lat: 31.0146, lng: 113.1622, badgeIcon: MAP_ICONS.charger, priceOrMeta: '闲10桩', desc: '120kW快充 · 免费停2h' },
-    { name: '永兴亲子运动驿站', category: '便民景点', lat: 31.0112, lng: 113.1688, badgeIcon: MAP_ICONS.scenic, priceOrMeta: '亲子¥68', desc: '无动力乐园 + 儿童短式网球区' },
-  ],
+export interface RankedMapPoi extends MapPoi {
+  distanceMeters: number
+  distanceText: string
 }
 
-export function getVenuePois(venueId: string): MapPoi[] {
-  return VENUE_POIS[venueId] ?? []
+export function radiusOptionToMeters(radius?: RadiusOption): number {
+  if (radius === '500m') return 500
+  if (radius === '2公里') return 2000
+  if (radius === '3公里') return 3000
+  if (radius === '5公里') return 5000
+  return 1000
+}
+
+export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)))
+}
+
+export function formatDistanceMeters(meters: number): string {
+  if (meters < 1000) return `${Math.max(50, Math.round(meters / 10) * 10)}m`
+  return `${(meters / 1000).toFixed(1)}km`
+}
+
+// 京山全域球场周边业态（美食 / 住宿 / 景区 / 娱乐 / 亲子），按真实地理坐标分布在 1km / 3km / 5km 服务圈内
+export const NEARBY_BUSINESS_POIS: MapPoi[] = [
+  // ===== 美食 =====
+  {
+    name: '桥米公馆（非遗鄂菜）',
+    category: '美食',
+    lat: 31.0238,
+    lng: 113.1152,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 5.0,
+    priceOrMeta: '人均¥78',
+    tag: '票根85折',
+    address: '温泉街道京山大道116号',
+    desc: '京山非遗鄂菜旗舰店，招牌国宝桥米锅巴与粉藕排骨汤。',
+  },
+  {
+    name: '文峰河畔夜市烧烤街',
+    category: '美食',
+    lat: 31.0156,
+    lng: 113.1155,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '人均¥55',
+    tag: '票根赠米茶',
+    address: '新市街道文峰公园南侧河畔',
+    desc: '68家夜宵摊位集聚，炭火烧烤、小龙虾与手工京山米茶。',
+  },
+  {
+    name: '惠亭湖野生鱼庄',
+    category: '美食',
+    lat: 31.0232,
+    lng: 113.0885,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '人均¥82',
+    tag: '鲜鱼现烹',
+    address: '新市街道惠亭湖东岸美食路9号',
+    desc: '惠亭湖现捕胖头鱼与刁子鱼，临湖景观包厢。',
+  },
+  {
+    name: '永兴土灶农家小院',
+    category: '美食',
+    lat: 31.0138,
+    lng: 113.1656,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '人均¥58',
+    tag: '柴火土鸡',
+    address: '永兴街道轻机大道东段82号',
+    desc: '农家柴火土鸡与时令鲜蔬，球友赛后聚餐优选。',
+  },
+  {
+    name: '京山桥米非遗体验餐厅',
+    category: '美食',
+    lat: 31.0072,
+    lng: 113.1392,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 4.8,
+    priceOrMeta: '人均¥68',
+    tag: '联盟商户',
+    address: '温泉街道轻机大道中段36号',
+    desc: '主打京山桥米主题宴与低脂运动餐，免费停车。',
+  },
+  {
+    name: '新市老字号桥米馆',
+    category: '美食',
+    lat: 31.0198,
+    lng: 113.1168,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '人均¥48',
+    tag: '本地口碑',
+    address: '新市街道文峰路42号',
+    desc: '三十年本地老店，现煲藕汤与桥米饭。',
+  },
+  {
+    name: '温泉土菜坊',
+    category: '美食',
+    lat: 31.0226,
+    lng: 113.1282,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '人均¥62',
+    tag: '票根85折',
+    address: '温泉街道网球大道22号',
+    desc: '现炖土鸡汤与农家小炒，距训练基地步行可达。',
+  },
+  {
+    name: '京源中心运动员餐厅',
+    category: '美食',
+    lat: 31.0195,
+    lng: 113.1228,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '人均¥45',
+    tag: '低脂轻食',
+    address: '温泉街道网球大道3号',
+    desc: '赛间营养简餐、能量沙拉与高蛋白轻食补给。',
+  },
+  {
+    name: '京源大道私房鄂菜',
+    category: '美食',
+    lat: 31.0182,
+    lng: 113.1068,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '人均¥52',
+    address: '新市街道京源大道108号',
+    desc: '本地家常现炒鄂菜，出餐快性价比高。',
+  },
+  {
+    name: '轻机大道桥米私厨',
+    category: '美食',
+    lat: 31.0085,
+    lng: 113.1582,
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '人均¥54',
+    address: '永兴街道轻机大道东段52号',
+    desc: '现炒荆楚风味与桥米焖饭，距永兴球馆350m。',
+  },
+
+  // ===== 住宿 =====
+  {
+    name: '天沐温泉度假酒店',
+    category: '住宿',
+    lat: 31.0318,
+    lng: 113.1422,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-hotspring',
+    starLevel: 5,
+    rating: 5.0,
+    priceOrMeta: '¥468起',
+    tag: '含私汤门票',
+    address: '温泉街道天沐温泉度假大道1号',
+    desc: '园林式温泉度假酒店，入住畅泡天然富锶偏硅酸温泉。',
+  },
+  {
+    name: '文峰花园酒店',
+    category: '住宿',
+    lat: 31.0246,
+    lng: 113.1146,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-wenfeng',
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '¥318起',
+    tag: '赛事合作',
+    address: '温泉街道京山大道128号',
+    desc: '赛事合作五星标准酒店，凭票根85折含运动早餐。',
+  },
+  {
+    name: '惠亭湖畔精品酒店',
+    category: '住宿',
+    lat: 31.0154,
+    lng: 113.1088,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-lake',
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '¥355起',
+    tag: '票根85折',
+    address: '新市街道文峰西路88号',
+    desc: '一线河景露台房型，距文峰球场步行5分钟。',
+  },
+  {
+    name: '京源温泉私汤民宿',
+    category: '住宿',
+    lat: 31.0268,
+    lng: 113.1286,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-hotspring',
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '¥428起',
+    tag: '私汤入户',
+    address: '温泉街道温泉东路18号',
+    desc: '独栋私汤庭院，赛后泡泉放松肌肉优选。',
+  },
+  {
+    name: '京山网球运动酒店',
+    category: '住宿',
+    lat: 31.0188,
+    lng: 113.1188,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-sport',
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '¥268起',
+    tag: '免费穿线',
+    address: '温泉街道网球大道8号',
+    desc: '球友主题运动酒店，提供冰袋与球拍穿线服务。',
+  },
+  {
+    name: '京山国际网球公寓',
+    category: '住宿',
+    lat: 31.0258,
+    lng: 113.1218,
+    badgeIcon: MAP_ICONS.hotel,
+    hotelId: 'hotel-apt-1',
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '¥168起',
+    tag: '短长租皆宜',
+    address: '温泉街道网球大道18号',
+    desc: '精装拎包入住，含厨房洗衣机，陪读集训首选。',
+  },
+  {
+    name: '王府·君赞酒店',
+    category: '住宿',
+    lat: 31.0235,
+    lng: 113.1095,
+    badgeIcon: MAP_ICONS.hotel,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '¥258起',
+    tag: '含双早',
+    address: '新市街道京源大道162号',
+    desc: '城区品质商务酒店，免费停车近老年大学球场。',
+  },
+  {
+    name: '丽枫酒店（汽车中心店）',
+    category: '住宿',
+    lat: 31.0145,
+    lng: 113.1578,
+    badgeIcon: MAP_ICONS.hotel,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '¥182起',
+    tag: '免费停车',
+    address: '永兴街道轻机大道东段40号',
+    desc: '距永兴球馆500m，舒适商务房型。',
+  },
+  {
+    name: '锦江IU酒店（文峰店）',
+    category: '住宿',
+    lat: 31.0218,
+    lng: 113.1078,
+    badgeIcon: MAP_ICONS.hotel,
+    starLevel: 3,
+    rating: 4.6,
+    priceOrMeta: '¥132起',
+    address: '新市街道文峰路6号',
+    desc: '高性价比连锁酒店，步行可达文峰球场与夜市。',
+  },
+
+  // ===== 景区 =====
+  {
+    name: '天沐温泉生态度假区',
+    category: '景区',
+    lat: 31.0312,
+    lng: 113.1415,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 5,
+    rating: 5.0,
+    priceOrMeta: '票根价¥128',
+    tag: '4A温泉景区',
+    address: '温泉街道天沐温泉度假大道1号',
+    desc: '40余座天然园林矿物质汤池，打球+泡泉招牌组合。',
+  },
+  {
+    name: '惠亭湖国家湿地公园',
+    category: '景区',
+    lat: 31.0245,
+    lng: 113.0895,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '免费开放',
+    tag: '国家湿地',
+    address: '新市街道惠亭湖湿地公园东门',
+    desc: '千亩水面与杉林栈道，赛后环湖漫步吸氧。',
+  },
+  {
+    name: '京山网球文化展示馆',
+    category: '景区',
+    lat: 31.0232,
+    lng: 113.1208,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '免费预约',
+    tag: '网球地标',
+    address: '温泉街道网球大道2号',
+    desc: '沉浸式了解中国网球之乡发展史与历届赛事荣光。',
+  },
+  {
+    name: '文峰公园滨水生态绿道',
+    category: '景区',
+    lat: 31.0172,
+    lng: 113.1112,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '免费入园',
+    tag: '城市氧吧',
+    address: '新市街道文峰路18号文峰公园',
+    desc: '环湖亲水步道与观景亭台，紧邻文峰公园球场。',
+  },
+  {
+    name: '文峰山森林公园观景台',
+    category: '景区',
+    lat: 31.0018,
+    lng: 113.1052,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '免费入园',
+    tag: '登高揽胜',
+    address: '新市街道文峰山森林步道入口',
+    desc: '登顶俯瞰京山城区与温泉新区全景。',
+  },
+  {
+    name: '永兴河滨湿地公园',
+    category: '景区',
+    lat: 31.0092,
+    lng: 113.1665,
+    badgeIcon: MAP_ICONS.scenic,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '免费入园',
+    address: '永兴街道河滨生态绿道东入口',
+    desc: '河岸林荫慢跑道与观景木栈道。',
+  },
+
+  // ===== 娱乐 =====
+  {
+    name: '京山国际影城（IMAX厅）',
+    category: '娱乐',
+    lat: 31.0202,
+    lng: 113.1082,
+    badgeIcon: MAP_ICONS.entertainment,
+    isCinema: true,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '影票¥32起',
+    tag: '在线选座',
+    address: '新市街道中百广场4楼',
+    desc: 'IMAX激光巨幕与杜比厅，支持在线实时选座购票。',
+  },
+  {
+    name: '天沐温泉康养SPA馆',
+    category: '娱乐',
+    lat: 31.0298,
+    lng: 113.1392,
+    badgeIcon: MAP_ICONS.entertainment,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '¥198/次',
+    tag: '赛后理疗',
+    address: '温泉街道天沐康养中心二楼',
+    desc: '筋膜舒缓SPA与汗蒸休憩区，快速消除打球疲劳。',
+  },
+  {
+    name: '温泉球友运动休闲SPA',
+    category: '娱乐',
+    lat: 31.0208,
+    lng: 113.1246,
+    badgeIcon: MAP_ICONS.entertainment,
+    starLevel: 5,
+    rating: 4.8,
+    priceOrMeta: '¥138/次',
+    tag: '运动恢复',
+    address: '温泉街道网球大道12号',
+    desc: '运动拉伸放松、茶歇与赛事直播观赛厅。',
+  },
+  {
+    name: '文峰星光量贩KTV旗舰店',
+    category: '娱乐',
+    lat: 31.0196,
+    lng: 113.1112,
+    badgeIcon: MAP_ICONS.entertainment,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '¥98/3h',
+    tag: '票根赠果盘',
+    address: '新市街道文峰广场3楼',
+    desc: 'JBL环绕音响与主题聚会包厢，夜场球友聚会欢唱。',
+  },
+  {
+    name: '惠亭湖畔中医理疗足浴馆',
+    category: '娱乐',
+    lat: 31.0218,
+    lng: 113.0772,
+    badgeIcon: MAP_ICONS.entertainment,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '¥118/次',
+    address: '新市街道惠亭湖西路12号',
+    desc: '运动推拿、中药足浴与艾灸理疗。',
+  },
+  {
+    name: '永兴星光台球影咖俱乐部',
+    category: '娱乐',
+    lat: 31.0132,
+    lng: 113.1596,
+    badgeIcon: MAP_ICONS.entertainment,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '¥48/h',
+    address: '永兴街道轻机大道商业广场2楼',
+    desc: '星牌台球桌与私享影音包间，夜间营业至02:00。',
+  },
+
+  // ===== 亲子 =====
+  {
+    name: '省网校亲子网球体验区',
+    category: '亲子',
+    lat: 31.0248,
+    lng: 113.1216,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '亲子¥58',
+    tag: '儿童短式网球',
+    address: '温泉街道网球大道16号东侧',
+    desc: '低气压海绵球趣味闯关，4-12岁萌娃零门槛体验网球。',
+  },
+  {
+    name: '永兴亲子运动休闲驿站',
+    category: '亲子',
+    lat: 31.0118,
+    lng: 113.1652,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '亲子¥68',
+    tag: '无动力+萌宠',
+    address: '永兴街道轻机大道东延伸段66号',
+    desc: '彩虹滑道、迷你网球启蒙区与萌宠投喂园。',
+  },
+  {
+    name: '京山童趣网球主题亲子园',
+    category: '亲子',
+    lat: 31.0252,
+    lng: 113.0928,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '亲子¥88',
+    tag: '家长咖啡吧',
+    address: '新市街道惠亭湖东路18号',
+    desc: '儿童迷你球场、蹦床沙池与网球主题手工课。',
+  },
+  {
+    name: '文峰公园亲子无动力乐园',
+    category: '亲子',
+    lat: 31.0168,
+    lng: 113.1138,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '免费开放',
+    tag: '距球场200m',
+    address: '新市街道文峰公园东区草坪',
+    desc: '滑梯攀爬架与沙池草坪，大人打球孩子撒欢。',
+  },
+  {
+    name: '温泉生态萌宠奇趣牧场',
+    category: '亲子',
+    lat: 31.0382,
+    lng: 113.1355,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 4,
+    rating: 4.8,
+    priceOrMeta: '亲子¥55',
+    tag: '羊驼梅花鹿',
+    address: '温泉街道生态农旅大道9号',
+    desc: '羊驼、梅花鹿亲密投喂与田园小火车。',
+  },
+  {
+    name: '市民文化中心亲子绘本馆',
+    category: '亲子',
+    lat: 31.0226,
+    lng: 113.1116,
+    badgeIcon: MAP_ICONS.family,
+    starLevel: 4,
+    rating: 4.7,
+    priceOrMeta: '免费入馆',
+    address: '新市街道文化馆一楼西厅',
+    desc: '恒温亲子阅读空间与周末绘本故事会。',
+  },
+]
+
+// 保留按场馆查询的兼容映射（返回全域点位，具体范围由实时地理距离过滤）
+export const VENUE_POIS: Record<string, MapPoi[]> = {
+  'venue-international': NEARBY_BUSINESS_POIS,
+  'venue-training-base': NEARBY_BUSINESS_POIS,
+  'venue-wenfeng': NEARBY_BUSINESS_POIS,
+  'venue-senior': NEARBY_BUSINESS_POIS,
+  'venue-yongxing': NEARBY_BUSINESS_POIS,
+}
+
+export function getVenuePois(_venueId: string): MapPoi[] {
+  return NEARBY_BUSINESS_POIS
+}
+
+export function findVenuePoi(name: string): MapPoi | undefined {
+  return NEARBY_BUSINESS_POIS.find((entry) => entry.name === name)
+}
+
+export function getRankedVenuePois(
+  venue: Pick<CourtVenue, 'lat' | 'lng'> | null | undefined,
+  radius: RadiusOption,
+  category: MapPoiCategory = '全部',
+): RankedMapPoi[] {
+  if (!venue) return []
+  const maxMeters = radiusOptionToMeters(radius)
+  return NEARBY_BUSINESS_POIS
+    .map((poi) => {
+      const distanceMeters = haversineMeters(venue.lat, venue.lng, poi.lat, poi.lng)
+      return {
+        ...poi,
+        distanceMeters,
+        distanceText: formatDistanceMeters(distanceMeters),
+      }
+    })
+    .filter((poi) => poi.distanceMeters <= maxMeters && (category === '全部' || poi.category === category))
+    .sort((a, b) =>
+      b.starLevel - a.starLevel
+      || b.rating - a.rating
+      || a.distanceMeters - b.distanceMeters,
+    )
 }

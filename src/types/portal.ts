@@ -1,5 +1,5 @@
 export type ModuleId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
-export type RadiusOption = '500m' | '1公里' | '2公里'
+export type RadiusOption = '500m' | '1公里' | '2公里' | '3公里' | '5公里'
 export type VisitorOrigin =
   | '武汉市（省内游客）'
   | '北京市（省外游客）'

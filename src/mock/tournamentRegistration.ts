@@ -4,7 +4,7 @@ import { PORTAL_TOURNAMENTS, type PortalTournament, type TournamentDivision } fr
 import { INITIAL_YOUTH_TOURNAMENTS } from './trainingData'
 
 type RegistrationEvent = Pick<PortalTournament,
-  'id' | 'name' | 'photo' | 'venue' | 'venueId' | 'dateRange' | 'summary' | 'typeBadge' | 'noticeList' | 'status' | 'divisions'
+  'id' | 'name' | 'photo' | 'venue' | 'venueId' | 'dateText' | 'dateRange' | 'summary' | 'typeBadge' | 'noticeList' | 'status' | 'divisions'
 >
 
 const clayTournament = INITIAL_YOUTH_TOURNAMENTS.find((event) => event.id === 'yt-2')!
@@ -14,6 +14,7 @@ const legacyEvent: RegistrationEvent = {
   photo: '/images/tournament_1.jpg',
   venue: clayTournament.venue,
   venueId: 'venue-training-base',
+  dateText: clayTournament.dateRange,
   dateRange: clayTournament.dateRange,
   summary: clayTournament.desc,
   typeBadge: clayTournament.levelBadge,

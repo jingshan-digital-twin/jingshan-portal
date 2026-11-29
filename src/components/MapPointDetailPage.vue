@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { VENUE_POIS } from '../mock/venuePois'
+import { findVenuePoi } from '../mock/venuePois'
 import { usePortalStore } from '../store/usePortalStore'
 import type { DetailPagePayload } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
@@ -18,15 +18,21 @@ const point = computed(() => {
       icon: lot.isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
       description: lot.note, address: lot.address, lat: lot.lat, lng: lot.lng,
       highlight: `空余 ${lot.remain} / ${lot.total} ${lot.isCharger ? '桩' : '位'}`,
+      starText: '',
     }
   }
-  const poi = VENUE_POIS[source]?.find(entry => entry.name === id)
+  const poi = findVenuePoi(id)
   if (!poi) return
-  const nearbyCourt = state.courts.find(entry => entry.id === source)
   return {
-    title: poi.name, category: poi.category, icon: poi.badgeIcon,
-    description: poi.desc, address: nearbyCourt ? nearbyCourt.name + '周边' : poi.name,
-    lat: poi.lat, lng: poi.lng, highlight: poi.priceOrMeta,
+    title: poi.name,
+    category: poi.category,
+    icon: poi.badgeIcon,
+    description: poi.desc,
+    address: poi.address,
+    lat: poi.lat,
+    lng: poi.lng,
+    highlight: poi.priceOrMeta,
+    starText: `${'★'.repeat(poi.starLevel)} ${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`,
   }
 })
 const links = computed(() => {
@@ -43,7 +49,10 @@ function navigate() {
   <main class="container stage-wrap">
     <button type="button" class="btn-ghost mb-16" @click="closeDetailPage">← 返回地图</button>
     <section v-if="point" class="card card-pad">
-      <span class="tag green">{{ point.category }}</span>
+      <div class="flex-row mb-8" style="gap: 8px">
+        <span class="tag green">{{ point.category }}</span>
+        <span v-if="point.starText" class="tag gold">{{ point.starText }}</span>
+      </div>
       <h1>{{ point.title }}</h1>
       <p>{{ point.description }}</p>
       <p class="flex-row"><strong>{{ point.highlight }}</strong><span>📍 {{ point.address }}</span></p>

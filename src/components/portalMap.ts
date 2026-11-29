@@ -20,8 +20,24 @@ export const MAP_ICONS = {
   restriction: '🚦',
   shop: '🛍️',
   cinema: '🎬',
+  entertainment: '🎬',
+  family: '🎠',
+  shuttle: '🚌',
+  rail: '🚄',
   location: '📍',
 } as const
+
+export type MapPinTone =
+  | 'court'
+  | 'food'
+  | 'hotel'
+  | 'scenic'
+  | 'entertainment'
+  | 'family'
+  | 'parking'
+  | 'charger'
+  | 'amenity'
+  | 'alert'
 
 export const JINGSHAN_MAP_CENTER: [number, number] = [31.0218, 113.1195]
 export type MapBasemap = 'vector' | 'satellite'
@@ -34,6 +50,7 @@ type PopupAction = {
 interface MapPopupContent {
   title: string
   icon: string
+  tone?: MapPinTone
   photo?: string
   description?: string
   highlight?: string
@@ -43,7 +60,7 @@ interface MapPopupContent {
 export function createPortalMap(element: HTMLElement, center: L.LatLngExpression, zoom: number) {
   const map = L.map(element, { center, zoom, scrollWheelZoom: true, zoomControl: false })
   L.control.zoom({ position: 'bottomright', zoomInTitle: '放大', zoomOutTitle: '缩小' }).addTo(map)
-  L.control.scale({ imperial: false }).addTo(map)
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
   return map
 }
 
@@ -87,6 +104,8 @@ function createMapIcon(icon: string) {
 function createPopupCard(content: MapPopupContent) {
   const card = document.createElement('article')
   card.className = 'portal-map-popup'
+  if (content.tone) card.dataset.tone = content.tone
+
   if (content.photo) {
     const photo = document.createElement('img')
     photo.className = 'portal-map-popup-cover'
@@ -121,6 +140,8 @@ function createPopupCard(content: MapPopupContent) {
       highlight.textContent = content.highlight
       footer.append(highlight)
     }
+    const buttons = document.createElement('div')
+    buttons.className = 'portal-map-popup-btns'
     for (const action of content.actions ?? []) {
       const className = action.secondary ? 'btn-ghost' : 'btn-primary'
       if ('href' in action) {
@@ -130,16 +151,17 @@ function createPopupCard(content: MapPopupContent) {
         link.target = '_blank'
         link.rel = 'noopener'
         link.textContent = action.label
-        footer.append(link)
+        buttons.append(link)
       } else {
         const button = document.createElement('button')
         button.type = 'button'
         button.className = className
         button.textContent = action.label
         button.addEventListener('click', action.run)
-        footer.append(button)
+        buttons.append(button)
       }
     }
+    if (buttons.childElementCount) footer.append(buttons)
     body.append(footer)
   }
   card.append(body)
@@ -149,18 +171,23 @@ function createPopupCard(content: MapPopupContent) {
 export function bindPortalMapPopup(layer: L.Marker | L.Polyline, content: MapPopupContent) {
   layer.bindPopup(createPopupCard(content), {
     className: 'portal-map-popup-frame',
-    minWidth: 250,
-    maxWidth: 280,
-    autoPanPadding: [24, 24],
+    minWidth: 256,
+    maxWidth: 296,
+    autoPanPadding: [30, 30],
   })
 }
 
 export function addPortalMapMarker(
   layers: L.LayerGroup,
   position: L.LatLngExpression,
-  content: MapPopupContent & { label: string; compact?: boolean },
+  content: MapPopupContent & { label: string; compact?: boolean; pulse?: boolean },
   zIndexOffset = 0,
 ) {
+  const wrap = document.createElement('span')
+  wrap.className = 'portal-map-pin-wrap'
+  if (content.tone) wrap.dataset.tone = content.tone
+  if (content.pulse) wrap.classList.add('has-pulse')
+
   const pin = document.createElement('span')
   pin.className = 'portal-map-pin'
   if (content.compact) pin.classList.add('is-compact')
@@ -168,15 +195,16 @@ export function addPortalMapMarker(
   label.className = 'portal-map-pin-text'
   label.textContent = content.label
   pin.append(createMapIcon(content.icon), label)
+  wrap.append(pin)
 
   const name = content.title === content.label ? content.title : `${content.title}，${content.label}`
   const marker = L.marker(position, {
     icon: L.divIcon({
       className: 'portal-map-marker',
-      html: pin,
+      html: wrap,
       iconSize: [0, 0],
       iconAnchor: [0, 0],
-      popupAnchor: [0, -34],
+      popupAnchor: [0, -38],
     }),
     title: name,
     riseOnHover: true,
@@ -186,13 +214,34 @@ export function addPortalMapMarker(
   bindPortalMapPopup(marker, content)
   marker.on('popupopen', () => {
     marker.getElement()?.classList.add('is-selected')
-    marker.setZIndexOffset(zIndexOffset + 1000)
+    marker.setZIndexOffset(zIndexOffset + 1500)
   })
   marker.on('popupclose', () => {
     marker.getElement()?.classList.remove('is-selected')
     marker.setZIndexOffset(zIndexOffset)
   })
   return marker.addTo(layers)
+}
+
+export function addMapBadgeLabel(
+  layers: L.LayerGroup,
+  position: L.LatLngExpression,
+  text: string,
+  variant: 'radius' | 'distance' = 'distance',
+) {
+  const badge = document.createElement('span')
+  badge.className = `portal-map-float-badge is-${variant}`
+  badge.textContent = text
+  return L.marker(position, {
+    icon: L.divIcon({
+      className: 'portal-map-badge-anchor',
+      html: badge,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    }),
+    interactive: false,
+    zIndexOffset: 900,
+  }).addTo(layers)
 }
 
 export function mapNavigationActions(title: string, description: string, lat: number, lng: number): PopupAction[] {

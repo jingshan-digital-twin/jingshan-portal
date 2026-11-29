@@ -2,13 +2,20 @@
 import L from 'leaflet'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePortalStore } from '../store/usePortalStore'
-import { getVenuePois, type MapPoiCategory, type MapPoi } from '../mock/venuePois'
-import { REHAB_CENTERS, rehabDetail } from '../mock/trainingData'
+import {
+  formatDistanceMeters,
+  getRankedVenuePois,
+  haversineMeters,
+  radiusOptionToMeters,
+  type MapPoiCategory,
+  type RankedMapPoi,
+} from '../mock/venuePois'
 import { INITIAL_COURTS } from '../mock/data'
 import { HOTEL_PROFILES } from '../mock/details'
 import type { CourtVenue, RadiusOption } from '../types/portal'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import {
+  addMapBadgeLabel,
   addPortalMapMarker,
   bindPortalMapPopup,
   createPortalMap,
@@ -17,9 +24,10 @@ import {
   mapNavigationActions,
   setPortalMapTiles,
   type MapBasemap,
+  type MapPinTone,
 } from './portalMap'
 
-const { openVenueDetail, openHotelDetail, openCinemaDetail, openDetailPage, openPhoto } = usePortalStore()
+const { openVenueDetail, openHotelDetail, openCinemaDetail, openDetailPage } = usePortalStore()
 
 export interface AmenityMapPoint {
   key: '卫生间' | '医疗点' | '充电桩' | 'ATM' | '母婴室'
@@ -32,38 +40,56 @@ export interface AmenityMapPoint {
   address?: string
 }
 
-const props = defineProps<{
+interface FocusedHudInfo {
+  icon: string
+  name: string
+  meta: string
+  kind: 'poi' | 'facility' | 'amenity'
+}
+
+const props = withDefaults(defineProps<{
   mode: 'courts' | 'traffic' | 'amenities'
   radius?: RadiusOption
   selectedVenue?: CourtVenue | null
   courtDate?: string
   venues?: CourtVenue[]
   poiCategory?: MapPoiCategory
+  selectedPoiName?: string
+  showNearbyRing?: boolean
+  compactHeight?: boolean
   customAmenities?: AmenityMapPoint[]
   parkingLocations?: { id: string; name: string; address: string; lat: number; lng: number; remain: number; total: number; isCharger?: boolean }[]
   selectedLocationId?: string
   trafficPreviewCenter?: [number, number]
-}>()
+}>(), {
+  showNearbyRing: true,
+})
 
 const emit = defineEmits<{
   (e: 'amenity-detail', name: string): void
   (e: 'select-venue', venueId: string): void
+  (e: 'book-venue', venueId: string): void
+  (e: 'select-poi', poiName: string | undefined): void
   (e: 'select-location', locationId: string): void
 }>()
 
 const mapEl = ref<HTMLDivElement | null>(null)
 const baseType = ref<MapBasemap>('vector')
+const focusedHud = ref<FocusedHudInfo | null>(null)
 
 let map: L.Map | null = null
 let tileLayers: L.LayerGroup | undefined
 let overlayGroup: L.LayerGroup | null = null
-const locationMarkers = new Map<string, L.Marker>()
+let focusGroup: L.LayerGroup | null = null
+const locationMarkers = new Map<string, { marker: L.Marker; lat: number; lng: number; icon: string; name: string; meta: string }>()
+const poiMarkers = new Map<string, { marker: L.Marker; poi: RankedMapPoi }>()
 const internationalCourtPhoto = INITIAL_COURTS.find((venue) => venue.id === 'venue-international')?.photo
 const hotelPhotos = new Map(HOTEL_PROFILES.map((hotel) => [hotel.id, hotel.photo]))
 
 const basemapUnavailable = ref(false)
 const venueMarkers = new Map<string, L.Marker>()
 let venueToReopen: string | undefined
+let activeFocusedMarker: L.Marker | null = null
 
 const amenityIcons: Record<AmenityMapPoint['key'], string> = {
   '卫生间': MAP_ICONS.restroom,
@@ -72,62 +98,258 @@ const amenityIcons: Record<AmenityMapPoint['key'], string> = {
   ATM: MAP_ICONS.atm,
   '母婴室': MAP_ICONS.nursery,
 }
+
+const categoryToneMap: Record<Exclude<MapPoiCategory, '全部'>, MapPinTone> = {
+  美食: 'food',
+  住宿: 'hotel',
+  景区: 'scenic',
+  娱乐: 'entertainment',
+  亲子: 'family',
+}
+
 const courtLegend = [
-  { icon: MAP_ICONS.court, label: '球场' },
-  { icon: MAP_ICONS.hotel, label: '酒店' },
-  { icon: MAP_ICONS.food, label: '美食' },
-  { icon: MAP_ICONS.parking, label: '停车' },
-  { icon: MAP_ICONS.charger, label: '充电' },
-  { icon: MAP_ICONS.medical, label: '医疗' },
-  { icon: MAP_ICONS.scenic, label: '便民景点' },
-  { icon: MAP_ICONS.cinema, label: '影城' },
-  { icon: MAP_ICONS.rehab, label: '康复理疗' },
+  { icon: MAP_ICONS.court, label: '球场', color: '#0b7352' },
+  { icon: MAP_ICONS.food, label: '美食', color: '#e85525' },
+  { icon: MAP_ICONS.hotel, label: '住宿', color: '#2563eb' },
+  { icon: MAP_ICONS.scenic, label: '景区', color: '#15803d' },
+  { icon: MAP_ICONS.entertainment, label: '娱乐', color: '#7c3aed' },
+  { icon: MAP_ICONS.family, label: '亲子', color: '#d97706' },
 ]
+
 const amenityLegend = [
-  { icon: MAP_ICONS.court, label: '球场' },
-  ...Object.entries(amenityIcons).map(([label, icon]) => ({ label, icon })),
+  { icon: MAP_ICONS.court, label: '球场', color: '#0b7352' },
+  ...Object.entries(amenityIcons).map(([label, icon]) => ({
+    label,
+    icon,
+    color: label === '充电桩' ? '#0891b2' : '#0f766e',
+  })),
 ]
+
+const VENUE_FACILITY_COORDS: Record<string, { parking: [number, number]; charger: [number, number] }> = {
+  'venue-international': { parking: [31.0244, 113.1185], charger: [31.0212, 113.1242] },
+  'venue-training-base': { parking: [31.0268, 113.1252], charger: [31.0216, 113.1228] },
+  'venue-wenfeng': { parking: [31.0172, 113.1098], charger: [31.0214, 113.1136] },
+  'venue-senior': { parking: [31.0234, 113.1094], charger: [31.0188, 113.1132] },
+  'venue-yongxing': { parking: [31.0088, 113.1592], charger: [31.0138, 113.1636] },
+}
 
 const activeCenter = computed<[number, number]>(() =>
   props.trafficPreviewCenter ?? (props.selectedVenue ? [props.selectedVenue.lat, props.selectedVenue.lng] : JINGSHAN_MAP_CENTER),
 )
 
-const radiusMeters = computed(() => props.radius === '500m' ? 500 : props.radius === '2公里' ? 2000 : 1000)
-const poiCategory = computed(() => props.poiCategory ?? '全部')
-const nearbyRehab = computed(() => {
-  if (!props.selectedVenue || (poiCategory.value !== '全部' && poiCategory.value !== '康复理疗')) return []
-  const center = L.latLng(activeCenter.value)
-  return REHAB_CENTERS.filter((item) => center.distanceTo([item.lat, item.lng]) <= radiusMeters.value)
-})
+const radiusMeters = computed(() => radiusOptionToMeters(props.radius))
+const poiCategory = computed<MapPoiCategory>(() => props.poiCategory ?? '全部')
+const nearbyVisible = computed(() => props.showNearbyRing !== false)
 
-const activePois = computed(() => {
-  const venue = props.selectedVenue
-  if (!venue) return []
-  const center = L.latLng(venue.lat, venue.lng)
-  return getVenuePois(venue.id).filter((poi) =>
-    (poiCategory.value === '全部' || poi.category === poiCategory.value)
-    && center.distanceTo([poi.lat, poi.lng]) <= radiusMeters.value,
-  )
+const activePois = computed<RankedMapPoi[]>(() => {
+  if (!props.selectedVenue || !nearbyVisible.value) return []
+  return getRankedVenuePois(props.selectedVenue, props.radius ?? '1公里', poiCategory.value)
 })
 
 const visibleCourtLegend = computed(() => {
-  const icons = new Set([MAP_ICONS.court, ...activePois.value.map((poi) => poi.badgeIcon)])
-  if (nearbyRehab.value.length) icons.add(MAP_ICONS.rehab)
+  const icons = new Set<string>([MAP_ICONS.court, ...activePois.value.map((poi) => poi.badgeIcon)])
   return courtLegend.filter((entry) => icons.has(entry.icon))
 })
 
-function registerLocation(id: string, marker: L.Marker) {
-  locationMarkers.set(id, marker)
-  marker.on('popupopen', () => emit('select-location', id))
+function clearFocusHighlight(notify = false) {
+  focusGroup?.clearLayers()
+  if (activeFocusedMarker) {
+    activeFocusedMarker.getElement()?.classList.remove('is-focused')
+    activeFocusedMarker = null
+  }
+  focusedHud.value = null
+  if (notify) emit('select-poi', undefined)
+}
+
+function formatTravelTag(meters: number): string {
+  const distText = formatDistanceMeters(meters)
+  if (meters <= 750) {
+    return `${distText} · 步行${Math.max(2, Math.round(meters / 75))}分`
+  }
+  return `${distText} · 驾车${Math.max(2, Math.round(meters / 450))}分`
+}
+
+function drawFocusConnector(targetLat: number, targetLng: number, distanceLabel: string) {
+  if (!focusGroup || !props.selectedVenue) return
+  const from: L.LatLngTuple = [props.selectedVenue.lat, props.selectedVenue.lng]
+  const to: L.LatLngTuple = [targetLat, targetLng]
+
+  L.polyline([from, to], {
+    color: '#0b7352',
+    weight: 7,
+    opacity: 0.16,
+    lineCap: 'round',
+    interactive: false,
+  }).addTo(focusGroup)
+
+  L.polyline([from, to], {
+    color: '#0b7352',
+    weight: 2.8,
+    dashArray: '7 7',
+    opacity: 0.92,
+    lineCap: 'round',
+    interactive: false,
+  }).addTo(focusGroup)
+
+  const mid: L.LatLngTuple = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
+  addMapBadgeLabel(focusGroup, mid, distanceLabel, 'distance')
+}
+
+function frameOriginAndTarget(targetLat: number, targetLng: number) {
+  if (!map) return
+  if (props.selectedVenue) {
+    const bounds = L.latLngBounds(
+      [props.selectedVenue.lat, props.selectedVenue.lng],
+      [targetLat, targetLng],
+    )
+    map.fitBounds(bounds, { paddingTopLeft: [56, 200], paddingBottomRight: [56, 62], maxZoom: 16, animate: false })
+  } else {
+    map.setView([targetLat, targetLng], Math.max(map.getZoom(), 15), { animate: false })
+  }
+}
+
+function resetViewToServiceCircle() {
+  clearFocusHighlight(true)
+  map?.closePopup()
+  if (!map) return
+  if (props.mode === 'courts' && props.selectedVenue) {
+    const bounds = L.latLng(activeCenter.value).toBounds(radiusMeters.value * 2)
+    map.fitBounds(bounds, { padding: [54, 42], maxZoom: 16, animate: true, duration: 0.4 })
+  }
+}
+
+function registerLocation(
+  id: string,
+  marker: L.Marker,
+  meta: { lat: number; lng: number; icon: string; name: string; meta: string },
+) {
+  locationMarkers.set(id, { marker, ...meta })
+  marker.on('popupopen', () => {
+    emit('select-location', id)
+    if (props.mode === 'amenities') {
+      highlightLocationEntry(id, false)
+    }
+  })
+}
+
+function highlightLocationEntry(id: string, shouldFrame: boolean) {
+  const entry = locationMarkers.get(id)
+  if (!entry) return
+  clearFocusHighlight(false)
+  activeFocusedMarker = entry.marker
+  entry.marker.getElement()?.classList.add('is-focused')
+  entry.marker.setZIndexOffset(2200)
+  if (props.selectedVenue && props.mode === 'amenities') {
+    const meters = haversineMeters(props.selectedVenue.lat, props.selectedVenue.lng, entry.lat, entry.lng)
+    drawFocusConnector(entry.lat, entry.lng, formatTravelTag(meters))
+  }
+  focusedHud.value = {
+    icon: entry.icon,
+    name: entry.name,
+    meta: entry.meta,
+    kind: 'amenity',
+  }
+  if (shouldFrame) {
+    frameOriginAndTarget(entry.lat, entry.lng)
+  }
+  if (!entry.marker.isPopupOpen()) entry.marker.openPopup()
 }
 
 function openSelectedLocation() {
-  const marker = locationMarkers.get(props.selectedLocationId ?? '')
-  if (marker && !marker.isPopupOpen()) marker.openPopup()
+  const id = props.selectedLocationId
+  if (!id) return
+  highlightLocationEntry(id, true)
 }
 
 function openVenueLocation(id: string) {
+  clearFocusHighlight(true)
+  if (id !== props.selectedVenue?.id) {
+    venueToReopen = id
+    emit('select-venue', id)
+    return
+  }
   venueMarkers.get(id)?.openPopup()
+}
+
+function focusPoiOnMap(name: string, shouldFrame = true) {
+  const entry = poiMarkers.get(name)
+  if (!entry) return
+  clearFocusHighlight(false)
+  const { marker, poi } = entry
+  activeFocusedMarker = marker
+  marker.getElement()?.classList.add('is-focused')
+  marker.setZIndexOffset(2200)
+  drawFocusConnector(poi.lat, poi.lng, formatTravelTag(poi.distanceMeters))
+  focusedHud.value = {
+    icon: poi.badgeIcon,
+    name: poi.name,
+    meta: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分 · ${poi.distanceText}`,
+    kind: 'poi',
+  }
+  if (shouldFrame) {
+    frameOriginAndTarget(poi.lat, poi.lng)
+  }
+  if (!marker.isPopupOpen()) {
+    marker.openPopup()
+  }
+}
+
+function openPoiLocation(name: string) {
+  focusPoiOnMap(name, true)
+}
+
+function focusVenueFacility(kind: 'parking' | 'charger') {
+  const venue = props.selectedVenue
+  if (!venue || !focusGroup || !map) return
+  clearFocusHighlight(true)
+
+  const coords = VENUE_FACILITY_COORDS[venue.id] ?? {
+    parking: [venue.lat + 0.0022, venue.lng - 0.0025] as [number, number],
+    charger: [venue.lat - 0.0018, venue.lng + 0.0028] as [number, number],
+  }
+  const [lat, lng] = kind === 'parking' ? coords.parking : coords.charger
+  const isCharger = kind === 'charger'
+  const title = isCharger ? venue.chargerName : venue.parkingName
+  const remainText = isCharger ? `空闲 ${venue.chargerRemain} 桩` : `空余 ${venue.parkingRemain} 车位`
+  const meters = haversineMeters(venue.lat, venue.lng, lat, lng)
+  const travelTag = formatTravelTag(meters)
+
+  drawFocusConnector(lat, lng, travelTag)
+
+  const facilityMarker = addPortalMapMarker(focusGroup, [lat, lng], {
+    title,
+    icon: isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
+    tone: isCharger ? 'charger' : 'parking',
+    label: remainText,
+    pulse: true,
+    description: `${venue.name.split('（')[0]}配套 · ${venue.address}`,
+    highlight: `${remainText} · 距球场 ${formatDistanceMeters(meters)}`,
+    actions: [
+      ...mapNavigationActions(title, venue.address, lat, lng),
+    ],
+  }, 2400)
+
+  activeFocusedMarker = facilityMarker
+  facilityMarker.getElement()?.classList.add('is-focused')
+  focusedHud.value = {
+    icon: isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
+    name: title,
+    meta: `${remainText} · ${formatDistanceMeters(meters)}`,
+    kind: 'facility',
+  }
+
+  frameOriginAndTarget(lat, lng)
+  facilityMarker.openPopup()
+}
+
+function formatVenueTierSummary(venue: CourtVenue): string {
+  const dayPrices = venue.courts.map((c) => c.dayPrice)
+  const nightPrices = venue.courts.map((c) => c.nightPrice)
+  const minDay = Math.min(...dayPrices)
+  const minNight = Math.min(...nightPrices)
+  const dayText = minDay === 0 ? '日场免费' : `日场¥${minDay}起`
+  const nightText = minNight === 0 ? '夜场免费' : `夜场¥${minNight}起`
+  return `${dayText} · ${nightText}`
 }
 
 function renderTraffic(layers: L.LayerGroup) {
@@ -138,6 +360,8 @@ function renderTraffic(layers: L.LayerGroup) {
     addPortalMapMarker(layers, JINGSHAN_MAP_CENTER, {
       title: '京山国际网球中心',
       icon: MAP_ICONS.court,
+      tone: 'court',
+      pulse: true,
       label: '国际网球中心',
       photo: internationalCourtPhoto,
       description: '9片标准硬地/红土与中心赛场 · 07:00–22:00',
@@ -169,6 +393,7 @@ function renderTraffic(layers: L.LayerGroup) {
       const content = {
         title: road.title,
         icon: MAP_ICONS.restriction,
+        tone: 'alert' as const,
         description: road.description,
         highlight: road.status,
       }
@@ -178,7 +403,6 @@ function renderTraffic(layers: L.LayerGroup) {
     }
   }
 
-  // 为高密度核心区点位做轻量视觉防重叠偏移，点击导航仍使用原始真实坐标
   const displayPosMap: Record<string, L.LatLngTuple> = {
     p1: [31.0252, 113.1228],
     ev1: [31.0204, 113.1258],
@@ -192,6 +416,7 @@ function renderTraffic(layers: L.LayerGroup) {
     const marker = addPortalMapMarker(layers, pinPos, {
       title: name,
       icon: isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
+      tone: isCharger ? 'charger' : 'parking',
       label: availability,
       description: address,
       highlight: availability,
@@ -200,7 +425,13 @@ function renderTraffic(layers: L.LayerGroup) {
         ...mapNavigationActions(name, address, lat, lng),
       ],
     }, 400)
-    registerLocation(id, marker)
+    registerLocation(id, marker, {
+      lat: pinPos[0],
+      lng: pinPos[1],
+      icon: isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
+      name,
+      meta: availability,
+    })
   }
 
   if (map && fitPoints.length > 1) {
@@ -214,20 +445,24 @@ function renderVenues(layers: L.LayerGroup) {
   const venues = props.venues ?? []
   const available = selected && !venues.some((venue) => venue.id === selected.id) ? [...venues, selected] : venues
   for (const venue of available) {
-    const { id, name, minPrice, lat, lng, address, openHours, priceDesc, photo } = venue
+    const { id, name, minPrice, lat, lng, address, openHours, photo } = venue
+    const shortName = name.split('（')[0] ?? name
     const active = id === selected?.id
     const marker = addPortalMapMarker(layers, [lat, lng], {
-      title: name,
+      title: shortName,
       icon: MAP_ICONS.court,
+      tone: 'court',
+      pulse: active,
       label: minPrice > 0 ? `¥${minPrice}起` : '免费',
       photo,
-      description: `${address} · ${openHours}`,
-      highlight: priceDesc,
+      description: `${openHours} · ${venue.courts.length}片场地`,
+      highlight: formatVenueTierSummary(venue),
       actions: [
-        { label: '查看场馆详情', run: () => openVenueDetail(id, { date: props.courtDate }) },
-        ...mapNavigationActions(name, address, lat, lng),
+        { label: '一键预订', run: () => emit('book-venue', id) },
+        { label: '场馆详情', secondary: true, run: () => openVenueDetail(id, { date: props.courtDate }) },
+        ...mapNavigationActions(shortName, address, lat, lng).slice(0, 1),
       ],
-    }, active ? 700 : 200)
+    }, active ? 750 : 220)
     marker.getElement()?.classList.toggle('is-context', active)
     marker.on('popupopen', () => {
       if (id === props.selectedVenue?.id) return
@@ -240,6 +475,7 @@ function renderVenues(layers: L.LayerGroup) {
     addPortalMapMarker(layers, JINGSHAN_MAP_CENTER, {
       title: '京山国际网球中心',
       icon: MAP_ICONS.court,
+      tone: 'court',
       label: '¥68起',
       photo: internationalCourtPhoto,
       actions: [
@@ -263,6 +499,7 @@ function renderAmenities(layers: L.LayerGroup) {
     const marker = addPortalMapMarker(layers, [lat, lng], {
       title: name,
       icon: amenityIcons[key],
+      tone: key === '充电桩' ? 'charger' : 'amenity',
       label: `${key} · ${dist}`,
       photo,
       description,
@@ -272,57 +509,58 @@ function renderAmenities(layers: L.LayerGroup) {
         ...mapNavigationActions(name, description, lat, lng),
       ],
     }, 600)
-    registerLocation(name, marker)
+    registerLocation(name, marker, {
+      lat,
+      lng,
+      icon: amenityIcons[key],
+      name,
+      meta: `${key} · 距球场 ${dist}`,
+    })
   }
   openSelectedLocation()
 }
 
-function openPoiDetail(poi: MapPoi) {
+function openPoiDetail(poi: RankedMapPoi) {
   if (poi.hotelId) return openHotelDetail(poi.hotelId)
-  if (poi.badgeIcon === MAP_ICONS.cinema) return openCinemaDetail()
+  if (poi.isCinema) return openCinemaDetail()
   if (props.selectedVenue) openDetailPage({ kind: 'map-point', source: props.selectedVenue.id, id: poi.name })
 }
 
 function renderCourtPois(layers: L.LayerGroup) {
-  const compact = poiCategory.value === '全部' || radiusMeters.value === 2000
+  if (!nearbyVisible.value) return
+  const compact = poiCategory.value === '全部' || radiusMeters.value >= 3000
   for (const poi of activePois.value) {
-    addPortalMapMarker(layers, [poi.lat, poi.lng], {
+    const marker = addPortalMapMarker(layers, [poi.lat, poi.lng], {
       title: poi.name,
       icon: poi.badgeIcon,
+      tone: categoryToneMap[poi.category],
       label: poi.label ?? poi.name,
       compact,
       photo: poi.hotelId ? hotelPhotos.get(poi.hotelId) : undefined,
-      description: poi.desc,
-      highlight: poi.priceOrMeta,
+      description: `${poi.category} · 距球场 ${poi.distanceText} · ${poi.address}`,
+      highlight: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分 · ${poi.priceOrMeta}`,
       actions: [
-        { label: '查看详情', run: () => openPoiDetail(poi) },
-        ...mapNavigationActions(poi.name, poi.desc, poi.lat, poi.lng),
+        { label: '查看', run: () => openPoiDetail(poi) },
+        ...mapNavigationActions(poi.name, poi.address, poi.lat, poi.lng).slice(0, 1),
       ],
+    }, poi.starLevel === 5 ? 380 : 280)
+
+    marker.on('click', () => {
+      emit('select-poi', poi.name)
+      focusPoiOnMap(poi.name, false)
     })
-  }
-  for (const center of nearbyRehab.value) {
-    const detail = rehabDetail(center)
-    addPortalMapMarker(layers, [center.lat, center.lng], {
-      title: center.name,
-      icon: MAP_ICONS.rehab,
-      photo: center.photo,
-      label: center.name,
-      compact,
-      description: `${center.address} · ${center.openHours}`,
-      highlight: detail.priceInfo,
-      actions: [
-        { label: '查看理疗项目', run: () => openPhoto(detail) },
-        ...mapNavigationActions(center.name, center.address, center.lat, center.lng),
-      ],
-    }, 450)
+
+    poiMarkers.set(poi.name, { marker, poi })
   }
 }
 
 function renderOverlays(animatePan = false, fitCourtView = true) {
   if (!map || !overlayGroup) return
   overlayGroup.clearLayers()
+  clearFocusHighlight(false)
   locationMarkers.clear()
   venueMarkers.clear()
+  poiMarkers.clear()
 
   if (props.mode === 'traffic') {
     renderTraffic(overlayGroup)
@@ -337,32 +575,63 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
   venueToReopen = undefined
   const center = activeCenter.value
   const meters = radiusMeters.value
-  const targetZoom = meters === 2000 ? 14 : 15
+  const targetZoom = meters >= 5000 ? 12 : meters >= 3000 ? 13 : meters >= 2000 ? 14 : 15
 
   if (props.mode !== 'courts') {
     if (animatePan) map.flyTo(center, targetZoom, { duration: 0.55 })
     else map.setView(center, targetZoom)
   }
 
-  const serviceCircle = L.circle(center, {
-    radius: meters,
-    color: '#0D7A58',
-    weight: 2,
-    dashArray: '6 5',
-    fillOpacity: 0.08,
-    interactive: false,
-  }).addTo(overlayGroup)
+  let serviceCircle: L.Circle | null = null
+  if (nearbyVisible.value) {
+    // 外层柔和光晕环
+    L.circle(center, {
+      radius: meters,
+      color: '#10b981',
+      weight: 7,
+      opacity: 0.14,
+      fill: false,
+      interactive: false,
+    }).addTo(overlayGroup)
+
+    // 清晰虚线服务范围圈
+    serviceCircle = L.circle(center, {
+      radius: meters,
+      color: '#0b7352',
+      weight: 2,
+      dashArray: '8 6',
+      fillColor: '#10b981',
+      fillOpacity: 0.065,
+      interactive: false,
+    }).addTo(overlayGroup)
+
+    // 服务圈北缘范围标签
+    if (props.radius) {
+      const northLat = center[0] + meters / 111320
+      addMapBadgeLabel(overlayGroup, [northLat, center[1]], `${props.radius}服务圈`, 'radius')
+    }
+  }
 
   if (props.mode === 'courts' && fitCourtView) {
-    map.fitBounds(serviceCircle.getBounds(), { padding: [68, 46], maxZoom: 17, animate: false })
+    if (serviceCircle) {
+      map.fitBounds(serviceCircle.getBounds(), { padding: [54, 42], maxZoom: 16, animate: false })
+    } else {
+      map.setView(center, 15, { animate: false })
+    }
   }
+
   renderVenues(overlayGroup)
   if (props.mode === 'amenities') {
     renderAmenities(overlayGroup)
   } else {
     renderCourtPois(overlayGroup)
   }
-  if (focusedVenueId) venueMarkers.get(focusedVenueId)?.openPopup()
+
+  if (focusedVenueId) {
+    venueMarkers.get(focusedVenueId)?.openPopup()
+  } else if (props.selectedPoiName && poiMarkers.has(props.selectedPoiName)) {
+    focusPoiOnMap(props.selectedPoiName, false)
+  }
 }
 
 function updateBasemap() {
@@ -377,6 +646,7 @@ onMounted(() => {
   if (props.mode === 'courts') map.options.zoomSnap = 0.5
   tileLayers = L.layerGroup().addTo(map)
   overlayGroup = L.layerGroup().addTo(map)
+  focusGroup = L.layerGroup().addTo(map)
   updateBasemap()
   renderOverlays()
 })
@@ -388,29 +658,67 @@ watch(() => props.trafficPreviewCenter, () => {
   renderOverlays()
 })
 watch(
-  () => [props.venues, props.selectedVenue?.id, props.mode, props.radius, props.poiCategory, props.customAmenities, props.parkingLocations] as const,
-  ([, venueId, mode, radius], [, previousVenueId, previousMode, previousRadius]) => {
+  () => [
+    props.venues,
+    props.selectedVenue?.id,
+    props.mode,
+    props.radius,
+    props.poiCategory,
+    props.showNearbyRing,
+    props.customAmenities,
+    props.parkingLocations,
+  ] as const,
+  ([, venueId, mode, radius, , showRing], [, previousVenueId, previousMode, previousRadius, , prevShowRing]) => {
     const venueChanged = venueId !== previousVenueId
-    renderOverlays(venueChanged, venueChanged || radius !== previousRadius || mode !== previousMode)
+    renderOverlays(
+      venueChanged,
+      venueChanged || radius !== previousRadius || mode !== previousMode || showRing !== prevShowRing,
+    )
   },
 )
 watch(() => props.selectedLocationId, openSelectedLocation)
-defineExpose({ openSelectedLocation, openVenueLocation })
+defineExpose({
+  openSelectedLocation,
+  openVenueLocation,
+  openPoiLocation,
+  focusVenueFacility,
+  resetViewToServiceCircle,
+})
 
 onUnmounted(() => map?.remove())
 </script>
 
 <template>
-  <div class="service-map-shell">
+  <div
+    class="service-map-shell"
+    :class="{
+      'is-compact': compactHeight,
+      'portal-map-is-vector': baseType === 'vector',
+    }"
+  >
     <div ref="mapEl" class="service-map-canvas" :aria-label="mode === 'traffic' ? '赛事交通地图' : '球场及周边服务地图'" />
+
+    <!-- 左上角已定位点位提示胶囊 -->
+    <div v-if="focusedHud" class="map-focus-hud" role="status">
+      <span class="map-focus-dot" />
+      <span class="map-focus-icon" aria-hidden="true">{{ focusedHud.icon }}</span>
+      <strong class="map-focus-name">{{ focusedHud.name }}</strong>
+      <span class="map-focus-meta">{{ focusedHud.meta }}</span>
+      <button type="button" class="map-focus-reset" @click="resetViewToServiceCircle">重置视野</button>
+    </div>
+
     <MapBasemapSwitch v-model="baseType" />
+
     <div v-if="mode !== 'traffic'" class="portal-map-legend" aria-label="地图图例">
-      <span v-for="entry in mode === 'courts' ? visibleCourtLegend : amenityLegend" :key="entry.label">
-        <span aria-hidden="true">{{ entry.icon }}</span> {{ entry.label }}
+      <span v-if="mode === 'courts' && nearbyVisible && radius" class="legend-radius-tag">{{ radius }}</span>
+      <span v-for="entry in mode === 'courts' ? visibleCourtLegend : amenityLegend" :key="entry.label" class="legend-item">
+        <i class="legend-dot" :style="{ background: entry.color }" />
+        <span>{{ entry.label }}</span>
       </span>
     </div>
-    <p v-if="mode === 'courts' && selectedVenue && !activePois.length && !nearbyRehab.length" class="portal-map-notice service-map-empty" role="status">
-      当前范围内暂无匹配点位，可扩大范围或切换分类。
+
+    <p v-if="mode === 'courts' && selectedVenue && nearbyVisible && !activePois.length" class="portal-map-notice service-map-empty" role="status">
+      当前 {{ radius ?? '1公里' }} 内暂无该业态，可切换 3公里 / 5公里
     </p>
     <p v-if="basemapUnavailable" class="portal-map-notice" role="status">暂时无法加载地图底图</p>
   </div>
@@ -418,6 +726,100 @@ onUnmounted(() => map?.remove())
 
 <style scoped>
 .service-map-empty { top: 54px; }
-.service-map-shell { position: relative; height: 470px; background: #e8f1ed; isolation: isolate; }
+.service-map-shell {
+  position: relative;
+  height: 470px;
+  background: #e7f1ec;
+  isolation: isolate;
+  overflow: hidden;
+}
+.service-map-shell.is-compact { height: 390px; }
 .service-map-canvas { width: 100%; height: 100%; }
+
+.map-focus-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 420;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 190px);
+  padding: 6px 10px 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(11, 115, 82, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(10, 42, 32, 0.16);
+  font-size: 12.5px;
+}
+
+.map-focus-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  flex-shrink: 0;
+}
+
+.map-focus-icon {
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.map-focus-name {
+  color: var(--ink);
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-focus-meta {
+  color: var(--primary-dark);
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.map-focus-reset {
+  border: 1px solid var(--line-strong);
+  background: #f4faf7;
+  color: var(--primary-dark);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.map-focus-reset:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.legend-radius-tag {
+  color: var(--primary-dark);
+  font-weight: 900;
+  padding-right: 8px;
+  border-right: 1px solid var(--line);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
 </style>

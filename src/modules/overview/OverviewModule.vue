@@ -343,12 +343,12 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           <div style="display: flex; flex-direction: column; gap: 10px">
             <div class="flex-between" style="background: #f5faf8; padding: 11px 13px; border-radius: 0">
               <div>
-                <div style="font-size: 14.5px; font-weight: 800">2026中青赛总决赛 <span class="tag red">进行中</span></div>
-                <div style="font-size: 13px; color: var(--ink-3); margin-top: 2px">11/24–12/3 · 国际网球中心 · 报完荐空房酒店</div>
+                <div style="font-size: 14.5px; font-weight: 800">2026青少年巡回赛总决赛 <span class="tag red">进行中</span></div>
+                <div style="font-size: 13px; color: var(--ink-3); margin-top: 2px">11/24–12/3 · 国际网球中心 · 报完荐住/吃/行</div>
               </div>
               <div class="flex-row" style="gap: 6px">
-                <button class="btn-ghost" style="padding: 6px 10px; font-size: 13px" @click="navigateToModulePage(2, { tab: 'events' })">赛事信息</button>
-                <button class="btn-orange" style="padding: 6px 12px; font-size: 13px" @click="openTournamentRegistration('tourney-weekend-2026')">一键报名</button>
+                <button class="btn-ghost" style="padding: 6px 10px; font-size: 13px" @click="navigateToModulePage(2, { tab: 'events' })">赛事</button>
+                <button class="btn-orange" style="padding: 6px 12px; font-size: 13px" @click="openTournamentRegistration('tourney-youth-2026')">一键报名</button>
               </div>
             </div>
             <div class="flex-between" style="background: #fff8f4; padding: 11px 13px; border-radius: 0">
@@ -356,7 +356,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
                 <div style="font-size: 14.5px; font-weight: 800">京山周末分级赛 <span class="tag orange">余12位</span></div>
                 <div style="font-size: 13px; color: var(--ink-3); margin-top: 2px">11/29 文峰公园 · 匹配 {{ state.abilityLevel }}</div>
               </div>
-              <button class="btn-orange" @click="navigateToModulePage(2, { tab: 'events' })">报名 →</button>
+              <button class="btn-orange" @click="openTournamentRegistration('tourney-weekend-2026')">报名 →</button>
             </div>
           </div>
         </div>
