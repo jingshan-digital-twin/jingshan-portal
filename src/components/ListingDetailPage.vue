@@ -8,6 +8,7 @@ import { isBookingQuantity } from '../store/reservationFlow'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { CourtUnit, LightboxReview, MenuDish } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
+import VenueNearbyMap from './VenueNearbyMap.vue'
 import MapResultsLayout from './MapResultsLayout.vue'
 import MapViewToggle from './MapViewToggle.vue'
 import { MAP_ICONS } from './portalMap'
@@ -1787,8 +1788,14 @@ function triggerPrimaryNav() {
           </div>
         </div>
 
+        <VenueNearbyMap
+          v-if="showLocationMap && venue"
+          :key="venue.id"
+          :venue="venue"
+          @book="scrollToSection('dp-options')"
+        />
         <MapResultsLayout
-          v-if="showLocationMap"
+          v-else-if="showLocationMap"
           class="dp-location-results"
           :items="detailMapItems"
           selected-id="location"

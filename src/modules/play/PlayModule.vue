@@ -8,8 +8,12 @@ import ServiceCircleMap from '../../components/ServiceCircleMap.vue'
 import { BOOKING_DATES, COURT_HOURS, CUTR_BANDS, formatHourRange } from '../../mock/schedules'
 import { CAMP_PROGRAMS, REHAB_CENTERS } from '../../mock/trainingData'
 import {
+  formatDistanceMeters,
   getRankedVenuePois,
+  haversineMeters,
   VENUE_POI_FILTERS,
+  VENUE_POI_SORT_OPTIONS,
+  type VenuePoiSort,
   type MapPoiCategory,
   type RankedMapPoi,
 } from '../../mock/venuePois'
@@ -47,8 +51,8 @@ const subView = ref<(typeof playTabs)[number]['id']>(
   initialPlayTab === 'events' || initialPlayTab === 'matchmaking' || initialPlayTab === 'nearby' ? initialPlayTab : 'courts',
 )
 const radii: RadiusOption[] = ['1公里', '3公里', '5公里']
-const mapPanelTab = ref<'courts' | 'nearby'>('courts')
 const mapPoiCategory = ref<MapPoiCategory>('全部')
+const poiSort = ref<VenuePoiSort>('星级评分推荐')
 const selectedPoiName = ref<string | undefined>(undefined)
 const activeFacilityKind = ref<'parking' | 'charger' | null>(null)
 const activeVenueId = ref<string>('venue-wenfeng')
@@ -182,13 +186,6 @@ const liveStatusHour = computed(() => {
   return '19:00'
 })
 
-const courtQuickHours = computed<string[]>(() => {
-  if (courtTimePeriod.value === '上午') return ['08:00', '09:00', '10:00', '11:00']
-  if (courtTimePeriod.value === '下午') return ['12:00', '14:00', '15:00', '16:00', '17:00']
-  if (courtTimePeriod.value === '晚间') return ['18:00', '19:00', '20:00', '21:00']
-  return ['09:00', '14:00', '16:00', '18:00', '19:00', '20:00']
-})
-
 function isCourtHourBooked(venueId: string, courtId: string, hour: string): boolean {
   return state.bookedCourtKeys.includes(`${venueId}|${selectedCourtDate.value}|${courtId}|${hour}`)
 }
@@ -197,93 +194,24 @@ function getVenueLiveFreeCourts(venue: CourtVenue): number {
   return venue.courts.filter((ct) => !isCourtHourBooked(venue.id, ct.id, liveStatusHour.value)).length
 }
 
-function formatPriceRange(prices: number[]): string {
-  const min = Math.min(...prices)
-  const max = Math.max(...prices)
-  if (max === 0) return '免费'
-  if (min === 0) return `免费–¥${max}/时`
-  return min === max ? `¥${min}/时` : `¥${min}–${max}/时`
-}
-
-const selectedVenuePricing = computed(() => {
-  const venue = selectedVenue.value
-  if (!venue) return null
-  return {
-    day: formatPriceRange(venue.courts.map((c) => c.dayPrice)),
-    night: formatPriceRange(venue.courts.map((c) => c.nightPrice)),
-    memberDiscountText: `${Math.round(memberTier.value.discount * 100) / 10}折`,
-  }
-})
-
-const selectedVenueCourtRows = computed(() => {
-  const venue = selectedVenue.value
-  if (!venue) return []
-  const periodHours = getPeriodHours(courtTimePeriod.value)
-  return venue.courts.map((court) => {
-    const isBusyNow = isCourtHourBooked(venue.id, court.id, liveStatusHour.value)
-    const freeTotal = periodHours.filter((h) => !isCourtHourBooked(venue.id, court.id, h)).length
-    const quickSlots = courtQuickHours.value.map((hour) => {
-      const booked = isCourtHourBooked(venue.id, court.id, hour)
-      const isNight = Number(hour.split(':')[0]) >= 18
-      const price = isNight ? court.nightPrice : court.dayPrice
-      const memberPrice = Math.round(price * memberTier.value.discount)
-      return { hour, booked, price, memberPrice }
-    })
-    const nextFreeSlot =
-      quickSlots.find((s) => !s.booked) ??
-      periodHours
-        .map((hour) => {
-          const booked = isCourtHourBooked(venue.id, court.id, hour)
-          const isNight = Number(hour.split(':')[0]) >= 18
-          const price = isNight ? court.nightPrice : court.dayPrice
-          return { hour, booked, price, memberPrice: Math.round(price * memberTier.value.discount) }
-        })
-        .find((s) => !s.booked)
-    return {
-      court,
-      isBusyNow,
-      freeTotal,
-      totalHours: periodHours.length,
-      dayPriceText: court.dayPrice === 0 ? '免费' : `¥${court.dayPrice}`,
-      nightPriceText: court.nightPrice === 0 ? '免费' : `¥${court.nightPrice}`,
-      quickSlots,
-      nextFreeSlot,
-    }
-  })
-})
-
-const selectedVenueFreeCourtCount = computed(
-  () => selectedVenueCourtRows.value.filter((row) => !row.isBusyNow).length,
-)
-
-const selectedDateLabel = computed(
-  () => BOOKING_DATES.find((d) => d.iso === selectedCourtDate.value)?.shortDate ?? selectedCourtDate.value,
-)
-
-const allRadiusPois = computed<RankedMapPoi[]>(() =>
-  getRankedVenuePois(selectedVenue.value, activeRadius.value, '全部'),
-)
-
 const rankedNearbyPois = computed<RankedMapPoi[]>(() =>
-  mapPoiCategory.value === '全部'
-    ? allRadiusPois.value
-    : allRadiusPois.value.filter((poi) => poi.category === mapPoiCategory.value),
+  getRankedVenuePois(selectedVenue.value, activeRadius.value, mapPoiCategory.value, poiSort.value),
 )
 
-const poiCategoryCounts = computed<Record<MapPoiCategory, number>>(() => {
-  const counts: Record<MapPoiCategory, number> = {
-    全部: allRadiusPois.value.length,
-    美食: 0,
-    住宿: 0,
-    景区: 0,
-    娱乐: 0,
-    亲子: 0,
-  }
-  for (const poi of allRadiusPois.value) {
-    counts[poi.category] += 1
-  }
-  return counts
+const poiPage = ref(1)
+watch(poiSort, () => { poiPage.value = 1 })
+const pagedNearbyPois = computed(() => {
+  const start = (poiPage.value - 1) * PAGE_SIZE
+  return rankedNearbyPois.value.slice(start, start + PAGE_SIZE)
 })
+
+const categoryPhotos: Record<RankedMapPoi['category'], string> = {
+  美食: '/images/cuisine.jpg',
+  住宿: '/images/hotel.jpg',
+  景区: '/images/scenic.jpg',
+  娱乐: '/images/night_market.jpg',
+  亲子: '/images/indoor_court.jpg',
+}
 
 function openQuickCourtBooking(venue: CourtVenue, court?: CourtUnit, slotHour?: string) {
   const targetCourt = court ?? venue.courts[0]
@@ -336,6 +264,8 @@ function focusNearbyPoiOnMap(poi: RankedMapPoi) {
 function handleMapSelectPoi(poiName: string | undefined) {
   selectedPoiName.value = poiName
   if (poiName) {
+    const index = rankedNearbyPois.value.findIndex((poi) => poi.name === poiName)
+    if (index >= 0) poiPage.value = Math.floor(index / PAGE_SIZE) + 1
     activeFacilityKind.value = null
   }
 }
@@ -347,7 +277,8 @@ function focusVenueFacilityOnMap(kind: 'parking' | 'charger') {
   courtMapShell.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }
 
-watch([activeVenueId, activeRadius, mapPoiCategory], () => {
+watch([selectedVenue, activeRadius, mapPoiCategory], () => {
+  poiPage.value = 1
   selectedPoiName.value = undefined
   activeFacilityKind.value = null
 })
@@ -425,6 +356,20 @@ const selectedRehabServiceIdx = reactive<Record<string, number>>({
   'rehab-zyy': 0,
 })
 const rehabDate = ref(BOOKING_DATES[0]!.shortDate)
+const rehabVenueId = ref(activeVenueId.value)
+watch(activeVenueId, (id) => { rehabVenueId.value = id })
+const rehabRadiusMeters = 1000
+const nearbyRehabCenters = computed(() => {
+  const venue = state.courts.find((court) => court.id === rehabVenueId.value)
+  if (!venue) return []
+  const venueName = venue.name.split('（')[0]
+  return REHAB_CENTERS.map((center) => {
+    const meters = haversineMeters(venue.lat, venue.lng, center.lat, center.lng)
+    return { ...center, meters, distance: `距${venueName}直线约 ${formatDistanceMeters(meters)}` }
+  })
+    .filter((center) => center.meters <= rehabRadiusMeters)
+    .sort((a, b) => a.meters - b.meters || b.rating - a.rating)
+})
 const rehabSlot = ref('17:30-18:30（赛后放松）')
 const winterCamps = computed(() => CAMP_PROGRAMS.filter((c) => c.category === '训练营' || c.category === '研学课程').slice(0, 4))
 
@@ -896,8 +841,6 @@ function submitNewGame() {
               <strong class="court-map-title">
                 📍 {{ selectedVenue.name.split('（')[0] ?? selectedVenue.name }}
               </strong>
-              <span class="cm-meta-pill star">★ {{ selectedVenue.rating }}</span>
-              <span class="cm-meta-pill">{{ selectedVenue.distanceKm }}km</span>
               <button
                 type="button"
                 class="cm-facility-btn parking"
@@ -942,7 +885,7 @@ function submitNewGame() {
                 class="btn-orange cm-head-btn"
                 @click="openQuickCourtBooking(selectedVenue)"
               >
-                一键预订
+                去预定
               </button>
             </div>
           </div>
@@ -963,141 +906,33 @@ function submitNewGame() {
             @book-venue="handleMapBookVenue"
           />
 
-          <!-- 下方同步工作台：场地状态与收费 / 周边业态 -->
           <div v-if="selectedVenue" class="court-map-workbench">
             <div class="cmw-bar">
-              <div class="cmw-tabs" role="tablist" aria-label="球场信息切换">
-                <button
-                  type="button"
-                  role="tab"
-                  class="cmw-tab"
-                  :class="{ active: mapPanelTab === 'courts' }"
-                  :aria-selected="mapPanelTab === 'courts'"
-                  @click="mapPanelTab = 'courts'"
-                >
-                  <span>🎾 场地状态与收费</span>
-                  <span class="cmw-tab-badge">{{ selectedVenueFreeCourtCount }}/{{ selectedVenue.courts.length }}空闲</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  class="cmw-tab"
-                  :class="{ active: mapPanelTab === 'nearby' }"
-                  :aria-selected="mapPanelTab === 'nearby'"
-                  @click="mapPanelTab = 'nearby'"
-                >
-                  <span>🧭 周边业态</span>
-                  <span class="cmw-tab-badge">{{ allRadiusPois.length }}家</span>
-                </button>
-              </div>
-
-              <div v-if="mapPanelTab === 'courts'" class="cmw-right-meta">
-                <span class="cmw-period-chip">{{ selectedDateLabel }} · {{ courtTimePeriod }}</span>
-                <span class="cmw-legend"><i class="dot-free" />空闲</span>
-                <span class="cmw-legend"><i class="dot-busy" />占用</span>
-              </div>
-
-              <div v-else class="cmw-right-meta">
-                <div class="cmw-radius-group" role="group" aria-label="周边业态服务范围">
-                  <button
-                    v-for="r in radii"
-                    :key="r"
-                    type="button"
-                    class="cmw-radius-btn"
-                    :class="{ active: activeRadius === r }"
-                    :aria-pressed="activeRadius === r"
-                    @click="activeRadius = r"
-                  >
-                    {{ r }}
-                  </button>
-                </div>
-                <span class="cmw-rank-badge">★ 星级·评分推荐</span>
+              <h3 class="cmw-heading">周边业态</h3>
+              <div class="cmw-filters">
+                <label>
+                  服务范围
+                  <select v-model="activeRadius" class="dd-select">
+                    <option v-for="radius in radii" :key="radius" :value="radius">{{ radius }}</option>
+                  </select>
+                </label>
+                <label>
+                  业态分类
+                  <select v-model="mapPoiCategory" class="dd-select">
+                    <option v-for="cat in VENUE_POI_FILTERS" :key="cat.value" :value="cat.value">
+                      {{ cat.label }}
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  推荐排序
+                  <select v-model="poiSort" class="dd-select">
+                    <option v-for="option in VENUE_POI_SORT_OPTIONS" :key="option">{{ option }}</option>
+                  </select>
+                </label>
               </div>
             </div>
-
-            <!-- 视图一：各片场地实时空闲/占用 + 分时段收费标准 + 一键预订 -->
-            <div v-if="mapPanelTab === 'courts'" class="cmw-body">
-              <div v-if="selectedVenuePricing" class="cmw-pricing-strip">
-                <span class="cmw-pricing-label">分时段收费</span>
-                <span class="cmw-pricing-item">
-                  日场 08:00-18:00 <strong>{{ selectedVenuePricing.day }}</strong>
-                </span>
-                <span class="cmw-pricing-sep">|</span>
-                <span class="cmw-pricing-item">
-                  夜场 18:00-22:00 <strong>{{ selectedVenuePricing.night }}</strong>
-                </span>
-                <span class="cmw-pricing-sep">|</span>
-                <span class="cmw-pricing-item">
-                  会员 <strong>{{ selectedVenuePricing.memberDiscountText }}</strong>
-                </span>
-              </div>
-
-              <div class="cmw-court-list">
-                <div
-                  v-for="row in selectedVenueCourtRows"
-                  :key="row.court.id"
-                  class="cmw-court-row"
-                >
-                  <div class="cmw-court-id">
-                    <strong>{{ row.court.name }}</strong>
-                    <span class="cmw-court-type">{{ row.court.surface }} · {{ row.court.env }}</span>
-                  </div>
-
-                  <span class="cmw-status-pill" :class="row.isBusyNow ? 'busy' : 'free'">
-                    <i />{{ row.isBusyNow ? '占用中' : '空闲中' }}
-                  </span>
-
-                  <div class="cmw-court-price">
-                    <span>日 <strong>{{ row.dayPriceText }}</strong></span>
-                    <span>夜 <strong>{{ row.nightPriceText }}</strong></span>
-                  </div>
-
-                  <div class="cmw-court-slots" aria-label="实时时段状态">
-                    <button
-                      v-for="slot in row.quickSlots"
-                      :key="slot.hour"
-                      type="button"
-                      class="cmw-slot-chip"
-                      :class="slot.booked ? 'is-busy' : 'is-free'"
-                      :disabled="slot.booked"
-                      :title="`${row.court.name} ${formatHourRange(slot.hour)}`"
-                      @click="openQuickCourtBooking(selectedVenue, row.court, slot.hour)"
-                    >
-                      <span>{{ slot.hour }}</span>
-                      <em>{{ slot.booked ? '占' : '空' }}</em>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    class="btn-primary cmw-book-btn"
-                    :disabled="!row.nextFreeSlot"
-                    @click="openQuickCourtBooking(selectedVenue, row.court, row.nextFreeSlot?.hour)"
-                  >
-                    {{ row.nextFreeSlot ? '一键预订' : '已满' }}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 视图二：周边业态（1/3/5公里 + 星级评分智能推荐 + 5大业态一键筛选 + 查看与导航） -->
-            <div v-else class="cmw-body">
-              <div class="cmw-poi-filters" role="group" aria-label="周边业态分类">
-                <button
-                  v-for="cat in VENUE_POI_FILTERS"
-                  :key="cat.value"
-                  type="button"
-                  class="cmw-cat-btn"
-                  :class="{ active: mapPoiCategory === cat.value }"
-                  :aria-pressed="mapPoiCategory === cat.value"
-                  @click="mapPoiCategory = cat.value"
-                >
-                  <span v-if="cat.icon" aria-hidden="true">{{ cat.icon }}</span>
-                  <span>{{ cat.label }}</span>
-                  <span class="cmw-cat-count">{{ poiCategoryCounts[cat.value] }}</span>
-                </button>
-              </div>
-
+            <div class="cmw-body">
               <div v-if="rankedNearbyPois.length === 0" class="cmw-poi-empty">
                 <span>{{ activeRadius }}内暂无{{ mapPoiCategory === '全部' ? '周边业态' : mapPoiCategory }}</span>
                 <button
@@ -1112,29 +947,26 @@ function submitNewGame() {
 
               <div v-else class="cmw-poi-grid">
                 <article
-                  v-for="poi in rankedNearbyPois"
+                  v-for="poi in pagedNearbyPois"
                   :key="poi.name"
                   class="cmw-poi-card"
                   :class="{ active: selectedPoiName === poi.name }"
                   @click="focusNearbyPoiOnMap(poi)"
                 >
-                  <div class="cmw-poi-top">
-                    <strong class="cmw-poi-name">
-                      <span aria-hidden="true">{{ poi.badgeIcon }}</span> {{ poi.name }}
-                    </strong>
-                    <div class="cmw-poi-score">
-                      <span class="cmw-star-tag">{{ poi.starLevel }}星</span>
-                      <span class="cmw-rating-num">{{ poi.rating.toFixed(1) }}分</span>
-                    </div>
-                  </div>
-
-                  <div class="cmw-poi-bottom">
+                  <img class="cmw-poi-photo" :src="poi.photo ?? categoryPhotos[poi.category]" alt="" loading="lazy" />
+                  <div class="cmw-poi-content">
+                    <h4 class="cmw-poi-name">{{ poi.name }}</h4>
                     <div class="cmw-poi-meta">
-                      <span class="cmw-poi-cat">{{ poi.category }}</span>
-                      <span>{{ poi.distanceText }}</span>
-                      <strong class="cmw-poi-price">{{ poi.priceOrMeta }}</strong>
-                      <span v-if="poi.tag" class="cmw-poi-tag">{{ poi.tag }}</span>
+                      <span class="rating-pill">★ {{ poi.rating.toFixed(1) }} 分</span>
+                      <span>{{ poi.starLevel }}星</span>
+                      <span>{{ poi.category }}</span>
+                      <span>距球场 {{ poi.distanceText }}</span>
                     </div>
+                    <p class="cmw-poi-desc">{{ poi.desc }}</p>
+                    <span v-if="poi.tag" class="cmw-poi-tag">{{ poi.tag }}</span>
+                  </div>
+                  <div class="cmw-poi-side">
+                    <strong class="cmw-poi-price">{{ poi.priceOrMeta }}</strong>
                     <div class="cmw-poi-actions">
                       <button
                         type="button"
@@ -1162,6 +994,7 @@ function submitNewGame() {
                   </div>
                 </article>
               </div>
+              <PaginationBar v-model:page="poiPage" :total="rankedNearbyPois.length" :page-size="PAGE_SIZE" unit="家设施" />
             </div>
           </div>
         </div>
@@ -1403,7 +1236,13 @@ function submitNewGame() {
             <strong style="font-size: 18.5px">🩺 球场周边运动康复机构（赛后放松理疗）</strong>
             <span class="tag red">市卫健局认证 · 赛期绿色通道</span>
           </div>
-          <div class="flex-row" style="gap: 8px">
+          <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
+            <label class="flex-row" style="gap: 8px">
+              附近球场
+              <select v-model="rehabVenueId" class="dd-select active" style="width: auto; height: 36px">
+                <option v-for="court in state.courts" :key="court.id" :value="court.id">{{ court.name.split('（')[0] }}</option>
+              </select>
+            </label>
             <select v-model="rehabDate" class="dd-select active" style="height: 36px; width: 130px; font-size: 13px">
               <option v-for="d in BOOKING_DATES" :key="`rh-${d.iso}`" :value="d.shortDate">{{ d.shortDate }}（{{ d.weekday }}）</option>
             </select>
@@ -1415,9 +1254,10 @@ function submitNewGame() {
           </div>
         </div>
 
-        <div class="grid-3" style="gap: 14px">
+        <p v-if="!nearbyRehabCenters.length" class="mb-14" role="status">该球场 1 公里内暂无运动康复机构，可切换球场查看。</p>
+        <div v-else class="grid-3" style="gap: 14px">
           <div
-            v-for="center in REHAB_CENTERS"
+            v-for="center in nearbyRehabCenters"
             :key="center.id"
             class="card"
             style="display: flex; flex-direction: column; justify-content: space-between; border-color: #d6e8e0"
@@ -1462,7 +1302,7 @@ function submitNewGame() {
                   type="button"
                   class="btn-ghost"
                   style="padding: 6px 10px; font-size: 12.5px"
-                  @click="openNavigation({ placeName: center.name, address: center.address, lng: center.lng, lat: center.lat, distance: center.distance, driveMin: '约 4 分钟', tip: center.doctorInfo })"
+                  @click="openNavigation({ placeName: center.name, address: center.address, lng: center.lng, lat: center.lat, distance: center.distance, driveMin: '以地图路线为准', tip: center.doctorInfo })"
                 >
                   导航
                 </button>
@@ -1762,7 +1602,7 @@ function submitNewGame() {
   border-left: 1px dashed var(--line);
 }
 
-/* ===== 找球场地图右侧工作台（场地状态与收费 + 周边业态） ===== */
+/* ===== 找球场地图右侧工作台（周边业态） ===== */
 .court-map-panel {
   display: flex;
   flex-direction: column;
@@ -1794,24 +1634,6 @@ function submitNewGame() {
   white-space: nowrap;
 }
 
-.cm-meta-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 5px;
-  background: #eff5f2;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.cm-meta-pill.star {
-  background: var(--gold-soft);
-  color: #96640c;
-}
-
 .court-map-head-actions {
   display: flex;
   align-items: center;
@@ -1841,131 +1663,30 @@ function submitNewGame() {
   border-bottom: 1px solid var(--line);
 }
 
-.cmw-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #e7f1ec;
-  padding: 3px;
-  border-radius: 8px;
+.cmw-heading {
+  margin: 0;
+  font-size: 16px;
 }
 
-.cmw-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-2);
-  font-size: 13.5px;
-  font-weight: 800;
-  transition: all 0.15s ease;
-}
-
-.cmw-tab:hover {
-  color: var(--primary-dark);
-}
-
-.cmw-tab.active {
-  background: #ffffff;
-  color: var(--primary-dark);
-  box-shadow: 0 2px 6px rgba(11, 45, 34, 0.08);
-}
-
-.cmw-tab-badge {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: rgba(11, 115, 82, 0.1);
-  color: var(--primary-dark);
-}
-
-.cmw-tab.active .cmw-tab-badge {
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.cmw-right-meta {
+.cmw-filters,
+.cmw-filters label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.cmw-filters {
   flex-wrap: wrap;
+  gap: 10px 16px;
 }
 
-.cmw-period-chip {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--primary-dark);
-  background: var(--primary-light);
-  padding: 3px 9px;
-  border-radius: 5px;
+.cmw-filters label {
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.cmw-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
-.cmw-legend i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.cmw-legend .dot-free {
-  background: #129963;
-}
-
-.cmw-legend .dot-busy {
-  background: #d9414a;
-}
-
-.cmw-radius-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: #ffffff;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  padding: 2px;
-}
-
-.cmw-radius-btn {
-  border: 0;
-  background: transparent;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 800;
-  padding: 4px 11px;
-  border-radius: 5px;
-  transition: all 0.14s ease;
-}
-
-.cmw-radius-btn:hover {
-  color: var(--primary-dark);
-}
-
-.cmw-radius-btn.active {
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.cmw-rank-badge {
-  font-size: 12px;
-  font-weight: 800;
-  color: #96640c;
-  background: var(--gold-soft);
-  border: 1px solid #f0dca6;
-  padding: 4px 9px;
-  border-radius: 6px;
+.cmw-filters select {
+  width: auto;
 }
 
 .cmw-body {
@@ -1973,231 +1694,6 @@ function submitNewGame() {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.cmw-pricing-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  background: #f4faf7;
-  border: 1px solid #d8ebe3;
-  border-radius: 7px;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.cmw-pricing-label {
-  font-weight: 800;
-  color: var(--primary-dark);
-  background: #ffffff;
-  border: 1px solid #cbe3d8;
-  padding: 2px 8px;
-  border-radius: 5px;
-  font-size: 12px;
-}
-
-.cmw-pricing-item strong {
-  color: var(--ink);
-  font-weight: 800;
-  margin-left: 3px;
-}
-
-.cmw-pricing-sep {
-  color: #c5d9d0;
-}
-
-.cmw-court-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.cmw-court-row {
-  display: grid;
-  grid-template-columns: minmax(140px, 1.15fr) auto auto minmax(0, 1.9fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.cmw-court-row:hover {
-  border-color: #b5d8c9;
-  background: #fbfefd;
-}
-
-.cmw-court-id {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.cmw-court-id strong {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cmw-court-type {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-3);
-}
-
-.cmw-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.cmw-status-pill i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.cmw-status-pill.free {
-  background: #e7f7ef;
-  color: #0b6f47;
-}
-
-.cmw-status-pill.free i {
-  background: #129963;
-}
-
-.cmw-status-pill.busy {
-  background: #ffeff0;
-  color: #b92630;
-}
-
-.cmw-status-pill.busy i {
-  background: #d9414a;
-}
-
-.cmw-court-price {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 12px;
-  color: var(--ink-2);
-  white-space: nowrap;
-  padding-right: 4px;
-}
-
-.cmw-court-price strong {
-  color: var(--accent);
-  font-weight: 800;
-}
-
-.cmw-court-slots {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.cmw-slot-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 7px;
-  border-radius: 5px;
-  border: 1px solid transparent;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  transition: all 0.14s ease;
-}
-
-.cmw-slot-chip em {
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.cmw-slot-chip.is-free {
-  background: #edf9f3;
-  border-color: #bfe4d3;
-  color: #0a6845;
-}
-
-.cmw-slot-chip.is-free:hover {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #ffffff;
-}
-
-.cmw-slot-chip.is-busy {
-  background: #f5f7f6;
-  border-color: #e4e9e7;
-  color: #9aa7a2;
-  cursor: not-allowed;
-}
-
-.cmw-book-btn {
-  padding: 6px 13px;
-  font-size: 12.5px;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-
-.cmw-book-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* ===== 周边业态筛选与卡片网格 ===== */
-.cmw-poi-filters {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.cmw-cat-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border: 1px solid var(--line-strong);
-  border-radius: 99px;
-  background: #ffffff;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 700;
-  transition: all 0.14s ease;
-}
-
-.cmw-cat-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary-dark);
-}
-
-.cmw-cat-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #ffffff;
-}
-
-.cmw-cat-count {
-  font-size: 11.5px;
-  font-weight: 800;
-  opacity: 0.85;
 }
 
 .cmw-poi-empty {
@@ -2221,23 +1717,46 @@ function submitNewGame() {
 
 .cmw-poi-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-  max-height: 292px;
-  overflow-y: auto;
-  padding-right: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  container-type: inline-size;
 }
 
 .cmw-poi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: clamp(128px, 21%, 224px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #ffffff;
+  background: white;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.cmw-poi-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+}
+
+.cmw-poi-content, .cmw-poi-side {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.cmw-poi-side {
+  padding-left: 14px;
+  border-left: 1px dashed var(--line);
+  justify-items: end;
+}
+
+.cmw-poi-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.55;
 }
 
 .cmw-poi-card:hover {
@@ -2284,50 +1803,10 @@ function submitNewGame() {
   box-shadow: 0 3px 10px rgba(8, 145, 178, 0.24);
 }
 
-.cmw-poi-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .cmw-poi-name {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.cmw-poi-score {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.cmw-star-tag {
-  font-size: 11.5px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--gold-soft);
-  color: #96640c;
-}
-
-.cmw-rating-num {
-  font-size: 12.5px;
-  font-weight: 900;
-  color: var(--primary-dark);
-}
-
-.cmw-poi-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
 }
 
 .cmw-poi-meta {
@@ -2340,16 +1819,8 @@ function submitNewGame() {
   color: var(--ink-2);
 }
 
-.cmw-poi-cat {
-  font-size: 11.5px;
-  font-weight: 800;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #eef5f2;
-  color: var(--primary-dark);
-}
-
 .cmw-poi-price {
+  font-size: 19px;
   color: var(--accent);
   font-weight: 800;
 }
@@ -2384,15 +1855,8 @@ function submitNewGame() {
   font-weight: 800;
 }
 
-@media (max-width: 1180px) {
-  .cmw-court-row {
-    grid-template-columns: minmax(120px, 1fr) auto auto auto;
-  }
-  .cmw-court-slots {
-    grid-column: 1 / -1;
-  }
-  .cmw-poi-grid {
-    grid-template-columns: 1fr;
-  }
+@container (max-width: 640px) {
+  .cmw-poi-card { grid-template-columns: minmax(76px, 24%) minmax(0, 1fr); gap: 10px; }
+  .cmw-poi-side { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap; border: 0; padding: 0; }
 }
 </style>

@@ -18,6 +18,7 @@ export interface MapPoi {
   category: Exclude<MapPoiCategory, '全部'>
   lat: number
   lng: number
+  photo?: string
   badgeIcon: string
   hotelId?: string
   isCinema?: boolean
@@ -75,6 +76,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '文峰河畔夜市烧烤街',
+    photo: '/images/night_market.jpg',
     category: '美食',
     lat: 31.0156,
     lng: 113.1155,
@@ -114,6 +116,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '京山桥米非遗体验餐厅',
+    photo: '/images/prod_qiaomi.jpg',
     category: '美食',
     lat: 31.0072,
     lng: 113.1392,
@@ -192,6 +195,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   // ===== 住宿 =====
   {
     name: '天沐温泉度假酒店',
+    photo: '/images/hotspring.jpg',
     category: '住宿',
     lat: 31.0318,
     lng: 113.1422,
@@ -234,6 +238,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '京源温泉私汤民宿',
+    photo: '/images/hotspring.jpg',
     category: '住宿',
     lat: 31.0268,
     lng: 113.1286,
@@ -316,6 +321,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   // ===== 景区 =====
   {
     name: '天沐温泉生态度假区',
+    photo: '/images/hotspring.jpg',
     category: '景区',
     lat: 31.0312,
     lng: 113.1415,
@@ -342,6 +348,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '京山网球文化展示馆',
+    photo: '/images/tournament_1.jpg',
     category: '景区',
     lat: 31.0232,
     lng: 113.1208,
@@ -409,6 +416,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '天沐温泉康养SPA馆',
+    photo: '/images/hotspring.jpg',
     category: '娱乐',
     lat: 31.0298,
     lng: 113.1392,
@@ -422,6 +430,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '温泉球友运动休闲SPA',
+    photo: '/images/hotspring.jpg',
     category: '娱乐',
     lat: 31.0208,
     lng: 113.1246,
@@ -513,6 +522,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '文峰公园亲子无动力乐园',
+    photo: '/images/scenic.jpg',
     category: '亲子',
     lat: 31.0168,
     lng: 113.1138,
@@ -526,6 +536,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '温泉生态萌宠奇趣牧场',
+    photo: '/images/scenic.jpg',
     category: '亲子',
     lat: 31.0382,
     lng: 113.1355,
@@ -568,10 +579,14 @@ export function findVenuePoi(name: string): MapPoi | undefined {
   return NEARBY_BUSINESS_POIS.find((entry) => entry.name === name)
 }
 
+export const VENUE_POI_SORT_OPTIONS = ['星级评分推荐', '评分最高', '距离最近'] as const
+export type VenuePoiSort = (typeof VENUE_POI_SORT_OPTIONS)[number]
+
 export function getRankedVenuePois(
   venue: Pick<CourtVenue, 'lat' | 'lng'> | null | undefined,
   radius: RadiusOption,
   category: MapPoiCategory = '全部',
+  sort: VenuePoiSort = '星级评分推荐',
 ): RankedMapPoi[] {
   if (!venue) return []
   const maxMeters = radiusOptionToMeters(radius)
@@ -585,9 +600,12 @@ export function getRankedVenuePois(
       }
     })
     .filter((poi) => poi.distanceMeters <= maxMeters && (category === '全部' || poi.category === category))
-    .sort((a, b) =>
-      b.starLevel - a.starLevel
-      || b.rating - a.rating
-      || a.distanceMeters - b.distanceMeters,
-    )
+    .sort((a, b) => {
+      const stars = b.starLevel - a.starLevel
+      const rating = b.rating - a.rating
+      const distance = a.distanceMeters - b.distanceMeters
+      if (sort === '距离最近') return distance || stars || rating
+      if (sort === '评分最高') return rating || stars || distance
+      return stars || rating || distance
+    })
 }
