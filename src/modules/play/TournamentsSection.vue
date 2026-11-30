@@ -11,7 +11,6 @@ const {
 } = usePortalStore()
 
 // ===== 列表页状态 =====
-const listScope = ref<'featured' | 'all'>('featured')
 const statusFilter = ref<'全部' | TournamentStatus>('全部')
 const searchKeyword = ref('')
 const bannerIdx = ref(0)
@@ -22,14 +21,13 @@ const currentBanner = computed(() => featuredTournaments.value[bannerIdx.value] 
 const filteredTournaments = computed(() => {
   const q = searchKeyword.value.trim().toLowerCase()
   return PORTAL_TOURNAMENTS.filter((t) => {
-    const okScope = listScope.value === 'all' || t.featured
     const okStatus = statusFilter.value === '全部' || t.status === statusFilter.value
     const okQ =
       !q ||
       t.name.toLowerCase().includes(q) ||
       t.venue.toLowerCase().includes(q) ||
       t.tags.some((tg) => tg.toLowerCase().includes(q))
-    return okScope && okStatus && okQ
+    return okStatus && okQ
   })
 })
 
@@ -146,26 +144,10 @@ watch(activeTournament, (t) => {
   <div class="ev-wrap">
     <!-- ==================== 视图一：赛事信息列表页 ==================== -->
     <template v-if="!activeTournament">
-      <!-- 顶部筛选栏（学习京山网球小程序：推荐赛事 / 全部赛事 / 赛事状态 / 关键词搜索） -->
       <div class="card card-pad filter-workbench mb-16">
         <div class="dd-filter-top" style="margin-bottom: 12px">
           <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
-            <button
-              type="button"
-              class="m-tab"
-              :class="{ active: listScope === 'featured' }"
-              @click="listScope = 'featured'"
-            >
-              🌟 推荐赛事
-            </button>
-            <button
-              type="button"
-              class="m-tab"
-              :class="{ active: listScope === 'all' }"
-              @click="listScope = 'all'"
-            >
-              📋 全部赛事（{{ PORTAL_TOURNAMENTS.length }}）
-            </button>
+            <span class="m-tab active">全部赛事</span>
             <select
               v-model="statusFilter"
               class="dd-select"
@@ -189,7 +171,6 @@ watch(activeTournament, (t) => {
                 清空
               </button>
             </div>
-            <span class="dd-count-pill">共 {{ filteredTournaments.length }} 项赛事</span>
           </div>
         </div>
 
@@ -210,27 +191,6 @@ watch(activeTournament, (t) => {
               <span>📅 {{ currentBanner.dateText }}</span>
               <span>📍 {{ currentBanner.venue }}</span>
               <span>🏆 {{ currentBanner.divisions.length }} 个组别 · 等你来战</span>
-            </div>
-            <div class="flex-row" style="gap: 10px; margin-top: 14px">
-              <button type="button" class="btn-orange" style="padding: 8px 18px" @click="openTournament(currentBanner, 'info')">
-                查看赛事详情 & 报名 ›
-              </button>
-              <button
-                type="button"
-                class="btn-ghost"
-                style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.35)"
-                @click="openTournament(currentBanner, 'schedule')"
-              >
-                📊 看实时赛况与战表
-              </button>
-              <button
-                type="button"
-                class="btn-ghost"
-                style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.35)"
-                @click="openTournament(currentBanner, 'draw')"
-              >
-                📋 看签表与成绩
-              </button>
             </div>
           </div>
 
@@ -253,7 +213,7 @@ watch(activeTournament, (t) => {
       <!-- 赛事列表卡片 -->
       <div v-if="filteredTournaments.length === 0" class="card card-pad" style="text-align: center; padding: 40px 20px">
         <strong style="font-size: 16px; display: block; margin-bottom: 10px">当前筛选条件下暂无赛事</strong>
-        <button type="button" class="btn-primary" @click="listScope = 'all'; statusFilter = '全部'; searchKeyword = ''">
+        <button type="button" class="btn-primary" @click="statusFilter = '全部'; searchKeyword = ''">
           显示全部赛事
         </button>
       </div>
@@ -290,7 +250,7 @@ watch(activeTournament, (t) => {
           </div>
 
           <div class="ev-card-actions" @click.stop>
-            <div class="flex-row" style="gap: 6px; justify-content: flex-end">
+            <div class="ev-card-shortcuts">
               <button type="button" class="btn-ghost" style="padding: 6px 11px; font-size: 12.5px" @click="openTournament(t, 'draw')">
                 签表/成绩
               </button>
@@ -931,6 +891,22 @@ watch(activeTournament, (t) => {
   border-left: 1px dashed var(--line);
 }
 
+.ev-card-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .ev-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-card-actions {
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
 .ev-detail-tabs {
   display: flex;
   gap: 8px;
