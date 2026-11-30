@@ -526,16 +526,24 @@ function openPoiDetail(poi: RankedMapPoi) {
   if (props.selectedVenue) openDetailPage({ kind: 'map-point', source: props.selectedVenue.id, id: poi.name })
 }
 
+const POI_NAME_ZOOM = 16
+
+function updatePoiLabels() {
+  if (!map) return
+  const compact = map.getZoom() < POI_NAME_ZOOM && (poiCategory.value === '全部' || radiusMeters.value >= 3000)
+  for (const { marker } of poiMarkers.values()) {
+    marker.getElement()?.querySelector('.portal-map-pin')?.classList.toggle('is-compact', compact)
+  }
+}
+
 function renderCourtPois(layers: L.LayerGroup) {
   if (!nearbyVisible.value) return
-  const compact = poiCategory.value === '全部' || radiusMeters.value >= 3000
   for (const poi of activePois.value) {
     const marker = addPortalMapMarker(layers, [poi.lat, poi.lng], {
       title: poi.name,
       icon: poi.badgeIcon,
       tone: categoryToneMap[poi.category],
-      label: poi.label ?? poi.name,
-      compact,
+      label: poi.name,
       photo: poi.hotelId ? hotelPhotos.get(poi.hotelId) : undefined,
       description: `${poi.category} · 距球场 ${poi.distanceText} · ${poi.address}`,
       highlight: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分 · ${poi.priceOrMeta}`,
@@ -552,6 +560,7 @@ function renderCourtPois(layers: L.LayerGroup) {
 
     poiMarkers.set(poi.name, { marker, poi })
   }
+  updatePoiLabels()
 }
 
 function renderOverlays(animatePan = false, fitCourtView = true) {
@@ -643,6 +652,7 @@ function updateBasemap() {
 onMounted(() => {
   if (!mapEl.value) return
   map = createPortalMap(mapEl.value, activeCenter.value, 15)
+  map.on('zoomend', updatePoiLabels)
   if (props.mode === 'courts') map.options.zoomSnap = 0.5
   tileLayers = L.layerGroup().addTo(map)
   overlayGroup = L.layerGroup().addTo(map)

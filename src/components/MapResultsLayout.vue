@@ -75,7 +75,7 @@ watch(() => props.selectedId, async (id) => {
   border-radius: 0;
   background: var(--surface);
 }
-.map-results-columns { display: grid; grid-template-columns: clamp(248px, 27%, 320px) minmax(0, 1fr); }
+.map-results-columns { display: grid; grid-template-columns: var(--map-list-width, clamp(248px, 27%, 320px)) minmax(0, 1fr); }
 .map-results-side { position: relative; border-right: 1px solid var(--line); background: #fafdfc; }
 .map-results-list { position: absolute; inset: 0; overflow: auto; padding: 12px; }
 .map-results-list:focus-visible { outline-offset: -3px; }

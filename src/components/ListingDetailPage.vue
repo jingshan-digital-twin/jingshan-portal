@@ -534,7 +534,6 @@ const detailLocationIcon = computed(() => {
 const displayIntro = computed(() => {
   if (hotel.value) return hotel.value.intro
   if (product.value) return `${product.value.name}由京山原产地官方直供（${product.value.originPlace}），${product.value.highlights.join('；')}。支持会员折扣、电子票根满减与积分抵现，全国快递包邮到家。`
-  if (venue.value) return `${venue.value.name}位于${venue.value.address}，现开放 ${venue.value.courts.length} 片标准网球场地（${venue.value.surfaces.join(' / ')}），营业时间 ${venue.value.openHours}。支持按日期与具体场地编号精确预约小时时段，开场前 2 小时免费取消，并同步联动预约${venue.value.parkingName}与${venue.value.chargerName}。`
   if (detail.value?.kind === 'cinema') return '京山国际影城位于文峰广场 4 楼，配备 IMAX 巨幕厅与杜比全景声激光厅，距文峰公园网球场步行仅 6 分钟。凭「京山网球」电子票根及会员身份享专属特惠票价，文峰广场地下车库凭影票免费停车 3 小时。'
   return place.value?.intro ?? '纳入京山网球官方服务体系，明码标价、品质保障，支持电子票根优待与一键导航。'
 })
@@ -1419,7 +1418,7 @@ function triggerPrimaryNav() {
           </div>
 
           <!-- About Section (#dp-about) -->
-          <section v-if="!isTourDetail" id="dp-about" class="dp-section-block">
+          <section v-if="!isTourDetail && !venue" id="dp-about" class="dp-section-block">
             <h2 class="dp-h2" style="margin-bottom: 14px">关于「{{ displayTitle }}」</h2>
             <p class="dp-about-text">{{ displayIntro }}</p>
           </section>

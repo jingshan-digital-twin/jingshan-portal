@@ -37,7 +37,7 @@ onUnmounted(() => {
 const widgetTab = ref<'court' | 'event'>('court')
 const courtDates = getCourtBookingDates()
 const courtDate = ref(courtDates[0]!)
-const venueId = ref('')
+const courtPeriod = ref('上午')
 const courtSurface = ref('全部')
 
 const openEvents = computed(() => getOpenTournamentOptions(state.orders))
@@ -50,7 +50,7 @@ watch(eventChoice, (choice) => {
 }, { immediate: true })
 
 function submitCourtQuery() {
-  switchModule(2, { venue: venueId.value, date: courtDate.value.iso, surface: courtSurface.value, region: '全部' })
+  switchModule(2, { period: courtPeriod.value, date: courtDate.value.iso, surface: courtSurface.value, region: '全部' })
 }
 
 function submitQuickEvent() {
@@ -105,24 +105,6 @@ function submitQuickEvent() {
 
         <!-- Tab 1: Quick Court Search -->
         <template v-if="widgetTab === 'court'">
-          <div class="hw-grid quick-court-filters">
-            <div class="hw-field">
-              <label for="quick-surface">场地类型</label>
-              <select id="quick-surface" v-model="courtSurface">
-                <option value="全部">全部地面类型</option>
-                <option value="硬地">标准硬地场</option>
-                <option value="红土">特色红土场</option>
-                <option value="室内风雨">室内风雨场</option>
-              </select>
-            </div>
-            <div class="hw-field">
-              <label for="quick-venue">场馆</label>
-              <select id="quick-venue" v-model="venueId">
-                <option value="">全部场馆</option>
-                <option v-for="venue in state.courts" :key="venue.id" :value="venue.id">{{ venue.name.split('（')[0] }}</option>
-              </select>
-            </div>
-          </div>
           <fieldset class="quick-court-dates">
             <legend>预约日期 · {{ courtDate.fullTitle }}</legend>
             <div class="date-strip-7">
@@ -134,6 +116,25 @@ function submitQuickEvent() {
               </button>
             </div>
           </fieldset>
+          <div class="hw-grid quick-court-filters">
+            <div class="hw-field">
+              <label for="quick-surface">场地类型</label>
+              <select id="quick-surface" v-model="courtSurface">
+                <option value="全部">全部地面类型</option>
+                <option value="硬地">标准硬地场</option>
+                <option value="红土">特色红土场</option>
+                <option value="室内风雨">室内风雨场</option>
+              </select>
+            </div>
+            <div class="hw-field">
+              <label for="quick-period">时间段</label>
+              <select id="quick-period" v-model="courtPeriod">
+                <option>上午</option>
+                <option>下午</option>
+                <option value="晚间">晚上</option>
+              </select>
+            </div>
+          </div>
           <button type="button" class="hw-cta" @click="submitCourtQuery">查询球场</button>
         </template>
 
