@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapBasemapSwitch from '../../components/MapBasemapSwitch.vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
 import {
-  addPortalMapMarker,
+  addPortalMapMarker, centerPortalMarker,
   createPortalMap,
   JINGSHAN_MAP_CENTER,
   MAP_ICONS,
@@ -50,9 +50,7 @@ function selectHotel(id: string) {
   }
   focusedMarker = marker
   marker.getElement()?.classList.add('is-focused')
-  if (map) {
-    map.panTo(marker.getLatLng(), { animate: true, duration: 0.3 })
-  }
+  centerPortalMarker(marker)
   marker.openPopup()
 }
 

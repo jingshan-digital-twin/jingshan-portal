@@ -229,7 +229,7 @@ function submitBooking() {
           <label class="flex-between" style="background: #eef6ff; padding: 11px 13px; border-radius: 0; cursor: pointer">
             <span style="font-size: 13.5px; font-weight: 700; color: #164c96">
               <input v-model="bookParking" type="checkbox" style="margin-right: 6px" />
-              🅿️ {{ currentVenue.parkingName }}
+              预约{{ currentVenue.parkingName }}
             </span>
             <span class="tag blue">免费</span>
           </label>
@@ -237,9 +237,9 @@ function submitBooking() {
           <label class="flex-between" style="background: #eef6ff; padding: 11px 13px; border-radius: 0; cursor: pointer">
             <span style="font-size: 13.5px; font-weight: 700; color: #164c96">
               <input v-model="bookCharger" type="checkbox" style="margin-right: 6px" />
-              ⚡ {{ currentVenue.chargerName }}
+              预约{{ currentVenue.chargerName }}
             </span>
-            <span class="tag green">联动</span>
+            <span class="tag green">锁桩</span>
           </label>
 
           <label

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PlayerWizard from './PlayerWizard.vue'
-import { eligibility, playerAge, type PlayerProfile } from '../store/playerProfiles'
+import { divisionAgeRule, eligibility, playerAge, type PlayerProfile } from '../store/playerProfiles'
 import StarText from './StarText.vue'
 import L from 'leaflet'
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
@@ -13,7 +13,7 @@ import { usePortalStore } from '../store/usePortalStore'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import {
   addMapBadgeLabel,
-  addPortalMapMarker,
+  addPortalMapMarker, centerPortalMarker,
   createPortalMap,
   MAP_ICONS,
   mapNavigationActions,
@@ -88,6 +88,7 @@ const venueShortName = computed(() => (venue.value?.name.split('（')[0] ?? even
 const eventChoices = computed(() => getOpenTournamentOptions(state.orders).map((item) => item.event))
 const divisions = computed(() => (event.value ? getOpenTournamentDivisions(event.value, state.orders) : []))
 const division = computed(() => divisions.value.find((item) => item.id === form.groupId))
+const ageRule = computed(() => division.value && divisionAgeRule(division.value.name))
 const selectedPlayers = computed(() => players.value.filter(p => selectedIds.value.includes(p.id)))
 const groupEntries = computed(() => getTournamentEntries(state.orders, form.eventId, form.groupId))
 function unavailable(p: PlayerProfile) {
@@ -311,17 +312,6 @@ function drawFocusConnector(targetLat: number, targetLng: number, meters: number
   addMapBadgeLabel(focusLayer, mid, formatTravelTag(meters), 'distance')
 }
 
-function frameOriginAndTarget(targetLat: number, targetLng: number) {
-  if (!map || !venue.value) return
-  const bounds = L.latLngBounds([venue.value.lat, venue.value.lng], [targetLat, targetLng])
-  map.fitBounds(bounds, {
-    paddingTopLeft: [52, 195],
-    paddingBottomRight: [52, 56],
-    maxZoom: 16,
-    animate: false,
-  })
-}
-
 async function scrollCardIntoView(id: string) {
   await nextTick()
   const list = listPanel.value
@@ -353,7 +343,7 @@ function focusMapItem(id: string, shouldFrame = true, scrollList = false) {
     meta: entry.meta,
   }
   if (shouldFrame) {
-    frameOriginAndTarget(entry.lat, entry.lng)
+    centerPortalMarker(entry.marker)
   }
   if (!entry.marker.isPopupOpen()) {
     entry.marker.openPopup()
@@ -737,11 +727,12 @@ function showModule(id: 4 | 5 | 6 | 13) {
         </div>
         <fieldset class="registration-roster">
           <legend>选择参赛人</legend>
+          <p v-if="ageRule">可报名年龄：{{ ageRule.label }}<small v-if="ageRule.min || Number.isFinite(ageRule.max)">按开赛日（{{ event.dateRange.slice(0, 10) }}）计算周岁</small></p>
           <p v-if="division?.jstrLevel">本组要求 JSTR {{ division.jstrLevel.toFixed(1) }}</p>
           <label v-for="p in players" :key="p.id" :class="{ unavailable: !!unavailable(p) }">
             <input v-model="selectedIds" type="checkbox" :value="p.id" :disabled="!!unavailable(p)" />
             <img v-if="p.avatar" :src="p.avatar" alt="" /><b v-else class="player-initial">{{ p.name.slice(0, 1) }}</b>
-            <span><strong>{{ p.name }}</strong> · {{ p.gender }} · {{ playerAge(p.birth, new Date().toLocaleDateString('sv-SE')) }}岁 · {{ p.country }}
+            <span><strong>{{ p.name }}</strong> · {{ p.gender }} · {{ playerAge(p.birth, event.dateRange.slice(0, 10)) }}岁 · {{ p.country }}
               <small>JSTR 单打 {{ p.level.toFixed(1) }} / 双打 {{ p.level.toFixed(1) }} · 证件尾号 {{ p.suffix }}</small></span>
             <small v-if="unavailable(p)">{{ unavailable(p) }}</small>
           </label>

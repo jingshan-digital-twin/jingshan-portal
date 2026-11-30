@@ -82,7 +82,7 @@ watch(
             :disabled="reservationView.phase === 'submitting'"
             @click="dismissReservation"
           >
-            返回修改
+            返回
           </button>
           <button
             type="button"

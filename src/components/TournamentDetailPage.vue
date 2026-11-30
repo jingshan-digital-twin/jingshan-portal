@@ -13,7 +13,7 @@ const status = computed(() => event && group ? getDivisionStatus(event, group, s
 
 <template>
   <main class="container tournament-page">
-    <button class="btn-ghost" type="button" @click="closeDetailPage">← 返回</button>
+    <button class="btn-ghost" type="button" @click="closeDetailPage">返回</button>
     <div v-if="event && group" class="event-layout">
         <article class="event-details">
           <img :src="event.photo" :alt="event.name" class="event-photo" />

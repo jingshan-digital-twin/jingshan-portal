@@ -6,6 +6,8 @@ import { PORTAL_ACCOUNTS, usePortalStore } from '../store/usePortalStore'
 const { state, players, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch } =
   usePortalStore()
 
+const emit = defineEmits<{ logout: [] }>()
+
 const accountChoices = computed(() => PORTAL_ACCOUNTS.map(account => {
   const player = accountPlayers(account.id)[0]
   return { ...account, name: player?.name ?? account.name, avatar: player?.name.slice(0, 1) ?? account.avatar,
@@ -156,6 +158,7 @@ onUnmounted(() => {
               <strong>个人中心</strong>
               <span>{{ memberTier.code }} · {{ state.points }}分</span>
             </button>
+            <button type="button" class="hdr-acct-item" @click="accountMenuOpen = false; emit('logout')">锁定网站</button>
             <div class="hdr-acct-divider">切换账户</div>
             <button
               v-for="acc in accountChoices"

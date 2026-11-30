@@ -58,8 +58,28 @@ interface MapPopupContent {
   actions?: PopupAction[]
 }
 
+const markerMaps = new WeakMap<L.Marker, L.Map>()
+
+export function centerPortalMarker(marker: L.Marker) {
+  const map = markerMaps.get(marker)
+  if (!map) return
+  map.stop()
+  const element = marker.getElement()
+  const pin = element?.querySelector('.portal-map-pin')?.getBoundingClientRect()
+  const anchor = element?.getBoundingClientRect()
+  const center = map.project(marker.getLatLng())
+  if (pin && anchor) {
+    center.x += pin.left + pin.width / 2 - anchor.left
+    center.y += pin.top + pin.height / 2 - anchor.top
+  }
+  map.setView(map.unproject(center), map.getZoom(), { animate: false })
+}
+
 export function createPortalMap(element: HTMLElement, center: L.LatLngExpression, zoom: number) {
   const map = L.map(element, { center, zoom, scrollWheelZoom: true, zoomControl: false })
+  map.on('layeradd', ({ layer }) => {
+    if (layer instanceof L.Marker) markerMaps.set(layer, map)
+  })
   const observer = new ResizeObserver(() => {
     if (element.clientWidth && element.clientHeight) {
       map.invalidateSize({ animate: false, debounceMoveend: true })
@@ -194,6 +214,7 @@ export function bindPortalMapPopup(layer: L.Marker | L.Polyline, content: MapPop
     className: 'portal-map-popup-frame',
     minWidth: 256,
     maxWidth: 296,
+    autoPan: !(layer instanceof L.Marker),
     autoPanPadding: [30, 30],
   })
 }
@@ -236,6 +257,7 @@ export function addPortalMapMarker(
   marker.on('popupopen', () => {
     marker.getElement()?.classList.add('is-selected')
     marker.setZIndexOffset(zIndexOffset + 1500)
+    centerPortalMarker(marker)
   })
   marker.on('popupclose', () => {
     marker.getElement()?.classList.remove('is-selected')

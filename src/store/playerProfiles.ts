@@ -43,12 +43,21 @@ export function playerAge(birth: string, date: string) {
   return Number(date.slice(0, 4)) - Number(birth.slice(0, 4)) - Number(date.slice(5, 10) < birth.slice(5))
 }
 
+export function divisionAgeRule(name: string) {
+  const youth = name.match(/U(\d+)/i)
+  if (youth) {
+    const max = Number(youth[1])
+    return { min: 0, max, label: max + '周岁及以下' }
+  }
+  if (name.includes('成人')) return { min: 18, max: Infinity, label: '18周岁及以上' }
+  return { min: 0, max: Infinity, label: '未设置年龄限制' }
+}
+
 export function eligibility(player: PlayerProfile, group: { name: string; jstrLevel?: number }, date: string) {
   if (group.jstrLevel !== undefined && player.level !== group.jstrLevel) return '本组要求 JSTR ' + group.jstrLevel.toFixed(1)
   const age = playerAge(player.birth, date)
-  const youth = group.name.match(/U(\d+)/i)
-  if (youth && age > Number(youth[1])) return '超出本组年龄范围'
-  if (group.name.includes('成人') && age < 18) return '本组限成人'
+  const rule = divisionAgeRule(group.name)
+  if (age > rule.max || age < rule.min) return '开赛日为' + age + '周岁，本组限' + rule.label
   if ((group.name.includes('男子') && player.gender !== '男') || (group.name.includes('女子') && player.gender !== '女')) return '不符合本组性别条件'
   return ''
 }
