@@ -12,18 +12,14 @@
 
 ## 本地启动
 
-后端不在本仓库。需要先在 `jingshan-one-map` 中把 API 跑起来（默认 `127.0.0.1:3001`）：
+默认使用 Mock 模式。安装依赖并启动后，打开终端显示的网址，输入共享访问密码 `admin123` 即可。Vite 服务端负责验证，本地开发和预览均支持多个浏览器独立访问。
 
 ```bash
-npm install
-npm run dev     # http://127.0.0.1:5174
+npm ci
+npm run dev
 ```
 
-开发服务器把 `/api` 代理到 `API_TARGET`（默认 `http://127.0.0.1:3001`），换后端地址时改环境变量即可，不需要动代码。
-
-```bash
-API_TARGET=http://192.168.1.20:3001 npm run dev
-```
+要对接真实业务数据，在项目根目录的 `.env.local` 中设置 `VITE_USE_MOCK=false` 和 `API_TARGET=http://127.0.0.1:8080`，启动提供 `/api/v1/session` 的 Spring Boot 后端后重启前端。
 
 ## 约定
 
