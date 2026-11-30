@@ -69,7 +69,7 @@ export const HERO_SLIDES = [
     secondaryAction: { label: '看全域延伸线路', moduleId: 3 as const },
     stats: [
       { num: '¥2,999', label: '四天三晚康养套餐', sub: '含6h订场+温泉酒店+门票' },
-      { num: '3圈层', label: '全域旅游延伸', sub: '京山 → 荆门 → 湖北省内' },
+      { num: '79家', label: '网球商业联盟', sub: '电子票根合作商家' },
       { num: '100分', label: '积分当钱花', sub: '100分=¥10 · 500分兑免费场' },
     ],
   },

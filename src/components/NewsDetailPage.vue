@@ -13,7 +13,7 @@ watchEffect(() => { document.title = (article.value?.title ?? '资讯未收录')
   <main class="news-reader">
     <nav aria-label="当前位置">
       <a href="./" @click.exact.prevent="switchModule(1)">首页</a>
-      <span aria-hidden="true"> / </span>赛事咨询
+      <span aria-hidden="true"> / </span>网球咨询
     </nav>
     <article v-if="article">
       <header>
