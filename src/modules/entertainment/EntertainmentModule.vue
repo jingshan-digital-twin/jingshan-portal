@@ -189,8 +189,6 @@ watch(visibleItems, () => {
             <span>📍 {{ e.address }}</span>
           </div>
 
-          <div style="font-size: 14px; color: var(--ink-2); margin: 8px 0">{{ e.desc }}</div>
-
           <div
             v-if="e.id === 'ent-6'"
             style="background: #f6f1fc; border: 1px solid #dfd1f5; border-radius: 0; padding: 9px 12px; font-size: 13.5px; color: #4b238a; margin: 10px 0; cursor: pointer"

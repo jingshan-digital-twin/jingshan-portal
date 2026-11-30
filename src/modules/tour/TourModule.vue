@@ -15,7 +15,7 @@ import {
 import { isBookingQuantity } from '../../store/reservationFlow'
 import { usePortalStore } from '../../store/usePortalStore'
 
-const { state, currentAccount, switchModule, openPhoto, openTourSpotDetail, openActionModal, openNavigation, createQuickOrder } = usePortalStore()
+const { state, switchModule, openPhoto, openTourSpotDetail, openActionModal, openNavigation, createQuickOrder } = usePortalStore()
 
 // 模块顶部主视图切换
 const tourTabs = [
@@ -38,7 +38,7 @@ const originPerspective = computed<OriginPerspective>(() => {
 })
 
 const bundleDate = ref(BOOKING_DATES[1]?.iso ?? BOOKING_DATES[0]!.iso)
-const bundlePeople = ref<number>(2)
+const bundlePeople = 2
 const bundleIncludeHotel = reactive<Record<string, boolean>>({
   'rt-wuhan-1': true,
   'rt-wuhan-2': true,
@@ -49,20 +49,13 @@ const bundleIncludeHotel = reactive<Record<string, boolean>>({
 const bundleRooms = reactive<Record<string, number>>({})
 
 function getRoomCount(bundleId: string) {
-  return bundleRooms[bundleId] ?? Math.max(1, Math.ceil(bundlePeople.value / 2))
+  return bundleRooms[bundleId] ?? 1
 }
 
 function adjustRooms(bundleId: string, delta: number) {
   const next = Math.min(6, Math.max(1, getRoomCount(bundleId) + delta))
   bundleRooms[bundleId] = next
 }
-
-watch(bundlePeople, (n) => {
-  const suggested = Math.max(1, Math.ceil(n / 2))
-  for (const b of RETURN_TRIP_BUNDLES) {
-    bundleRooms[b.id] = suggested
-  }
-})
 
 const visibleReturnBundles = computed(() =>
   RETURN_TRIP_BUNDLES.filter((b) => b.originKey === originPerspective.value),
@@ -93,7 +86,7 @@ function isBundleBooked(bundle: ReturnTripBundle) {
 }
 
 function calcBundlePricing(bundle: ReturnTripBundle) {
-  const people = Math.max(1, bundlePeople.value)
+  const people = bundlePeople
   const withHotel = bundleIncludeHotel[bundle.id] ?? true
   const rooms = getRoomCount(bundle.id)
   const ticketSubtotal = bundle.ticketPrice * people
@@ -278,7 +271,6 @@ const visibleTrails = computed(() =>
       <div class="rt-section">
         <div class="rt-sec-head">
           <h2>赛后精选</h2>
-          <span class="tag green">完赛即享票根优惠</span>
         </div>
 
         <div class="grid-3 rt-spot-grid">
@@ -332,9 +324,6 @@ const visibleTrails = computed(() =>
         <div class="rt-sec-head">
           <div class="flex-row" style="gap: 10px">
             <h2>{{ originPerspective === 'wuhan' ? '赛后联游打包套餐' : '返程顺路游合作套餐' }}</h2>
-            <span class="tag" :class="originPerspective === 'beijing' ? 'orange' : 'blue'">
-              {{ currentAccount.name }}（{{ currentAccount.city }}）· 自动匹配 {{ visibleReturnBundles.length }} 款
-            </span>
           </div>
           <button
             v-if="bookedBundleOrdersCount > 0"
@@ -346,7 +335,7 @@ const visibleTrails = computed(() =>
           </button>
         </div>
 
-        <!-- 打包公共参数条（出发日期 + 出行人数） -->
+        <!-- 套餐出发日期 -->
         <div class="card rt-param-bar">
           <div class="rt-param-group">
             <label class="rt-param">
@@ -358,21 +347,6 @@ const visibleTrails = computed(() =>
               </select>
             </label>
 
-            <div class="rt-param">
-              <span>出行人数</span>
-              <div class="flex-row" style="gap: 5px">
-                <button
-                  v-for="n in [1, 2, 3, 4]"
-                  :key="n"
-                  type="button"
-                  class="filter-pill rt-ppl-pill"
-                  :class="{ active: bundlePeople === n }"
-                  @click="bundlePeople = n"
-                >
-                  {{ n }}人
-                </button>
-              </div>
-            </div>
           </div>
 
           <span class="tag green">门票 + 住宿 一键打包立省</span>
@@ -858,10 +832,6 @@ const visibleTrails = computed(() =>
 .rt-date-select {
   width: 148px;
   padding: 5px 10px;
-  font-size: 13px;
-}
-.rt-ppl-pill {
-  padding: 4px 11px;
   font-size: 13px;
 }
 .rt-orders-link {

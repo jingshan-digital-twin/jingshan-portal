@@ -20,7 +20,6 @@ const TournamentsSection = defineAsyncComponent(() => import('./TournamentsSecti
 const {
   state,
   memberTier,
-  switchModule,
   openPhoto,
   openVenueDetail,
   openBookingModal,
@@ -693,7 +692,7 @@ function submitNewGame() {
     <div v-if="subView === 'matchmaking'" class="card card-pad filter-workbench">
       <div class="dd-filter-top" style="padding-bottom: 14px; border-bottom: 1px solid var(--line)">
         <div class="flex-row" style="gap: 12px; flex-wrap: wrap">
-          <strong style="font-size: 19px">🤝 同城约球大厅（水平智能匹配）</strong>
+          <strong style="font-size: 19px">🤝 同城约球大厅</strong>
           <div class="search-bar" style="width: 220px; height: 40px">
             <span>🔍</span>
             <input v-model="mgSearch" type="text" placeholder="搜陪练/球友/球场…" />
@@ -901,7 +900,6 @@ function submitNewGame() {
                 <div style="font-size: 12.5px; color: var(--primary); font-weight: 700; margin-bottom: 6px">
                   📍 {{ center.distance }} · {{ center.openHours }}
                 </div>
-                <div v-if="center.id !== 'rehab-shijie'" style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px">{{ center.doctorInfo }}</div>
 
                 <label class="dd-field">
                   <span class="dd-field-label">选择放松理疗项目</span>
@@ -947,9 +945,6 @@ function submitNewGame() {
           <div class="flex-row" style="gap: 10px">
             <strong style="font-size: 18.5px">❄️ 网球俱乐部寒假训练营 & 青少年研学课程</strong>
           </div>
-          <button type="button" class="btn-ghost" style="font-size: 13px" @click="switchModule(9)">
-            进入完整“训 · 培训研学”专区
-          </button>
         </div>
 
         <div class="grid-2" style="gap: 14px">

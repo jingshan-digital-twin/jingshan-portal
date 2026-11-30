@@ -9,7 +9,6 @@ interface ChannelTile {
   label: string
   color: string
   tint: string
-  badge?: string
 }
 
 const mainTiles: ChannelTile[] = [
@@ -20,7 +19,7 @@ const mainTiles: ChannelTile[] = [
   { id: 6, label: '出行服务', color: '#2463ff', tint: '#eff6ff' },
   { id: 7, label: '特色商品', color: '#008a45', tint: '#effcf3' },
   { id: 8, label: '休闲娱乐', color: '#922bdb', tint: '#faf5ff' },
-  { id: 9, label: '培训研学', color: '#e8530a', tint: '#fff7ed', badge: '省网校' },
+  { id: 9, label: '培训研学', color: '#e8530a', tint: '#fff7ed' },
 ]
 
 function isTileActive(id: ModuleId): boolean {
@@ -75,7 +74,6 @@ function isTileActive(id: ModuleId): boolean {
             </svg>
           </div>
           <span class="kk-label">{{ m.label }}</span>
-          <span v-if="state.isStandalonePage && m.badge" class="kk-badge">{{ m.badge }}</span>
         </button>
       </div>
     </div>

@@ -57,16 +57,6 @@ onUnmounted(() => {
             <div class="brand-name">京山网球</div>
           </div>
         </div>
-
-        <template v-if="state.isStandalonePage || state.activeDetail">
-          <span class="hdr-divider" aria-hidden="true" />
-          <button type="button" class="hdr-home-btn" @click="switchModule(1)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-            </svg>
-            <span>返回首页</span>
-          </button>
-        </template>
       </div>
 
       <div class="search-bar">

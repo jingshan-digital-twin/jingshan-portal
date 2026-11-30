@@ -4,6 +4,8 @@ import { nextTick, ref, watch } from 'vue'
 export interface MapResultItem {
   id: string
   title: string
+  badge?: string
+  level?: string
   photo?: string
   rating?: string
   description?: string
@@ -52,6 +54,10 @@ watch(() => props.selectedId, async (id) => {
             >
               <img v-if="item.photo" :src="item.photo" alt="" />
               <span>
+                <span v-if="item.badge" class="map-result-badges">
+                  <span class="map-result-badge">{{ item.badge }}</span>
+                  <span v-if="item.level" class="map-result-level">{{ item.level }}</span>
+                </span>
                 <strong>{{ item.title }}</strong>
                 <small v-if="item.rating || item.description">
                   <template v-if="item.rating"><span class="map-rating-star" aria-hidden="true">★</span><span aria-label="评分">{{ item.rating }}</span></template><template v-if="item.rating && item.description"> · </template>{{ item.description }}
@@ -120,6 +126,14 @@ watch(() => props.selectedId, async (id) => {
 .map-rating-star { color: var(--star-gold); font-size: 15px; line-height: 1; margin-right: 3px; }
 .map-results-empty { padding: 12px; color: var(--ink-2); }
 .map-result-highlight { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--primary-dark); font-weight: 800; }
+.map-result-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 7px; }
+.map-result-badge { padding: 2px 9px; border-radius: 999px; background: #e3f2ea; color: #176442; font-size: 12px; font-weight: 700; }
+.map-result-level { color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.matchmaking-results .map-result-row { position: relative; border-radius: 12px; }
+.matchmaking-results .map-result-item { padding: 14px; border-radius: inherit; }
+.matchmaking-results .map-result-item small { margin-top: 5px; }
+.matchmaking-results .map-result-highlight { display: block; margin-top: 10px; padding: 5px 88px 0 0; border-top: 1px solid var(--line); font-size: 15px; }
+.matchmaking-results .map-result-detail { position: absolute; right: 14px; bottom: 10px; margin: 0; }
 
 .property-map-results {
   --map-list-width: clamp(285px, 39%, 470px);
