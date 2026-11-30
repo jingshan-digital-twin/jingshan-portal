@@ -33,7 +33,7 @@ const {
 const playTabs = [
   { id: 'courts', label: '场地预约', icon: 'M5 4h14v16H5zM5 12h14M8 8h8v8H8z' },
   { id: 'matchmaking', label: '同城约球', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z' },
-  { id: 'nearby', label: '球场周边服务', icon: 'M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07' },
+  { id: 'nearby', label: '周边服务', icon: 'M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07' },
   { id: 'events', label: '赛事信息', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3' },
 ] as const
 const initialQuery = new URLSearchParams(window.location.search)
@@ -952,10 +952,8 @@ function submitNewGame() {
                   <span class="tag orange" style="flex-shrink: 0">余 {{ camp.remaining }} 名</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px">
-                  📅 {{ camp.scheduleDate }} ｜ 📍 {{ camp.venue }}
-                </div>
-                <div v-if="camp.id !== 'camp-2'" class="flex-row" style="gap: 5px; flex-wrap: wrap">
-                  <span v-for="hl in camp.highlights.slice(0, 2)" :key="hl" class="tag blue" style="font-size: 11.5px">✔ {{ hl }}</span>
+                  <div>📅 {{ camp.scheduleDate }}</div>
+                  <div>📍 {{ camp.venue }}</div>
                 </div>
               </div>
               <div class="flex-between" style="padding-top: 8px; border-top: 1px dashed var(--line)">

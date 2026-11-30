@@ -72,6 +72,7 @@ const selectedItemId = ref('')
 const focusedHud = ref<FocusedHudInfo | null>(null)
 const roomChoices = ref<Record<string, string>>({})
 const receipt = ref<{ id: string; groupName: string; player: string }>()
+const showSuccessNotice = ref(false)
 const registrationPending = ref(false)
 const packagePending = ref(false)
 
@@ -586,6 +587,7 @@ onUnmounted(destroyMap)
 
 const props = defineProps<{ enabled: boolean }>()
 watch(() => props.enabled ? state.tournamentRegistration : null, async (selection) => {
+  showSuccessNotice.value = false
   if (!selection) {
     dialog.value?.close()
     return
@@ -625,6 +627,7 @@ async function submitRegistration() {
     const id = await registerYouthTournament(form.eventId, group.id, [...selectedIds.value], addOn)
     if (!id) return
     receipt.value = { id, groupName: group.name, player }
+    showSuccessNotice.value = true
     activeTab.value = 'stay'
     await nextTick()
     successHeading.value?.focus()
@@ -760,7 +763,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
       </form>
 
       <!-- 报名成功：自动锚定赛场 + 周边住/吃/行同步地图 -->
-      <div v-else class="card-pad trm-success-body">
+      <div v-else class="card-pad trm-success-body" :inert="showSuccessNotice">
         <!-- 顶部核心状态条 -->
         <div class="trm-anchor-bar">
           <div class="trm-anchor-left">
@@ -1037,6 +1040,19 @@ function showModule(id: 4 | 5 | 6 | 13) {
           <button type="button" class="btn-ghost trm-foot-btn" @click="openArrivalGuide">🚦 抵京出行指引卡</button>
         </div>
       </div>
+      <div
+        v-if="receipt && showSuccessNotice"
+        class="trm-success-notice"
+        role="status"
+        @animationend.self="showSuccessNotice = false"
+        @animationcancel.self="showSuccessNotice = false"
+      >
+        <div class="trm-success-message">
+          <span class="trm-success-check" aria-hidden="true">✓</span>
+          <strong>报名成功</strong>
+          <span>{{ receipt.player }} · {{ receipt.groupName }}</span>
+        </div>
+      </div>
     </div>
   </dialog>
   <PlayerWizard v-if="addingPlayer && state.tournamentRegistration" :account="currentAccount.id" @cancel="addingPlayer = false" @saved="useNewPlayer" />
@@ -1105,6 +1121,47 @@ function showModule(id: 4 | 5 | 6 | 13) {
 .tourney-dialog button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 /* 报名成功工作台 */
+.trm-success-notice {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(12 36 29 / 42%);
+  pointer-events: none;
+  animation: registration-notice 2s ease-out forwards;
+}
+.trm-success-message {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: min(260px, 90%);
+  max-width: 90%;
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgb(8 41 29 / 20%);
+  color: var(--ink-2);
+  text-align: center;
+}
+.trm-success-message strong { color: var(--primary-dark); font-size: 26px; }
+.trm-success-check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 32px;
+}
+@keyframes registration-notice {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trm-success-notice { animation-timing-function: step-end; }
+}
 .trm-success-body { display: grid; gap: 12px; padding: 16px 20px; }
 
 .trm-anchor-bar {

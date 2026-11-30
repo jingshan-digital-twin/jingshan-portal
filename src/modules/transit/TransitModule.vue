@@ -591,7 +591,6 @@ function bookDriver(drv: RecommendedDriver) {
       <div class="dd-filter-top" style="margin-bottom: 14px">
         <div class="flex-row" style="gap: 10px">
           <strong style="font-size: 18px">👨‍✈️ 京网推荐出行 · 官方优质司机</strong>
-          <span class="tag gold">官方实名认证 · 明码一口价</span>
         </div>
         <label class="flex-row" style="gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink-2)">
           <span>车型筛选：</span>
@@ -615,11 +614,8 @@ function bookDriver(drv: RecommendedDriver) {
               <strong style="font-size: 16.5px">{{ drv.name }} · {{ drv.vehicleType }}</strong>
               <span class="rating-pill"><span class="gold-star">★</span> {{ drv.rating.toFixed(1) }}</span>
             </div>
-            <div style="font-size: 13px; color: var(--ink-3); margin-bottom: 8px">
+            <div style="font-size: 13px; color: var(--ink-3)">
               车牌 {{ drv.plate }} ｜ 累计服务 {{ drv.trips }} 单
-            </div>
-            <div style="font-size: 13.5px; color: var(--ink-2); line-height: 1.55">
-              {{ drv.routeTag }}
             </div>
           </div>
           <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
