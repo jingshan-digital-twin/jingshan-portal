@@ -1,4 +1,5 @@
 :root {
+  --star-gold: #f5b700;
   --bg: #f3f6f5;
   --surface: #ffffff;
   --surface-soft: #f7faf9;
@@ -901,40 +902,68 @@ button {
   stroke: currentColor;
 }
 .home-channel-bar {
-  --channel-red: #ed2339;
-  --channel-tint: #fff5f6;
+  width: min(100%, 100vw);
+  padding: 14px 0;
+  background: #f8f9fa;
+  border: 0;
+  box-shadow: none;
+}
+.home-channel-bar .container {
+  max-width: calc(100% - 32px);
+}
+.home-channel-bar .kk-row-main {
+  grid-template-columns: repeat(8, minmax(76px, 1fr));
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .home-channel-bar .kk-btn {
   flex-direction: column;
-  gap: 12px;
-  padding-block: 10px;
+  justify-content: center;
+  gap: 0;
+  min-height: 116px;
+  padding: 12px 6px;
+  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  text-align: center;
+  transition: box-shadow .18s ease;
 }
 .home-channel-bar .kk-btn:hover {
-  background: transparent;
-  border-color: transparent;
+  box-shadow: 0 4px 18px rgba(22, 34, 53, .08);
 }
 .home-channel-bar .kk-btn:focus-visible {
-  outline-color: var(--channel-red);
+  outline: 2px solid var(--tile-color);
+  outline-offset: 3px;
 }
-.home-channel-bar .kk-icon {
+.home-channel-bar .kk-btn .kk-icon {
   flex: none;
-  width: 60px;
-  height: 60px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: var(--channel-tint);
-  color: var(--channel-red);
-}
-.home-channel-bar .kk-btn:is(:hover, :focus-visible) .kk-icon {
-  background: var(--channel-red);
-  color: #fff;
-}
-.home-channel-bar .kk-btn .kk-label {
-  color: var(--ink);
+  background: var(--tile-tint);
+  color: var(--tile-color);
 }
 .home-channel-bar .kk-icon svg {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.8;
 }
+.home-channel-bar .kk-btn .kk-label {
+  margin-top: 8px;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+@media (max-width: 720px) {
+  .home-channel-bar .container {
+    overflow-x: auto;
+    padding: 5px;
+  }
+}
+
 .kk-label {
   font-size: 13px;
   font-weight: 700;
@@ -3446,7 +3475,7 @@ button {
 /* Location Map Shell */
 .dp-map-shell {
   position: relative;
-  height: 400px;
+  height: var(--results-map-height);
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid #dce8e2;
@@ -4110,3 +4139,5 @@ button {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.gold-star { color: var(--star-gold); }

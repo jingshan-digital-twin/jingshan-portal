@@ -36,7 +36,8 @@ const items = computed(() => props.listings.map(({ hotel, room }) => ({
   title: hotel.name,
   openDetail: () => emit('detail', hotel.id, room.id),
   photo: hotel.photo,
-  description: `★${hotel.rating.toFixed(1)} · ${hotel.reviewCount}条点评`,
+  rating: hotel.rating.toFixed(1),
+  description: `${hotel.reviewCount}条点评`,
   location: hotel.distanceToCourt,
   highlight: `¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
 })))
@@ -70,7 +71,7 @@ function redrawMarkers() {
       title: hotel.name,
       icon: MAP_ICONS.hotel,
       tone: 'hotel',
-      label: `¥${room.eventPrice} · 余${totalRemain}间`,
+      label: `¥${room.eventPrice}起`,
       photo: hotel.photo,
       description: `京网推荐 ${stars} ${hotel.rating.toFixed(1)} · ${hotel.distanceToCourt}`,
       highlight: `余 ${totalRemain} 间 · ¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
@@ -128,6 +129,7 @@ onUnmounted(() => map?.remove())
 
 <template>
   <MapResultsLayout
+    class="property-map-results"
     :items="items"
     :selected-id="selectedId"
     list-label="地图住宿列表"
@@ -150,5 +152,5 @@ onUnmounted(() => map?.remove())
 
 <style scoped>
 .stay-map-area { position: relative; min-width: 0; isolation: isolate; overflow: hidden; }
-.stay-map-canvas { width: 100%; height: 588px; background: #e8f1ed; }
+.stay-map-canvas { width: 100%; height: var(--results-map-height); background: #e8f1ed; }
 </style>

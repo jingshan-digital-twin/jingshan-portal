@@ -108,7 +108,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <div class="flex-row">
             <button type="button" class="btn-ghost" @click="handleClose">暂不查看</button>
             <button type="button" class="btn-ghost" @click="goHomeSubsidy">领取购房补贴</button>
-            <button type="button" class="btn-orange" @click="goLiveScore">查看赛况与订场 →</button>
+            <button type="button" class="btn-orange" @click="goLiveScore">查看赛况与订场</button>
           </div>
         </div>
       </div>

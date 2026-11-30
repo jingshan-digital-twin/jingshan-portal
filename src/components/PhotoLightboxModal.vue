@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import { usePortalStore } from '../store/usePortalStore'
 import type { LightboxReview } from '../types/portal'
 
@@ -40,7 +41,7 @@ function jumpNav() {
           "
         />
         <span class="badge-tl" style="z-index: 5">📸 {{ state.lightbox.category ?? '设施实景详情' }}</span>
-        <span class="badge-bl" style="z-index: 5">★ {{ state.lightbox.rating.toFixed(1) }} 分 · 官方实景认证</span>
+        <span class="badge-bl" style="z-index: 5"><span class="gold-star">★</span> {{ state.lightbox.rating.toFixed(1) }} 分 · 官方实景认证</span>
         <button
           type="button"
           style="
@@ -116,7 +117,7 @@ function jumpNav() {
         <!-- 核心推荐 -->
         <div v-if="state.lightbox.hotItems?.length">
           <strong style="font-size: 16px; display: block; margin-bottom: 8px">
-            {{ state.lightbox.hotItemsTitle ?? '🔥 热门体验推荐' }}
+            <StarText :text="state.lightbox.hotItemsTitle ?? '🔥 热门体验推荐'" />
           </strong>
           <div class="grid-2" style="gap: 10px">
             <div
@@ -156,7 +157,7 @@ function jumpNav() {
                   <div class="flex-row">
                     <strong>{{ rev.user }}</strong>
                     <span v-if="rev.origin" class="tag green">{{ rev.origin }}</span>
-                    <span v-if="rev.score" style="color: #d6961f; font-weight: 800">★ {{ rev.score.toFixed(1) }}</span>
+                    <span v-if="rev.score" style="color: #d6961f; font-weight: 800"><span class="gold-star">★</span> {{ rev.score.toFixed(1) }}</span>
                   </div>
                   <span v-if="rev.date" style="color: var(--ink-3); font-size: 13px">{{ rev.date }}</span>
                 </div>

@@ -94,7 +94,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             继续选购
           </button>
           <button type="button" class="btn-primary" @click="goToProfilePoints">
-            查看个人中心积分 →
+            查看个人中心积分
           </button>
         </template>
         <template v-else>

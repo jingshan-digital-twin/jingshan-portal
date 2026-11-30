@@ -495,3 +495,25 @@
   font-size: 11.5px;
   font-weight: 700;
 }
+
+/* Price labels on the court and accommodation result maps. */
+.property-map-results .portal-map-marker .portal-map-pin-wrap:is([data-tone="hotel"], [data-tone="court"]) .portal-map-pin:not(.is-compact) {
+  min-width: 44px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: #263445;
+  box-shadow: 0 2px 7px #1f293744;
+}
+.property-map-results .portal-map-marker .portal-map-pin-wrap:is([data-tone="hotel"], [data-tone="court"]) .portal-map-pin:not(.is-compact)::after {
+  bottom: -3px;
+  border: 0;
+  background: inherit;
+}
+.property-map-results .portal-map-marker .portal-map-pin-wrap:is([data-tone="hotel"], [data-tone="court"]) .portal-map-pin:not(.is-compact) .portal-map-icon { display: none; }
+.property-map-results .portal-map-marker:is(.is-context, .is-focused, .is-selected) .portal-map-pin-wrap:is([data-tone="hotel"], [data-tone="court"]) .portal-map-pin:not(.is-compact) {
+  background: #ffd150;
+  color: #312713;
+}

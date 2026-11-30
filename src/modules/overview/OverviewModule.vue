@@ -21,6 +21,27 @@ function openNewPage(id: ModuleId) {
   navigateToModulePage(id)
 }
 
+function openRouteDetail(route: (typeof TOUR_ROUTES)[number]) {
+  openPhoto({
+    title: route.title,
+    category: '京山全域网旅延伸线路',
+    photo: route.photo,
+    rating: route.rating,
+    subtitle: `${route.badge} ｜ ${route.audio}`,
+    intro: route.intro,
+    openHours: route.openHours,
+    priceInfo: `门票/套餐 ¥${route.price} 起`,
+    address: route.address,
+    lng: route.lng,
+    lat: route.lat,
+    tags: route.tags,
+    highlights: route.highlights,
+    hotItemsTitle: '🌟 线路热门打卡点',
+    hotItems: route.hotItems,
+    reviews: route.detailedReviews,
+  })
+}
+
 const newsPageSize = 8
 const newsPage = ref(1)
 const visibleNews = computed(() => {
@@ -138,7 +159,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           <h2 class="home-sec-title">热门球场推荐 & 实时赛况</h2>
         </div>
         <button class="home-jump-btn" @click="openNewPage(2)">
-          查看全部球场 →
+          查看全部球场
         </button>
       </div>
 
@@ -146,9 +167,9 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
       <div class="home-live-strip mb-16">
         <div class="flex-between" style="margin-bottom: 12px">
           <div class="flex-row">
-            <span class="tag" style="background: var(--lime); color: #0b251d">📊 网球记实时比分</span>
+            <span class="tag" style="background: var(--lime); color: #0b251d">📊 实时比分</span>
           </div>
-          <button class="home-live-jump" @click="navigateToModulePage(2, { tab: 'events' })">全部赛事信息 →</button>
+          <button class="home-live-jump" @click="navigateToModulePage(2, { tab: 'events' })">全部赛事信息</button>
         </div>
         <div class="score-grid">
           <div v-for="m in state.liveMatches" :key="m.id" class="score-card" style="cursor: pointer" @click="navigateToModulePage(2, { tab: 'events' })">
@@ -183,7 +204,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             @click="openVenueDetail(venue.id)"
           >
             <img :src="venue.photo" :alt="venue.name" />
-            <span class="badge-tl">★ {{ venue.rating }} · {{ venue.region }}</span>
+            <span class="badge-tl"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
           </div>
           <div class="card-pad">
             <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; line-height: 1.3; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name.split('（')[0] }}</strong>
@@ -210,7 +231,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <span class="home-sec-badge" style="background: linear-gradient(135deg, #f25c43, #c93722)">吃</span>
             <h2 class="home-panel-title">热门美食与票根联盟</h2>
           </div>
-          <button class="home-jump-btn sm" @click="openNewPage(4)">全部美食 →</button>
+          <button class="home-jump-btn sm" @click="openNewPage(4)">全部美食</button>
         </div>
 
         <div class="home-mini-list">
@@ -224,7 +245,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <div class="home-mini-body">
               <div class="flex-between">
                 <strong class="home-mini-name">{{ r.name }}</strong>
-                <span class="rating-pill">★ {{ r.rating }}</span>
+                <span class="rating-pill"><span class="gold-star">★</span> {{ r.rating }}</span>
               </div>
               <div class="home-mini-desc">{{ r.summary }}</div>
               <div class="flex-between" style="margin-top: 4px">
@@ -243,7 +264,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <span class="home-sec-badge" style="background: linear-gradient(135deg, #3385f0, #195cc2)">住</span>
             <h2 class="home-panel-title">精选网球公寓与酒店</h2>
           </div>
-          <button class="home-jump-btn sm" @click="openNewPage(5)">全部住宿 →</button>
+          <button class="home-jump-btn sm" @click="openNewPage(5)">全部住宿</button>
         </div>
 
         <div class="home-mini-list">
@@ -257,7 +278,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <div class="home-mini-body">
               <div class="flex-between">
                 <strong class="home-mini-name">{{ hotel.name.split('（')[0] }}</strong>
-                <span class="rating-pill">★ {{ hotel.rating }}</span>
+                <span class="rating-pill"><span class="gold-star">★</span> {{ hotel.rating }}</span>
               </div>
               <div class="home-mini-desc">{{ hotel.distanceToCourt.split('（')[0] }} · 共 {{ hotel.rooms.length }} 种房型</div>
               <div class="flex-between" style="margin-top: 4px">
@@ -277,9 +298,9 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
       <div class="home-sec-head">
         <div class="home-sec-left">
           <span class="home-sec-badge" style="background: linear-gradient(135deg, #2eb36a, #168249)">游</span>
-          <h2 class="home-sec-title">全域网旅延伸线路</h2>
+          <h2 class="home-sec-title">热门网旅线路</h2>
         </div>
-        <button class="home-jump-btn" @click="openNewPage(3)">全部线路与导览 →</button>
+        <button class="home-jump-btn" @click="openNewPage(3)">全部线路与导览</button>
       </div>
 
       <div class="grid-3">
@@ -287,26 +308,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           <div
             class="photo-box"
             style="height: 168px"
-            @click="
-              openPhoto({
-                title: route.title,
-                category: '京山全域网旅延伸线路',
-                photo: route.photo,
-                rating: route.rating,
-                subtitle: `${route.badge} ｜ ${route.audio}`,
-                intro: route.intro,
-                openHours: route.openHours,
-                priceInfo: `门票/套餐 ¥${route.price} 起`,
-                address: route.address,
-                lng: route.lng,
-                lat: route.lat,
-                tags: route.tags,
-                highlights: route.highlights,
-                hotItemsTitle: '🌟 线路热门打卡点',
-                hotItems: route.hotItems,
-                reviews: route.detailedReviews,
-              })
-            "
+            @click="openRouteDetail(route)"
           >
             <img :src="route.photo" :alt="route.title" />
             <span class="badge-tl">{{ route.scope }} · {{ route.duration }}</span>
@@ -322,7 +324,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
                 >
                   🎧 导览
                 </button>
-                <button class="btn-primary" @click="openNewPage(3)">详情 →</button>
+                <button class="btn-primary" @click="openRouteDetail(route)">详情</button>
               </div>
             </div>
           </div>

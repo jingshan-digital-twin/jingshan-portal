@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from '../../components/StarText.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { BOOKING_DATES } from '../../mock/schedules'
@@ -291,7 +292,7 @@ const visibleTrails = computed(() =>
                 <strong class="rt-spot-title" @click="openSpotDetail(item.spot)">
                   {{ item.id === 'spot-xianling' ? '钟祥明显陵 · 莫愁湖' : item.spot.name.split('（')[0] }}
                 </strong>
-                <span class="rating-pill">★ {{ item.spot.rating }}</span>
+                <span class="rating-pill"><span class="gold-star">★</span> {{ item.spot.rating }}</span>
               </div>
               <div class="rt-spot-meta">{{ item.spot.distance }} · {{ item.spot.driveMin.split('（')[0] }}</div>
             </div>
@@ -341,7 +342,7 @@ const visibleTrails = computed(() =>
             class="btn-ghost rt-orders-link"
             @click="switchModule(13)"
           >
-            已订 {{ bookedBundleOrdersCount }} 单 · 个人中心查看 →
+            已订 {{ bookedBundleOrdersCount }} 单 · 个人中心查看
           </button>
         </div>
 
@@ -540,7 +541,7 @@ const visibleTrails = computed(() =>
               <div>
                 <div class="flex-between" style="margin-bottom: 5px">
                   <strong style="font-size: 17px; cursor: pointer" @click="openSpotDetail(spot)">{{ spot.name }}</strong>
-                  <span class="rating-pill">★ {{ spot.rating }}</span>
+                  <span class="rating-pill"><span class="gold-star">★</span> {{ spot.rating }}</span>
                 </div>
                 <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px; line-height: 1.55">{{ spot.summary }}</div>
                 <div style="font-size: 13px; color: var(--ink-3)">
@@ -657,7 +658,7 @@ const visibleTrails = computed(() =>
             <div>
               <div class="flex-between" style="margin-bottom: 6px">
                 <strong style="font-size: 17px; cursor: pointer" @click="openPackageDetail(pkg)">{{ pkg.title }}</strong>
-                <span class="rating-pill">★ {{ pkg.rating }}</span>
+                <span class="rating-pill"><span class="gold-star">★</span> {{ pkg.rating }}</span>
               </div>
               <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 10px">{{ pkg.subtitle }}</div>
               <div class="flex-row" style="gap: 6px">
@@ -794,7 +795,7 @@ const visibleTrails = computed(() =>
                   <span class="tag blue">{{ trail.distanceKm }}</span>
                 </div>
                 <div style="font-size: 13px; color: var(--primary); font-weight: 700; margin-bottom: 4px">
-                  ⏱️ {{ trail.duration }} · {{ trail.difficulty }}
+                  ⏱️ {{ trail.duration }} · <StarText :text="trail.difficulty" />
                 </div>
                 <div style="font-size: 13px; color: var(--ink-2)">{{ trail.desc }}</div>
               </div>

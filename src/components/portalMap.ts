@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import { splitStarText } from './starText'
 import 'leaflet/dist/leaflet.css'
 import './portalMap.css'
 
@@ -59,6 +60,13 @@ interface MapPopupContent {
 
 export function createPortalMap(element: HTMLElement, center: L.LatLngExpression, zoom: number) {
   const map = L.map(element, { center, zoom, scrollWheelZoom: true, zoomControl: false })
+  const observer = new ResizeObserver(() => {
+    if (element.clientWidth && element.clientHeight) {
+      map.invalidateSize({ animate: false, debounceMoveend: true })
+    }
+  })
+  observer.observe(element)
+  map.once('unload', () => observer.disconnect())
   L.control.zoom({ position: 'bottomright', zoomInTitle: '放大', zoomOutTitle: '缩小' }).addTo(map)
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
   return map
@@ -101,6 +109,19 @@ function createMapIcon(icon: string) {
   return symbol
 }
 
+function appendStarText(element: HTMLElement, text: string) {
+  for (const part of splitStarText(text)) {
+    if (part.star) {
+      const star = document.createElement('span')
+      star.className = 'gold-star'
+      star.textContent = part.text
+      element.append(star)
+    } else {
+      element.append(part.text)
+    }
+  }
+}
+
 function createPopupCard(content: MapPopupContent) {
   const card = document.createElement('article')
   card.className = 'portal-map-popup'
@@ -127,7 +148,7 @@ function createPopupCard(content: MapPopupContent) {
   body.append(title)
   if (content.description) {
     const description = document.createElement('p')
-    description.textContent = content.description
+    appendStarText(description, content.description)
     body.append(description)
   }
 
@@ -137,7 +158,7 @@ function createPopupCard(content: MapPopupContent) {
     if (content.highlight) {
       const highlight = document.createElement('span')
       highlight.className = 'portal-map-popup-highlight'
-      highlight.textContent = content.highlight
+      appendStarText(highlight, content.highlight)
       footer.append(highlight)
     }
     const buttons = document.createElement('div')

@@ -171,5 +171,5 @@ onUnmounted(() => map?.remove())
 
 <style scoped>
 .mg-map-area { position: relative; min-width: 0; isolation: isolate; }
-.mg-map-canvas { width: 100%; height: 500px; background: #e8f1ed; }
+.mg-map-canvas { width: 100%; height: var(--results-map-height); background: #e8f1ed; }
 </style>

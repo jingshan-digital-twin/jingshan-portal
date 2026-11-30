@@ -337,7 +337,7 @@ watch(visibleStores, () => {
           </div>
         </div>
         <button type="button" class="btn-primary shop-profile-cta" @click="switchModule(13)">
-          个人中心看积分 →
+          个人中心看积分
         </button>
       </div>
 
@@ -421,7 +421,7 @@ watch(visibleStores, () => {
                   {{ item.name }}
                 </strong>
                 <div class="shop-goods-meta">
-                  <span style="color: #b47400; font-weight: 800">★ {{ item.rating }}</span>
+                  <span style="color: #b47400; font-weight: 800"><span class="gold-star">★</span> {{ item.rating }}</span>
                   <span class="shop-pts-chip">+40分</span>
                 </div>
               </div>
@@ -531,7 +531,7 @@ watch(visibleStores, () => {
               <div>
                 <div class="flex-between" style="align-items: flex-start; gap: 8px; margin-bottom: 6px">
                   <strong style="font-size: 16.5px; cursor: pointer" @click="openStoreDetail(store)">{{ store.name }}</strong>
-                  <span class="rating-pill">★ {{ store.rating }}</span>
+                  <span class="rating-pill"><span class="gold-star">★</span> {{ store.rating }}</span>
                 </div>
                 <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 8px; line-height: 1.6">
                   <div>📍 {{ store.address }}（{{ store.distance }}）</div>

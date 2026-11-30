@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
-import MapViewToggle from '../../components/MapViewToggle.vue'
 import ServiceCircleMap from '../../components/ServiceCircleMap.vue'
 import { BOOKING_DATES } from '../../mock/schedules'
 import { usePortalStore } from '../../store/usePortalStore'
@@ -101,7 +100,6 @@ const parkDate = ref(BOOKING_DATES[0]!.shortDate)
 const parkSlot = ref('16:00-18:00')
 const parkTypeFilter = ref<'全部' | '停车场' | '充电桩'>('全部')
 const parkSlots = ['08:00-10:00', '10:00-12:00', '14:00-16:00', '16:00-18:00', '18:00-20:00', '20:00-22:00']
-const showTrafficMap = ref(true)
 const selectedLotId = ref<string>()
 const trafficMap = ref<InstanceType<typeof ServiceCircleMap>>()
 
@@ -417,12 +415,10 @@ function bookDriver(drv: RecommendedDriver) {
           <span class="tag green">🅿️ 停车场</span>
           <span class="tag blue">⚡ 充电桩</span>
         </div>
-        <div class="flex-row">
-          <MapViewToggle v-model="showTrafficMap" />
-        </div>
+        
       </div>
 
-      <div v-if="showTrafficMap" class="card-pad" style="padding: 16px">
+      <div class="card-pad" style="padding: 16px">
         <MapResultsLayout
           :items="parkingMapItems"
           :selected-id="selectedLotId"
@@ -432,6 +428,7 @@ function bookDriver(drv: RecommendedDriver) {
         >
           <ServiceCircleMap
             ref="trafficMap"
+            class="traffic-overview-map"
             mode="traffic"
             :traffic-preview-center="trafficPreviewCenter"
             :parking-locations="parkingLocations"
@@ -616,7 +613,7 @@ function bookDriver(drv: RecommendedDriver) {
           <div>
             <div class="flex-between" style="margin-bottom: 6px">
               <strong style="font-size: 16.5px">{{ drv.name }} · {{ drv.vehicleType }}</strong>
-              <span class="rating-pill">★ {{ drv.rating.toFixed(1) }}</span>
+              <span class="rating-pill"><span class="gold-star">★</span> {{ drv.rating.toFixed(1) }}</span>
             </div>
             <div style="font-size: 13px; color: var(--ink-3); margin-bottom: 8px">
               车牌 {{ drv.plate }} ｜ 累计服务 {{ drv.trips }} 单
@@ -732,7 +729,7 @@ function bookDriver(drv: RecommendedDriver) {
                 <div style="font-size: 13px; color: var(--ink-2); line-height: 1.5">{{ app.desc }}</div>
               </div>
             </div>
-            <span style="font-size: 13.5px; font-weight: 800; color: var(--primary); flex-shrink: 0">直连 →</span>
+            <span style="font-size: 13.5px; font-weight: 800; color: var(--primary); flex-shrink: 0">直连</span>
           </button>
         </div>
       </div>
@@ -740,3 +737,7 @@ function bookDriver(drv: RecommendedDriver) {
     </template>
   </section>
 </template>
+
+<style scoped>
+.traffic-overview-map { --results-map-height: clamp(330px, 60vh, 480px); }
+</style>

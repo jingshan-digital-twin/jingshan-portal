@@ -334,7 +334,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div class="popup-preview" style="padding: 14px 18px">
               <div class="flex-between" style="margin-bottom: 6px">
                 <span class="tag orange">市房管局惠民政策</span>
-                <button class="home-more-link" @click="switchModule(5)">查看详情 →</button>
+                <button class="home-more-link" @click="switchModule(5)">查看详情</button>
               </div>
               <div style="font-size: 16.5px; font-weight: 900; color: #472500">
                 🏠 网球公开赛期间购房直减 ¥50,000
@@ -344,7 +344,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div class="card card-pad" style="padding: 14px 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
               <div class="flex-between">
                 <strong style="font-size: 16px">🏆 近期焦点赛事</strong>
-                <button class="home-more-link" @click="switchModule(2)">实时比分 →</button>
+                <button class="home-more-link" @click="switchModule(2)">实时比分</button>
               </div>
               <div class="flex-between" style="background: #f5faf8; padding: 9px 12px; border-radius: 0; border: 1px solid #e5efe9">
                 <div style="font-size: 14px; font-weight: 800">2026中青赛总决赛 <span class="tag red">进行中</span></div>
@@ -383,7 +383,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
         <div class="home-live-strip" style="padding: 14px 18px; flex-shrink: 0">
           <div class="flex-between" style="margin-bottom: 10px">
             <div class="flex-row">
-              <span class="tag" style="background: var(--lime); color: #0b251d">📊 网球记实时比分</span>
+              <span class="tag" style="background: var(--lime); color: #0b251d">📊 实时比分</span>
             </div>
             <button class="home-live-jump" @click="openCurrentFullPage">查看全部赛况 ↗</button>
           </div>
@@ -415,7 +415,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="venue in filteredHotCourts" :key="venue.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 162px" @click="openVenueDetail(venue.id)">
               <img :src="venue.photo" :alt="venue.name" />
-              <span class="badge-tl">★ {{ venue.rating }} · {{ venue.region }}</span>
+              <span class="badge-tl"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
             </div>
             <div class="summary-card-body">
               <div>
@@ -505,7 +505,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div class="summary-card-body">
               <div>
                 <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; cursor: pointer" @click="openRestaurantDetail(r)">{{ r.name }}</strong>
-                <div style="font-size: 13.5px; color: var(--ink-2)">★ {{ r.rating }} · {{ r.dist }}</div>
+                <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ r.rating }} · {{ r.dist }}</div>
               </div>
               <div class="flex-between">
                 <span class="price" style="font-size: 20px">¥{{ r.avg }}<small>/人均</small></span>
@@ -609,7 +609,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
                 <strong style="font-size: 15.5px; display: block; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer" @click="openProductDetail(item.id)">
                   {{ item.name }}
                 </strong>
-                <div style="font-size: 13px; color: var(--ink-2)">★ {{ item.rating }} · 已售 {{ item.sold }}</div>
+                <div style="font-size: 13px; color: var(--ink-2)"><span class="gold-star">★</span> {{ item.rating }} · 已售 {{ item.sold }}</div>
               </div>
               <div class="flex-between">
                 <span class="price" style="font-size: 19px">¥{{ item.memberPrice }}<small>会员价</small></span>
@@ -640,7 +640,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div class="summary-card-body">
               <div>
                 <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openEntDetail(ent)">{{ ent.name }}</strong>
-                <div style="font-size: 13.5px; color: var(--ink-2)">★ {{ ent.rating }} · {{ ent.dist }}</div>
+                <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ ent.rating }} · {{ ent.dist }}</div>
               </div>
               <div class="flex-between">
                 <span class="price" style="font-size: 19px">{{ ent.price }}</span>
@@ -802,7 +802,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div class="summary-card-body">
               <div>
                 <strong style="font-size: 16px; display: block; margin-bottom: 6px">{{ post.title }}</strong>
-                <div style="font-size: 13.5px; color: var(--ink-2)">★ {{ post.rating.toFixed(1) }} · {{ post.origin }}球友「{{ post.author }}」</div>
+                <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ post.rating.toFixed(1) }} · {{ post.origin }}球友「{{ post.author }}」</div>
               </div>
               <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
                 <span class="tag green">已核验评价</span>
@@ -838,7 +838,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             </div>
             <div class="flex-between" style="padding-top: 12px; margin-top: 16px; border-top: 1px dashed var(--line)">
               <span style="font-size: 13px; color: var(--primary); font-weight: 700">● 官方直连</span>
-              <span style="font-size: 14px; font-weight: 800; color: var(--primary)">立即使用 →</span>
+              <span style="font-size: 14px; font-weight: 800; color: var(--primary)">立即使用</span>
             </div>
           </div>
         </div>

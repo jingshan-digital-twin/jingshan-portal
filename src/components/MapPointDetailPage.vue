@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import { computed } from 'vue'
 import { findVenuePoi } from '../mock/venuePois'
 import { usePortalStore } from '../store/usePortalStore'
@@ -51,7 +52,7 @@ function navigate() {
     <section v-if="point" class="card card-pad">
       <div class="flex-row mb-8" style="gap: 8px">
         <span class="tag green">{{ point.category }}</span>
-        <span v-if="point.starText" class="tag gold">{{ point.starText }}</span>
+        <span v-if="point.starText" class="tag gold"><StarText :text="point.starText" /></span>
       </div>
       <h1>{{ point.title }}</h1>
       <p>{{ point.description }}</p>
