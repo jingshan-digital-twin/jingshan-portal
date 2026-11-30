@@ -277,13 +277,12 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
         </div>
 
         <div class="guide-footer">
-          <span style="font-size: 13px; color: var(--ink-3)">💡 提示：进入“行 · 出行服务”还可查看全景管控地图与更多公交线路</span>
           <button
             type="button"
             class="btn-primary"
             @click="close(); switchModule(6)"
           >
-            打开完整“行 · 出行服务”专区
+            进入出行服务
           </button>
         </div>
       </div>
@@ -294,7 +293,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
 <style scoped>
 .arrival-guide {
   width: min(1040px, 100%);
-  max-height: 100%;
+  height: min(720px, 100%);
   display: flex;
   flex-direction: column;
 }
@@ -313,10 +312,14 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
   font-size: 0.8em;
 }
 .guide-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   padding: clamp(12px, 2vw, 24px);
   display: grid;
+  align-content: start;
   gap: 16px;
 }
 .module-mode-btn {
@@ -388,6 +391,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
   margin-bottom: 10px;
 }
 .guide-footer {
+  justify-content: flex-end;
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }

@@ -59,13 +59,6 @@ onUnmounted(() => {
             <div class="brand-name">京山网球</div>
           </div>
         </div>
-
-        <template v-if="state.isStandalonePage || state.activeDetail">
-          <span class="hdr-divider" aria-hidden="true" />
-          <button type="button" class="hdr-home-btn" @click="switchModule(1)">
-            返回
-          </button>
-        </template>
       </div>
 
       <div class="search-bar">

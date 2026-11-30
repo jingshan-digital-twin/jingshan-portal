@@ -240,7 +240,6 @@ watch(activeTournament, (t) => {
             <div class="ev-card-meta">
               <span>📅 比赛日期：<strong>{{ t.dateText }}</strong></span>
               <span>📍 场馆地点：{{ t.venue }}</span>
-              <span>🏛️ 承办：{{ t.organizerUnit.split('、')[0] }}</span>
             </div>
 
             <div class="ev-card-tags">
@@ -871,9 +870,8 @@ watch(activeTournament, (t) => {
 }
 .ev-card-meta {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
   font-size: 13px;
   color: var(--ink-2);
   margin-bottom: 9px;

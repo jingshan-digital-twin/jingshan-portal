@@ -37,16 +37,19 @@ const items = computed(() => [
     return {
       id: g.id,
       openDetail: () => emit('gameDetail', g),
-      title: `${roleIcon(g.matchRole)} [${role}] ${g.title}`,
-      description: `CUTR ${g.cutrBand} · ${dLabel} ${g.startTime}-${g.endTime} · 已报${g.currentPlayers}/${g.maxPlayers}人`,
-      location: g.venueName.split(' · ')[0],
+      badge: role,
+      level: `CUTR ${g.cutrBand}`,
+      title: g.title,
+      description: `时间：${dLabel}  ${g.startTime}–${g.endTime}`,
+      location: `场馆：${g.venueName.split(' · ')[0]}`,
       highlight: g.joinedByMe ? '已预约' : `¥${g.feePerPerson}/人`,
     }
   }),
   ...props.venues.map((v) => ({
     id: `free-${v.id}`,
     openDetail: () => emit('bookVenue', v.id),
-    title: `🎾 [空闲场地] ${v.name.split('（')[0]}`,
+    badge: '空闲场地',
+    title: v.name.split('（')[0] ?? v.name,
     description: `${v.openHours} · ${v.surfaces.join('/')}`,
     location: v.address.replace('湖北省荆门市京山市', ''),
     highlight: v.minPrice === 0 ? '公益免费' : `¥${v.minPrice}起`,
@@ -154,6 +157,7 @@ onUnmounted(() => map?.remove())
 
 <template>
   <MapResultsLayout
+    class="matchmaking-results"
     :items="items"
     :selected-id="selectedId"
     list-label="水平匹配结果与空闲场地"

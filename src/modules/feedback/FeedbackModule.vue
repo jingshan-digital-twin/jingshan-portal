@@ -339,13 +339,8 @@ function activeStepIndex(c: ComplaintTicket) {
               <span>好评率 <strong>{{ m.positiveRate }}%</strong></span>
               <span>投诉 <strong :class="{ 'text-danger': m.complaintCount > 0 }">{{ m.complaintCount }}起</strong></span>
               <span>{{ m.reviewCount }}条</span>
+              <span v-if="m.reviewedByMe" class="fb-my-badge">我评 {{ m.myRating }}<span class="gold-star">★</span></span>
             </div>
-          </div>
-
-          <!-- 最新一条评价 -->
-          <div class="fb-mc-quote">
-            <span v-if="m.reviewedByMe" class="fb-my-badge">我评 {{ m.myRating }}<span class="gold-star">★</span></span>
-            <span class="fb-quote-text">{{ m.recentReview }}</span>
           </div>
 
           <!-- 操作栏 -->
@@ -800,19 +795,6 @@ button.fb-kpi-item.active {
   color: var(--red) !important;
 }
 
-.fb-mc-quote {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  color: var(--ink-2);
-  padding-left: 10px;
-  border-left: 3px solid #c7e0d5;
-  min-width: 0;
-}
-.fb-merchant-card.is-warn .fb-mc-quote {
-  border-left-color: #eb9da2;
-}
 .fb-my-badge {
   flex-shrink: 0;
   font-size: 11.5px;
@@ -821,11 +803,6 @@ button.fb-kpi-item.active {
   border-radius: 4px;
   background: var(--primary-light);
   color: var(--primary-dark);
-}
-.fb-quote-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .fb-mc-actions {

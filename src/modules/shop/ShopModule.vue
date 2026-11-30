@@ -537,13 +537,9 @@ watch(visibleStores, () => {
                   <div>📍 {{ store.address }}（{{ store.distance }}）</div>
                   <div>🕒 营业时间：{{ store.hours }}</div>
                 </div>
-                <div style="font-size: 13.5px; color: var(--ink-2); line-height: 1.55">
-                  <strong>主打：</strong>{{ store.featuredGoods }}
-                </div>
               </div>
 
-              <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
-                <span style="font-size: 13px; color: var(--primary); font-weight: 700">{{ store.benefit }}</span>
+              <div class="flex-row" style="justify-content: flex-end; padding-top: 10px; border-top: 1px dashed var(--line)">
                 <div class="flex-row" style="gap: 8px; flex-shrink: 0">
                   <button
                     class="btn-ghost"
