@@ -598,22 +598,23 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: #fffaf1;
-  border-inline-start: 3px solid #eeb573;
+  background: rgba(7, 28, 21, 0.66);
+  backdrop-filter: blur(14px);
+  border-inline-start: 3px solid rgba(255, 255, 255, 0.16);
   border-radius: 4px 10px 10px 4px;
   box-shadow: 0 2px 8px rgb(30 32 23 / 12%);
 }
 .hero-stat-num {
   font-size: 27px;
   font-weight: 800;
-  color: var(--primary-dark);
+  color: var(--lime);
   line-height: 1.1;
   letter-spacing: -0.4px;
 }
 .hero-stat-lbl {
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: rgba(255, 255, 255, 0.86);
   line-height: 1.3;
 }
 
