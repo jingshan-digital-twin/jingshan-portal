@@ -403,6 +403,7 @@ const state = reactive({
   ],
   lightbox: null as LightboxPayload | null,
   activeDetail: null as DetailPagePayload | null,
+  detailSourceTab: '',
   bookingDraft: null as BookingDraft | null,
   actionModal: null as ActionModalPayload | null,
   orderSuccessModal: null as OrderSuccessModalPayload | null,
@@ -709,6 +710,10 @@ export function usePortalStore() {
   }
 
   function openDetailPage(payload: DetailPagePayload) {
+    if (!state.activeDetail) {
+      const tab = document.querySelector('#moduleStageAnchor .module-mode-bar button[aria-pressed="true"]')
+      state.detailSourceTab = tab?.textContent?.trim() ?? ''
+    }
     state.activeDetail = payload
     state.lightbox = null
     state.activeHotelId = null
@@ -719,7 +724,7 @@ export function usePortalStore() {
     try {
       const url = new URL(window.location.href)
       url.searchParams.set('detail', encodeDetailParam(payload))
-      window.history.pushState({ detail: true, moduleId: state.activeModule }, '', url.toString())
+      window.history.pushState({ detail: true, moduleId: state.activeModule, sourceTab: state.detailSourceTab }, '', url.toString())
     } catch {
       // ignore history errors
     }
@@ -1666,6 +1671,7 @@ export function usePortalStore() {
       }
 
       if (urlDetail) {
+        state.detailSourceTab = window.history.state?.sourceTab ?? ''
         state.activeDetail = urlDetail
         return
       }

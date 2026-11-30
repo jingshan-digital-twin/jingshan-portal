@@ -118,7 +118,7 @@ const filteredCoaches = computed(() =>
 // ===== 2. 训练营 / 研学课程 / 团建活动 =====
 const campFilter = ref<'全部' | '训练营' | '研学课程' | '团建活动'>('全部')
 const campKeyword = ref('')
-const campDate = ref(BOOKING_DATES[1]!.shortDate)
+const campDate = ref(BOOKING_DATES[0]!.shortDate)
 const campPeople = ref<number | ''>(1)
 
 const visibleCamps = computed(() => {
@@ -161,7 +161,7 @@ const schoolForm = reactive({
   studentName: '',
   age: '' as number | '',
   level: '',
-  visitDate: BOOKING_DATES[1]!.iso,
+  visitDate: BOOKING_DATES[0]!.iso,
   phone: '',
 })
 const schoolInquiryHistory = ref<{ id: string; track: string; studentName: string; visitDate: string }[]>([])

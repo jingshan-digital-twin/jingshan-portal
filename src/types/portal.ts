@@ -357,6 +357,8 @@ export interface LightboxReview {
 }
 
 export interface LightboxPayload {
+  packageId?: string
+  packageSelection?: { date: string; people: number | '' }
   facts?: { icon: string; title: string; desc: string }[]
   title: string
   category?: string

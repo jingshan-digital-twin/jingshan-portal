@@ -1,3 +1,5 @@
+import { INITIAL_COURTS } from './data'
+
 export type TourSpotCategory = '景区' | '乡村景点' | '网红打卡点' | '夜市消费'
 
 export const TOUR_VISIT_SLOTS = ['上午 08:30-12:00', '下午 13:00-17:00', '夜游 17:30-22:00'] as const
@@ -29,7 +31,17 @@ export interface TourSpot {
   reviews: { user: string; origin: string; score: number; date: string; content: string }[]
 }
 
+export interface PackageStop {
+  id: string
+  name: string
+  address: string
+  lng: number
+  lat: number
+  photo?: string
+}
+
 export interface TourPackageItem {
+  stops: PackageStop[]
   id: string
   scope: '京山本地' | '荆门周边' | '湖北省内'
   badge: string
@@ -719,9 +731,27 @@ export const TOUR_SPOTS: TourSpot[] = [
   },
 ]
 
+const tennisCenter = INITIAL_COURTS.find(court => court.id === 'venue-international')!
+const spring = TOUR_SPOTS.find(spot => spot.id === 'spot-tianmu')!
+const lulin = TOUR_SPOTS.find(spot => spot.id === 'spot-lulin')!
+const cave = TOUR_SPOTS.find(spot => spot.id === 'spot-kongshan')!
+const xianling = TOUR_SPOTS.find(spot => spot.id === 'spot-xianling')!
+const mochou = TOUR_SPOTS.find(spot => spot.id === 'spot-mochou')!
+const nightMarket = TOUR_SPOTS.find(spot => spot.id === 'spot-wenfeng-night')!
+
+const mochouLake: PackageStop = { id: 'mochouLake', name: '莫愁湖国家湿地公园', address: '荆门市钟祥市郢中镇', lat: 31.190419, lng: 112.605914 }
+const longzhong: PackageStop = { id: 'longzhong', name: '襄阳古隆中', address: '襄阳市襄城区隆中路461-1号', lat: 32.012011, lng: 112.035372 }
+const tangcheng: PackageStop = { id: 'tangcheng', name: '襄阳盛世唐城景区', address: '襄阳市襄城区唐城景区商业街', lat: 31.9879, lng: 112.182043 }
+const xiangyangEast: PackageStop = { id: 'xiangyangEast', name: '襄阳东站', address: '襄阳市襄州区高铁西路与高铁南路交汇处', lat: 32.014458, lng: 112.296348 }
+const hongshan: PackageStop = { id: 'hongshan', name: '随州大洪山风景名胜区', address: '随州市随县长岗镇大洪山路361号', lat: 31.472892, lng: 112.978039 }
+const yandi: PackageStop = { id: 'yandi', name: '随州炎帝故里', address: '随州市随县厉山镇炎帝大道', lat: 31.848359, lng: 113.298822 }
+const wudang: PackageStop = { id: 'wudang', name: '武当山风景区游客入口', address: '十堰市丹江口市武当路26号', lat: 32.504488, lng: 111.094566 }
+const sanxia: PackageStop = { id: 'sanxia', name: '三峡大坝游客换乘中心', address: '宜昌市夷陵区神女路10号', lat: 30.835108, lng: 111.052482 }
+
 export const TOUR_PACKAGES: TourPackageItem[] = [
   {
     id: 'pkg-spa-3d',
+    stops: [tennisCenter, spring],
     scope: '京山本地',
     badge: '🔥 赛期爆款 · 3天2晚',
     title: '“打网球＋泡温泉”三天两晚精品套餐',
@@ -740,6 +770,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-local-2d',
+    stops: [tennisCenter, lulin, cave],
     scope: '京山本地',
     badge: '🔥 本地热卖 · 2天1晚',
     title: '京山挥拍 + 绿林山/空山洞生态吸氧套餐',
@@ -758,6 +789,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-spa-4d',
+    stops: [tennisCenter, spring],
     scope: '京山本地',
     badge: '👑 旗舰康养 · 4天3晚',
     title: '京山四天三晚尊享：打网球 + 泡温泉 + 运动康复',
@@ -776,6 +808,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-jingmen-2d',
+    stops: [tennisCenter, spring, nightMarket, xianling, mochou, mochouLake],
     scope: '荆门周边',
     badge: '🏛️ 世遗延伸 · 2天1晚',
     title: '京山网球 + 天沐温泉 + 钟祥明显陵/莫愁湖联游',
@@ -794,6 +827,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-beijing-return-1',
+    stops: [tennisCenter, xianling, mochou, longzhong, tangcheng, xiangyangEast],
     scope: '湖北省内',
     badge: '🚄 北京客源专享 · 返程顺路游',
     title: '京山→钟祥明显陵→襄阳古隆中 北上返京3日联游合作套餐',
@@ -812,6 +846,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-beijing-return-2',
+    stops: [tennisCenter, xianling, hongshan, yandi],
     scope: '湖北省内',
     badge: '🛣️ 北京客源专享 · 高速顺路游',
     title: '京山→钟祥明显陵→随州大洪山/炎帝故里 返程2日联游套餐',
@@ -830,6 +865,7 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
   },
   {
     id: 'pkg-hubei-4d',
+    stops: [tennisCenter, nightMarket, tangcheng, wudang, sanxia],
     scope: '湖北省内',
     badge: '🚄 省外专享 · 4天3晚',
     title: '湖北“网球+武当山/襄阳唐城/三峡”全域环线',

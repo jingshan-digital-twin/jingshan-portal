@@ -19,14 +19,14 @@ const { state, switchModule, openPhoto, openTourSpotDetail, openActionModal, ope
 
 // 模块顶部主视图切换
 const tourTabs = [
-  { id: 'postreturn', label: '赛后与返程游', icon: 'M3 12h18M13 5l7 7-7 7' },
-  { id: 'scenic', label: '景区门票', icon: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7Zm12 1v2m0 4v2' },
-  { id: 'rural', label: '乡村景点', icon: 'M2 20h20L15 8l-4 6-3-4-6 10ZM13 11l2 2 2-2M5 5h.01' },
   { id: 'trendy', label: '热门打卡', icon: 'M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
+  { id: 'scenic', label: '特色景区', icon: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7Zm12 1v2m0 4v2' },
+  { id: 'rural', label: '乡村景点', icon: 'M2 20h20L15 8l-4 6-3-4-6 10ZM13 11l2 2 2-2M5 5h.01' },
   { id: 'packages', label: '文旅套餐', icon: 'M4 8l8-4 8 4v9l-8 4-8-4V8Zm0 0 8 4 8-4m-8 4v9M8 6l8 4' },
-  { id: 'lines', label: '文旅线路', icon: 'M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10M3 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm15 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z' },
+  { id: 'lines', label: '文旅路线', icon: 'M7 6h9a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10M3 6a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm15 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z' },
+  { id: 'postreturn', label: '赛后与返程游', icon: 'M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM8 7v14M16 7v14' },
 ] as const
-const activeSection = ref<(typeof tourTabs)[number]['id']>('postreturn')
+const activeSection = ref<(typeof tourTabs)[number]['id']>(tourTabs[0].id)
 
 // ===== 0. 赛后游览 & 返程顺路游（按登录账户来源地自动匹配） =====
 type OriginPerspective = 'wuhan' | 'beijing' | 'shenzhen'
@@ -37,7 +37,7 @@ const originPerspective = computed<OriginPerspective>(() => {
   return 'wuhan'
 })
 
-const bundleDate = ref(BOOKING_DATES[1]?.iso ?? BOOKING_DATES[0]!.iso)
+const bundleDate = ref(BOOKING_DATES[0]!.iso)
 const bundlePeople = 2
 const bundleIncludeHotel = reactive<Record<string, boolean>>({
   'rt-wuhan-1': true,
@@ -63,9 +63,9 @@ const visibleReturnBundles = computed(() =>
 
 const postHighlights = computed(() => {
   const specs = [
-    { id: 'spot-tianmu', channelTag: '娱 · 温泉', channelModule: 8 as const, channelBtn: '更多娱乐', bookBtn: '预订门票' },
-    { id: 'spot-wenfeng-night', channelTag: '吃 · 夜市美食', channelModule: 4 as const, channelBtn: '美食专区', bookBtn: '领券预订' },
-    { id: 'spot-xianling', channelTag: '游 · 赛后游荆门', channelModule: null, channelBtn: '', bookBtn: '预订联票' },
+    { id: 'spot-tianmu', channelTag: '娱 · 温泉', channelModule: 8 as const, bookBtn: '预订门票' },
+    { id: 'spot-wenfeng-night', channelTag: '吃 · 夜市美食', channelModule: 4 as const, bookBtn: '领券预订' },
+    { id: 'spot-xianling', channelTag: '游 · 赛后游荆门', channelModule: null, bookBtn: '预订联票' },
   ]
   return specs
     .map((sp) => {
@@ -133,18 +133,18 @@ const spotPage = ref(1)
 const visitDate = ref(BOOKING_DATES[0]!.iso)
 const visitSlot = ref<(typeof TOUR_VISIT_SLOTS)[number]>('下午 13:00-17:00')
 
-const activeSpotSection = computed(() => {
-  if (activeSection.value === 'scenic') return { title: '🏔️ 景区门票与电子导览', categories: ['景区'] }
-  if (activeSection.value === 'rural') return { title: '🏡 乡村景点与田园体验', categories: ['乡村景点'] }
-  if (activeSection.value === 'trendy') return { title: '📸 热门打卡与夜市', categories: ['网红打卡点', '夜市消费'] }
+const spotCategories = computed(() => {
+  if (activeSection.value === 'scenic') return ['景区']
+  if (activeSection.value === 'rural') return ['乡村景点']
+  if (activeSection.value === 'trendy') return ['网红打卡点', '夜市消费']
 })
 
 const visibleSpots = computed(() => {
-  const section = activeSpotSection.value
-  if (!section) return []
+  const categories = spotCategories.value
+  if (!categories) return []
   const q = spotKeyword.value.trim().toLowerCase()
   return TOUR_SPOTS.filter((s) => {
-    const okCat = section.categories.includes(s.category)
+    const okCat = categories.includes(s.category)
     const okQ = !q || s.name.toLowerCase().includes(q) || s.summary.toLowerCase().includes(q) || s.tags.some((t) => t.toLowerCase().includes(q))
     return okCat && okQ
   })
@@ -167,7 +167,7 @@ const visitDateLabel = computed(
 const pkgScope = ref<'全部' | '京山本地' | '荆门周边' | '湖北省内'>('全部')
 const pkgKeyword = ref('')
 const pkgPage = ref(1)
-const pkgDate = ref(BOOKING_DATES[1]!.iso)
+const pkgDate = ref(BOOKING_DATES[0]!.iso)
 const pkgPeople = ref<number | ''>(2)
 
 const visiblePackages = computed(() => {
@@ -210,6 +210,8 @@ function openPackageDetail(pkg: (typeof TOUR_PACKAGES)[number]) {
     lng: pkg.lng,
     lat: pkg.lat,
     actionKind: 'package',
+    packageId: pkg.id,
+    packageSelection: { date: pkgDate.value, people: isBookingQuantity(pkgPeople.value) ? pkgPeople.value : '' },
     tags: pkg.includes,
     highlights: pkg.highlights,
     hotItemsTitle: '✨ 套餐核心权益与行程亮点',
@@ -220,19 +222,6 @@ function openPackageDetail(pkg: (typeof TOUR_PACKAGES)[number]) {
     })),
     reviews: [],
   })
-}
-
-function bookTourPackage(pkg: (typeof TOUR_PACKAGES)[number]) {
-  const people = pkgPeople.value
-  if (!isBookingQuantity(people)) return
-  const dLabel = BOOKING_DATES.find((d) => d.iso === pkgDate.value)?.shortDate ?? pkgDate.value
-  createQuickOrder(
-    '门票',
-    `网旅套餐：${pkg.title}`,
-    `${dLabel}出发 · ${people}人同行 · ${pkg.duration} · 持证社保障`,
-    pkg.price * people,
-    180,
-  )
 }
 
 // 4. 网球文旅专线 & 骑行徒步
@@ -295,20 +284,11 @@ const visibleTrails = computed(() =>
               </div>
               <div class="flex-row" style="gap: 6px">
                 <button
-                  v-if="item.channelModule"
                   type="button"
                   class="btn-ghost rt-sm-btn"
-                  @click="switchModule(item.channelModule)"
+                  @click="item.channelModule ? switchModule(item.channelModule) : (activeSection = 'scenic')"
                 >
-                  {{ item.channelBtn }}
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="btn-ghost rt-sm-btn"
-                  @click="openActionModal({ type: 'audio', spotName: item.spot.name, duration: item.spot.duration, script: item.spot.audioScript, photo: item.spot.photo })"
-                >
-                  导览
+                  更多
                 </button>
                 <button type="button" class="btn-primary rt-sm-btn" @click="openSpotDetail(item.spot)">
                   {{ item.bookBtn }}
@@ -325,14 +305,6 @@ const visibleTrails = computed(() =>
           <div class="flex-row" style="gap: 10px">
             <h2>{{ originPerspective === 'wuhan' ? '赛后联游打包套餐' : '返程顺路游合作套餐' }}</h2>
           </div>
-          <button
-            v-if="bookedBundleOrdersCount > 0"
-            type="button"
-            class="btn-ghost rt-orders-link"
-            @click="switchModule(13)"
-          >
-            已订 {{ bookedBundleOrdersCount }} 单 · 个人中心查看
-          </button>
         </div>
 
         <!-- 套餐出发日期 -->
@@ -349,7 +321,14 @@ const visibleTrails = computed(() =>
 
           </div>
 
-          <span class="tag green">门票 + 住宿 一键打包立省</span>
+          <button
+            v-if="bookedBundleOrdersCount > 0"
+            type="button"
+            class="btn-ghost rt-orders-link"
+            @click="switchModule(13)"
+          >
+            已订 {{ bookedBundleOrdersCount }} 单 · 个人中心查看
+          </button>
         </div>
 
         <div class="rt-bundle-list">
@@ -455,13 +434,8 @@ const visibleTrails = computed(() =>
     </div>
 
     <!-- ===== 模块一：景区 · 乡村景点 · 网红打卡点 · 夜市消费场景 ===== -->
-    <div v-if="activeSpotSection" class="mb-24">
+    <div v-if="spotCategories" class="mb-24">
       <div class="card card-pad mb-16 filter-workbench">
-        <div class="dd-filter-top">
-          <strong style="font-size: 18px">{{ activeSpotSection.title }}</strong>
-          <span class="dd-count-pill">共 {{ visibleSpots.length }} 处景点</span>
-        </div>
-
         <div class="dd-filter-grid">
           <div class="dd-field">
             <span class="dd-field-label">关键词搜索</span>
@@ -577,10 +551,6 @@ const visibleTrails = computed(() =>
     <!-- ===== 模块二：“游”网旅产品专区 ===== -->
     <div v-if="activeSection === 'packages'" class="mb-24">
       <div class="card card-pad mb-16 filter-workbench">
-        <div class="dd-filter-top">
-          <strong style="font-size: 18px">🌿 网旅产品专区</strong>
-          <span class="dd-count-pill">共 {{ visiblePackages.length }} 款套餐</span>
-        </div>
         <div class="dd-filter-grid cols-4">
           <div class="dd-field">
             <span class="dd-field-label">套餐搜索</span>
@@ -591,9 +561,9 @@ const visibleTrails = computed(() =>
           </div>
 
           <label class="dd-field">
-            <span class="dd-field-label">旅游圈层</span>
+            <span class="dd-field-label">旅游地点</span>
             <select v-model="pkgScope" class="dd-select" :class="{ active: pkgScope !== '全部' }">
-              <option value="全部">全部圈层</option>
+              <option value="全部">全部地点</option>
               <option value="京山本地">京山本地</option>
               <option value="荆门周边">荆门周边</option>
               <option value="湖北省内">湖北省内</option>
@@ -648,9 +618,7 @@ const visibleTrails = computed(() =>
                 >
                   🧭 导航
                 </button>
-                <button class="btn-orange booking-count-submit" :disabled="!isBookingQuantity(pkgPeople)" @click="bookTourPackage(pkg)">
-                  {{ isBookingQuantity(pkgPeople) ? '预订套餐' : '请输入有效的同行人数' }}
-                </button>
+                <button type="button" class="btn-orange" @click="openPackageDetail(pkg)">预订套餐</button>
               </div>
             </div>
           </div>
@@ -696,12 +664,10 @@ const visibleTrails = computed(() =>
             style="background: #fafdfc; border: 1px solid #d9e8e1; padding: 14px 16px"
           >
             <div class="flex-between" style="margin-bottom: 6px">
-              <div class="flex-row" style="gap: 8px">
-                <span class="tag green">{{ line.code }}</span>
-                <strong style="font-size: 15.5px">{{ line.name }}</strong>
-              </div>
+              <span class="tag green">{{ line.code }}</span>
               <span class="tag orange">{{ line.frequency }}</span>
             </div>
+            <strong style="display: block; font-size: 15.5px; margin-bottom: 6px">{{ line.name }}</strong>
             <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px">
               沿途：{{ line.stops.join(' → ') }}
             </div>

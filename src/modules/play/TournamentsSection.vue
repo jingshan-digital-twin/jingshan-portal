@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { getDivisionStatus, getOpenTournamentDivisions, getTournamentEntries } from '../../mock/tournamentRegistration'
+import { BOOKING_DATES } from '../../mock/schedules'
+import { computed, ref, watch, watchEffect } from 'vue'
+import { getDivisionStatus, getTournamentEntries } from '../../mock/tournamentRegistration'
 import { PORTAL_TOURNAMENTS, type PortalTournament, type TournamentDivision, type TournamentStatus } from '../../mock/tournamentsData'
 import { usePortalStore } from '../../store/usePortalStore'
 
@@ -12,11 +13,10 @@ const {
 
 // ===== 列表页状态 =====
 const statusFilter = ref<'全部' | TournamentStatus>('全部')
+const levelFilter = ref('全部')
+const tournamentLevels = [...new Set(PORTAL_TOURNAMENTS.map(t => t.typeBadge))]
 const searchKeyword = ref('')
 const bannerIdx = ref(0)
-
-const featuredTournaments = computed(() => PORTAL_TOURNAMENTS.filter((t) => t.featured))
-const currentBanner = computed(() => featuredTournaments.value[bannerIdx.value] ?? PORTAL_TOURNAMENTS[0]!)
 
 const filteredTournaments = computed(() => {
   const q = searchKeyword.value.trim().toLowerCase()
@@ -27,7 +27,7 @@ const filteredTournaments = computed(() => {
       t.name.toLowerCase().includes(q) ||
       t.venue.toLowerCase().includes(q) ||
       t.tags.some((tg) => tg.toLowerCase().includes(q))
-    return okStatus && okQ
+    return okStatus && okQ && (levelFilter.value === '全部' || t.typeBadge === levelFilter.value)
   })
 })
 
@@ -49,6 +49,16 @@ const activeTournament = computed<PortalTournament | null>(() =>
     : null,
 )
 
+const liveTournaments = computed(() => filteredTournaments.value.filter(t => t.status === '进行中'))
+const currentBanner = computed(() => liveTournaments.value[bannerIdx.value])
+watch(liveTournaments, () => { bannerIdx.value = 0 })
+watchEffect((onCleanup) => {
+  const count = liveTournaments.value.length
+  if (activeTournament.value || count < 2) return
+  const timer = window.setInterval(() => { bannerIdx.value = (bannerIdx.value + 1) % count }, 5000)
+  onCleanup(() => window.clearInterval(timer))
+})
+
 const activeDrawTab = ref('')
 const activeDrawStage = ref('')
 const activeStandingTab = ref('')
@@ -58,7 +68,6 @@ const statDate = ref('')
 const expandedTechIds = ref<string[]>([])
 const activeScheduleDate = ref('')
 
-const openDivisions = computed(() => activeTournament.value ? getOpenTournamentDivisions(activeTournament.value, state.orders) : [])
 const divisionRows = computed(() => {
   const event = activeTournament.value
   return event?.divisions.map((division) => {
@@ -67,7 +76,6 @@ const divisionRows = computed(() => {
       ...division,
       status: getDivisionStatus(event, division, state.orders),
       enrolled: division.enrolled + entries.length,
-      enrolledSample: [...entries.map((entry) => ({ name: entry.playerName, unit: entry.unit, level: entry.level })), ...division.enrolledSample],
     }
   }) ?? []
 })
@@ -81,8 +89,8 @@ function openTournament(t: PortalTournament, tab: typeof activeDetailTab.value =
   activeStandingTab.value = t.drawTabs[0] ?? ''
   activeStatTab.value = t.drawTabs[0] ?? ''
   statSearch.value = ''
-  statDate.value = t.scheduleDates[0] ?? ''
-  activeScheduleDate.value = t.scheduleDates[0] ?? ''
+  statDate.value = BOOKING_DATES[0]!.iso
+  activeScheduleDate.value = BOOKING_DATES[0]!.iso
   expandedTechIds.value = t.techMatches[0] ? [t.techMatches[0].id] : []
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -107,6 +115,9 @@ const currentStandings = computed(() => {
   return t.standingsByTab[activeStandingTab.value] ?? []
 })
 
+const scheduleFilterDates = computed(() => [...new Set([BOOKING_DATES[0]!.iso, ...(activeTournament.value?.scheduleDates ?? [])])].sort())
+const statFilterDates = computed(() => [...new Set([...scheduleFilterDates.value, ...(activeTournament.value?.techMatches.map(match => match.date) ?? [])])].sort())
+
 const filteredTechMatches = computed(() => {
   const t = activeTournament.value
   if (!t) return []
@@ -118,7 +129,7 @@ const filteredTechMatches = computed(() => {
       m.playerA.toLowerCase().includes(q) ||
       m.playerB.toLowerCase().includes(q) ||
       m.courtLabel.toLowerCase().includes(q)
-    return okDiv && okQ
+    return m.date === statDate.value && okDiv && okQ
   })
 })
 
@@ -161,6 +172,11 @@ watch(activeTournament, (t) => {
               <option value="未开始">未开始</option>
               <option value="已结束">已结束</option>
             </select>
+            <select v-model="levelFilter" class="dd-select" :class="{ active: levelFilter !== '全部' }"
+              style="width: 152px; height: 38px; font-size: 13.5px" aria-label="赛事级别筛选">
+              <option value="全部">赛事级别：全部</option>
+              <option v-for="level in tournamentLevels" :key="level" :value="level">{{ level }}</option>
+            </select>
           </div>
 
           <div class="flex-row" style="gap: 10px; flex-wrap: wrap">
@@ -175,7 +191,7 @@ watch(activeTournament, (t) => {
         </div>
 
         <!-- 焦点推荐赛事横幅（参照小程序顶部大图卡片） -->
-        <div class="ev-banner" :style="{ backgroundImage: `linear-gradient(105deg, rgba(8, 62, 46, 0.94) 0%, rgba(11, 115, 82, 0.86) 55%, rgba(15, 76, 129, 0.72) 100%), url(${currentBanner.photo})` }">
+        <div v-if="currentBanner" class="ev-banner" :style="{ backgroundImage: `linear-gradient(105deg, rgba(8, 62, 46, 0.94) 0%, rgba(11, 115, 82, 0.86) 55%, rgba(15, 76, 129, 0.72) 100%), url(${currentBanner.photo})` }">
           <div class="ev-banner-body">
             <div class="flex-row" style="gap: 8px; margin-bottom: 8px">
               <span class="tag" style="background: rgba(255, 255, 255, 0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35)">
@@ -185,18 +201,19 @@ watch(activeTournament, (t) => {
                 {{ currentBanner.status }}
               </span>
             </div>
-            <h2 class="ev-banner-title">{{ currentBanner.name }}</h2>
+            <h2 class="ev-banner-title">
+              <button type="button" @click="openTournament(currentBanner)">{{ currentBanner.name }}</button>
+            </h2>
             <p class="ev-banner-desc">{{ currentBanner.summary }}</p>
             <div class="ev-banner-meta">
               <span>📅 {{ currentBanner.dateText }}</span>
               <span>📍 {{ currentBanner.venue }}</span>
-              <span>🏆 {{ currentBanner.divisions.length }} 个组别 · 等你来战</span>
             </div>
           </div>
 
-          <div class="ev-banner-dots">
+          <div v-if="liveTournaments.length > 1" class="ev-banner-dots">
             <button
-              v-for="(ft, idx) in featuredTournaments"
+              v-for="(ft, idx) in liveTournaments"
               :key="ft.id"
               type="button"
               class="ev-dot"
@@ -213,7 +230,7 @@ watch(activeTournament, (t) => {
       <!-- 赛事列表卡片 -->
       <div v-if="filteredTournaments.length === 0" class="card card-pad" style="text-align: center; padding: 40px 20px">
         <strong style="font-size: 16px; display: block; margin-bottom: 10px">当前筛选条件下暂无赛事</strong>
-        <button type="button" class="btn-primary" @click="statusFilter = '全部'; searchKeyword = ''">
+        <button type="button" class="btn-primary" @click="statusFilter = '全部'; levelFilter = '全部'; searchKeyword = ''">
           显示全部赛事
         </button>
       </div>
@@ -287,18 +304,6 @@ watch(activeTournament, (t) => {
             <span class="tag" style="background: var(--lime); color: #0b251d">{{ activeTournament.status }}</span>
             <span class="tag" style="background: rgba(255,255,255,0.18); color: #fff">{{ activeTournament.typeBadge }}</span>
           </div>
-
-          <div class="flex-row" style="gap: 8px">
-            <button
-              v-if="openDivisions.length"
-              type="button"
-              class="btn-orange"
-              style="padding: 7px 14px; font-size: 13px"
-              @click="openEnrollDialog()"
-            >
-              ⚡ 一键报名 + 周边空房酒店地图
-            </button>
-          </div>
         </div>
 
         <h2 style="font-size: 22px; font-weight: 900; margin-bottom: 6px">{{ activeTournament.name }}</h2>
@@ -353,11 +358,7 @@ watch(activeTournament, (t) => {
           <div class="card card-pad">
             <div class="flex-between" style="margin-bottom: 10px">
               <strong style="font-size: 17.5px">📜 赛事历史信息与历届荣誉</strong>
-              <span class="tag blue">共 {{ activeTournament.historyRecords.length }} 届历史档案</span>
             </div>
-            <p style="font-size: 13.5px; color: var(--ink-2); background: #f4faf7; padding: 10px 12px; margin-bottom: 12px; border-left: 3px solid var(--primary)">
-              {{ activeTournament.historySummary }}
-            </p>
             <div style="display: flex; flex-direction: column; gap: 10px">
               <div
                 v-for="h in activeTournament.historyRecords"
@@ -381,7 +382,7 @@ watch(activeTournament, (t) => {
           <div class="flex-between" style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line)">
             <div class="flex-row" style="gap: 8px">
               <button type="button" class="m-tab" :class="{ active: infoSubTab === 'divisions' }" @click="infoSubTab = 'divisions'">
-                组别项目 & 报名
+                项目报名
               </button>
               <button type="button" class="m-tab" :class="{ active: infoSubTab === 'notice' }" @click="infoSubTab = 'notice'">
                 赛事须知
@@ -421,13 +422,6 @@ watch(activeTournament, (t) => {
                     {{ div.status === '报名中' ? '立即报名' : div.status }}
                   </button>
                 </div>
-
-                <div v-if="div.enrolledSample.length" style="font-size: 12.5px; color: var(--ink-3); padding-top: 7px; border-top: 1px dashed rgba(15,38,31,0.12)">
-                  已报名代表：
-                  <span v-for="(s, sIdx) in div.enrolledSample.slice(0, 3)" :key="`${div.id}-${sIdx}`">
-                    {{ s.name }}（{{ s.unit }}）<template v-if="sIdx < Math.min(2, div.enrolledSample.length - 1)">、</template>
-                  </span>
-                </div>
               </div>
             </div>
           </template>
@@ -453,20 +447,6 @@ watch(activeTournament, (t) => {
           <div style="font-size: 14px; color: #7a3e0a; font-weight: 700">
             📢 {{ activeTournament.latestNotice }}
           </div>
-          <div class="flex-row" style="gap: 8px; flex-shrink: 0">
-            <select v-model="activeScheduleDate" class="dd-select active" style="height: 36px; width: 145px; font-size: 13px">
-              <option v-for="d in activeTournament.scheduleDates" :key="d" :value="d">{{ d }}</option>
-            </select>
-            <button
-              v-if="activeTournament.status === '进行中'"
-              type="button"
-              class="btn-primary"
-              style="padding: 6px 14px; font-size: 13px"
-              @click="refreshLiveScores"
-            >
-              🔄 刷新实时比分
-            </button>
-          </div>
         </div>
 
         <!-- 若赛事正在进行，顶部展示网球记实时比分速览 -->
@@ -478,7 +458,9 @@ watch(activeTournament, (t) => {
           <div class="flex-between" style="margin-bottom: 12px">
             <div class="flex-row" style="gap: 8px">
               <strong style="font-size: 16.5px">🔴 实时局分直击</strong>
-              <span class="tag" style="background: var(--lime); color: #0b251d">网球记毫秒级同步</span>
+              <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 13px" @click="refreshLiveScores">
+                刷新实时比分
+              </button>
             </div>
             <span style="font-size: 12.5px; color: rgba(255,255,255,0.78)">全网观赛 116.3 万人次</span>
           </div>
@@ -507,12 +489,18 @@ watch(activeTournament, (t) => {
 
         <!-- 场地战表多列排期（严格还原图6：室内2号 / 室内3号 / 室内4号 分场排布） -->
         <div class="card card-pad">
-          <div class="flex-between mb-14">
-            <strong style="font-size: 17.5px">📅 场地每日战表（{{ activeScheduleDate }}）</strong>
+          <div class="flex-between mb-14" style="gap: 8px; flex-wrap: wrap">
+            <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
+              <strong style="font-size: 17.5px">📅 场地每日战表</strong>
+              <select v-model="activeScheduleDate" aria-label="战表日期" class="dd-select active" style="height: 36px; width: 145px; font-size: 13px">
+                <option v-for="d in scheduleFilterDates" :key="d" :value="d">{{ d }}</option>
+              </select>
+            </div>
             <span class="tag green">红字表示胜方 / 实时领先方</span>
           </div>
 
-          <div class="oop-grid" :style="{ gridTemplateColumns: `repeat(${Math.max(1, currentScheduleCols.length)}, minmax(0, 1fr))` }">
+          <p v-if="!currentScheduleCols.length">当天暂无赛程</p>
+          <div v-else class="oop-grid" :style="{ gridTemplateColumns: `repeat(${Math.max(1, currentScheduleCols.length)}, minmax(0, 1fr))` }">
             <div v-for="col in currentScheduleCols" :key="col.courtName" class="oop-col">
               <div class="oop-col-head">{{ col.courtName }}</div>
               <div v-for="slot in col.matches" :key="`${col.courtName}-${slot.matchOrder}`" class="oop-card">
@@ -693,7 +681,7 @@ watch(activeTournament, (t) => {
               <input v-model="statSearch" type="text" placeholder="输入运动员姓名或场地号…" />
             </div>
             <select v-model="statDate" class="dd-select" style="width: 136px; height: 38px; font-size: 13px">
-              <option v-for="d in activeTournament.scheduleDates" :key="`sd-${d}`" :value="d">{{ d }}</option>
+              <option v-for="d in statFilterDates" :key="`sd-${d}`" :value="d">{{ d }}</option>
             </select>
           </div>
         </div>
@@ -773,6 +761,18 @@ watch(activeTournament, (t) => {
   font-size: 24px;
   font-weight: 900;
   margin-bottom: 6px;
+}
+.ev-banner-title button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ev-banner-title button:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 .ev-banner-desc {
   font-size: 14px;

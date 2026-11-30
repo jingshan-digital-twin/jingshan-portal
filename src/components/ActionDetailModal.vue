@@ -188,9 +188,6 @@ function redeemStubAtMerchant() {
         <div style="background: #f5f9f7; border: 1px solid var(--line); border-radius: 0; padding: 12px 14px; font-size: 14px; color: var(--ink-2)">
           <div><strong>📍 详细地址：</strong>{{ state.actionModal.address }}</div>
         </div>
-        <div style="background: #fff5f5; border: 1px solid #f7c5c8; color: #a81c26; padding: 12px 14px; border-radius: 0; font-size: 14px; font-weight: 700">
-          🚦 到达提示：{{ state.actionModal.tip }}
-        </div>
         <div class="grid-2" style="gap: 12px">
           <a
             :href="`https://uri.amap.com/marker?position=${state.actionModal.lng},${state.actionModal.lat}&name=${encodeURIComponent(state.actionModal.placeName)}`"

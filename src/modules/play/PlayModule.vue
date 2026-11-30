@@ -26,7 +26,6 @@ const {
   openNavigation,
   joinMatchmakingGame,
   publishMatchmakingGame,
-  createQuickOrder,
   showToast,
 } = usePortalStore()
 
@@ -261,7 +260,7 @@ watch(courtPage, () => {
 // ===== 同城约球多维筛选 =====
 const mgSearch = ref('')
 const mgSort = ref<'distance' | 'time' | 'spots'>('distance')
-const mgDate = ref<string>('全部')
+const mgDate = ref<string>(BOOKING_DATES[0]!.iso)
 const mgRole = ref<'全部' | '京网陪练' | '同龄球友' | '本地球友'>('全部')
 const mgCutr = ref<'全部' | CutrBand>('全部')
 const mgVenueType = ref<'全部' | '室内' | '室外' | '风雨棚' | '学练馆'>('全部')
@@ -274,12 +273,6 @@ const mgAmenities = ref<string[]>([])
 const mgScopeTab = ref<'全部' | '我报名的' | '可加入'>('全部')
 
 // ===== 球场周边服务（运动康复 + 寒假训练营） =====
-const selectedRehabServiceIdx = reactive<Record<string, number>>({
-  'rehab-shijie': 0,
-  'rehab-rmyy': 2,
-  'rehab-zyy': 0,
-})
-const rehabDate = ref(BOOKING_DATES[0]!.shortDate)
 const rehabVenueId = ref(activeVenueId.value)
 watch(activeVenueId, (id) => { rehabVenueId.value = id })
 const rehabRadiusMeters = 1000
@@ -289,55 +282,13 @@ const nearbyRehabCenters = computed(() => {
   const venueName = venue.name.split('（')[0]
   return REHAB_CENTERS.map((center) => {
     const meters = haversineMeters(venue.lat, venue.lng, center.lat, center.lng)
-    return { ...center, meters, distance: `距${venueName}直线约 ${formatDistanceMeters(meters)}` }
+    return { ...center, meters, minPrice: Math.min(...center.services.map(service => service.price)), distance: `距${venueName}直线约 ${formatDistanceMeters(meters)}` }
   })
     .filter((center) => center.meters <= rehabRadiusMeters)
     .sort((a, b) => a.meters - b.meters || b.rating - a.rating)
 })
-const rehabSlot = ref('17:30-18:30（赛后放松）')
 const winterCamps = computed(() => CAMP_PROGRAMS.filter((c) => c.category === '训练营' || c.category === '研学课程').slice(0, 4))
 
-function bookRehabService(center: (typeof REHAB_CENTERS)[number]) {
-  const idx = selectedRehabServiceIdx[center.id] ?? 0
-  const svc = center.services[idx] ?? center.services[0]!
-  createQuickOrder(
-    '课程',
-    `运动康复理疗：${center.name}`,
-    `${svc.name}（${svc.duration}） · ${rehabDate.value} ${rehabSlot.value}`,
-    svc.price,
-    60,
-    0,
-    {
-      fields: [
-        { label: '康复机构', value: `${center.name}（${center.distance}）` },
-        { label: '理疗项目', value: `${svc.name}（${svc.duration}）` },
-        { label: '预约时段', value: `${rehabDate.value} ${rehabSlot.value}` },
-      ],
-      successTitle: '运动康复理疗预约成功',
-      successMessage: '已为您开通赛期绿色通道并同步至个人中心，获赠 60 积分。',
-    },
-  )
-}
-
-function enrollWinterCamp(item: (typeof CAMP_PROGRAMS)[number]) {
-  createQuickOrder(
-    '课程',
-    `${item.category}报名：${item.title}`,
-    `${item.scheduleDate} · ${item.duration} · ${item.venue}`,
-    item.price,
-    200,
-    0,
-    {
-      fields: [
-        { label: '训练营课程', value: item.title },
-        { label: '授课地点', value: item.venue },
-        { label: '营期安排', value: `${item.duration}（${item.scheduleDate}）` },
-      ],
-      successTitle: '训练营报名成功',
-      successMessage: '俱乐部教务专员将同步分班测试安排，已获赠 200 金网积分。',
-    },
-  )
-}
 function openGameDetail(g: MatchmakingGame) {
   const matchedVenue = state.courts.find((c) => c.id === g.venueId)
   const dateLabel = BOOKING_DATES.find((d) => d.iso === g.date)?.fullTitle ?? g.date
@@ -383,7 +334,7 @@ const timePickOptions = [
 
 function resetMgFilters() {
   mgSearch.value = ''
-  mgDate.value = '全部'
+  mgDate.value = BOOKING_DATES[0]!.iso
   mgRole.value = '全部'
   mgCutr.value = '全部'
   mgVenueType.value = '全部'
@@ -842,14 +793,7 @@ function submitNewGame() {
                 <option v-for="court in state.courts" :key="court.id" :value="court.id">{{ court.name.split('（')[0] }}</option>
               </select>
             </label>
-            <select v-model="rehabDate" class="dd-select active" style="height: 36px; width: 130px; font-size: 13px">
-              <option v-for="d in BOOKING_DATES" :key="`rh-${d.iso}`" :value="d.shortDate">{{ d.shortDate }}（{{ d.weekday }}）</option>
-            </select>
-            <select v-model="rehabSlot" class="dd-select active" style="height: 36px; width: 175px; font-size: 13px">
-              <option>17:30-18:30（赛后放松）</option>
-              <option>19:00-20:00（夜场恢复）</option>
-              <option>14:00-15:00（赛间肌贴）</option>
-            </select>
+
           </div>
         </div>
 
@@ -871,29 +815,17 @@ function submitNewGame() {
                   <button type="button" class="service-title" @click="openPhoto(rehabDetail(center))">{{ center.name.split('（')[0] }}</button>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
-                <div style="font-size: 12.5px; color: var(--primary); font-weight: 700; margin-bottom: 6px">
-                  📍 {{ center.distance }} · {{ center.openHours }}
+                <div class="rehab-location">
+                  <div>📍 {{ center.distance }}</div>
+                  <div>营业时间：{{ center.openHours }}</div>
                 </div>
-
-                <label class="dd-field">
-                  <span class="dd-field-label">选择放松理疗项目</span>
-                  <select
-                    v-model.number="selectedRehabServiceIdx[center.id]"
-                    class="dd-select"
-                    style="height: 36px; font-size: 13px"
-                  >
-                    <option v-for="(svc, idx) in center.services" :key="svc.name" :value="idx">
-                      {{ svc.name }}（{{ svc.duration }} · ¥{{ svc.price }}）
-                    </option>
-                  </select>
-                </label>
               </div>
             </div>
 
             <div class="flex-between" style="padding: 11px 14px; border-top: 1px dashed var(--line); background: #fafdfc">
               <strong style="font-size: 18px; color: var(--accent)">
-                ¥{{ (center.services[selectedRehabServiceIdx[center.id] ?? 0] ?? center.services[0]!).price }}
-                <small style="font-size: 12px; color: var(--ink-3); font-weight: 600">/次</small>
+                ¥{{ center.minPrice }}
+                <small style="font-size: 12px; color: var(--ink-3); font-weight: 600">起</small>
               </strong>
               <div class="flex-row" style="gap: 6px">
                 <button
@@ -904,9 +836,8 @@ function submitNewGame() {
                 >
                   导航
                 </button>
-                <button type="button" class="btn-ghost" @click="openPhoto(rehabDetail(center))">详情</button>
-                <button type="button" class="btn-orange" style="padding: 6px 13px; font-size: 13px" @click="bookRehabService(center)">
-                  一键预约理疗
+                <button type="button" class="btn-orange" style="padding: 6px 13px; font-size: 13px" @click="openPhoto(rehabDetail(center))">
+                  预约理疗
                 </button>
               </div>
             </div>
@@ -949,9 +880,8 @@ function submitNewGame() {
                   ¥{{ camp.price }}<small style="font-size: 12px; color: var(--ink-3); font-weight: 600">{{ camp.priceUnit }}</small>
                 </strong>
                 <div class="flex-row" style="gap: 6px">
-                  <button type="button" class="btn-ghost" @click="openPhoto(campDetail(camp))">详情</button>
-                <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 13px" @click="enrollWinterCamp(camp)">
-                  一键报名训练营
+                <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 13px" @click="openPhoto(campDetail(camp))">
+                  报名训练营
                 </button>
                 </div>
               </div>
@@ -1057,6 +987,8 @@ function submitNewGame() {
 </template>
 
 <style scoped>
+.rehab-location { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+
 .service-photo, .service-title { border: 0; padding: 0; background: transparent; cursor: pointer; }
 .service-photo { display: block; width: 100%; }
 .service-title { color: inherit; font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; }

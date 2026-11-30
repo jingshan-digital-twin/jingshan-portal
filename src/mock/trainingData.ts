@@ -444,8 +444,8 @@ export function rehabDetail(center: RehabCenter): LightboxPayload {
     priceUnit: ' / 次起',
     facts: [
       { icon: '🕒', title: '服务时间', desc: center.openHours },
-      { icon: '📍', title: '机构地址', desc: center.address + ' · ' + center.distance },
       { icon: '☎', title: '咨询电话', desc: center.phone },
+      { icon: '📍', title: '机构地址', desc: center.address + ' · ' + center.distance },
     ],
     actionKind: 'rehab',
     orderCategory: '课程',

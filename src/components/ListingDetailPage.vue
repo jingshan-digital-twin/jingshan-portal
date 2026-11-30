@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
 import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, formatHourRange } from '../mock/schedules'
-import { TOUR_VISIT_SLOTS } from '../mock/tourData'
+import { TOUR_PACKAGES, TOUR_VISIT_SLOTS } from '../mock/tourData'
 import { isBookingQuantity } from '../store/reservationFlow'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { CourtUnit, LightboxReview, MenuDish } from '../types/portal'
@@ -327,40 +327,26 @@ const placeMenuDishes = computed<MenuDish[]>(() => {
   return RESTAURANT_MENUS[place.value.title] ?? []
 })
 const isRestaurantBooking = computed(() => placeMenuDishes.value.length > 0 || place.value?.actionKind === 'restaurant')
-const canBookPlace = computed(() => isBookingQuantity(placeQty.value, place.value?.quantityLimit))
+const selectedProjectNames = ref<string[]>([])
+const hasBookableProjects = computed(() => !!place.value?.hotItems?.length &&
+  ['club', 'rehab', 'camp'].includes(place.value.actionKind ?? ''))
+const selectedProjects = computed(() => (place.value?.hotItems ?? []).filter(item => selectedProjectNames.value.includes(item.name)))
+const canBookPlace = computed(() => isBookingQuantity(placeQty.value, place.value?.quantityLimit) &&
+  (!hasBookableProjects.value || selectedProjects.value.length > 0))
 
 function extractPriceNumber(priceText?: string): number {
   if (!priceText) return 0
-  const m = priceText.replace(/,/g, '').match(/¥\s*(\d+)/)
+  const m = priceText.replace(/,/g, '').match(/¥\s*(\d+(?:\.\d+)?)/)
   return m ? Number(m[1]) : 0
 }
 
 const placeUnitPrice = computed(() => {
   if (!place.value) return 0
+  if (hasBookableProjects.value) return selectedProjects.value.reduce((sum, item) => sum + extractPriceNumber(item.price), 0)
   if (typeof place.value.priceNum === 'number') return place.value.priceNum
   return extractPriceNumber(place.value.priceInfo)
 })
 const placeTotal = computed(() => isBookingQuantity(placeQty.value, place.value?.quantityLimit) ? placeUnitPrice.value * placeQty.value : 0)
-
-function bookPlaceHotItem(item: NonNullable<NonNullable<typeof place.value>['hotItems']>[number]) {
-  if (!place.value) return
-  const dLabel = BOOKING_DATES.find((d) => d.iso === placeDate.value)?.shortDate ?? placeDate.value
-  const priceNum = extractPriceNumber(item.price)
-  const kind = place.value.actionKind
-  const subtitle =
-    kind === 'club'
-      ? `${item.tag ?? '精品课程'} · 官方平台预订保障`
-      : kind === 'rehab'
-        ? `${dLabel} ${placeSlot.value} · ${item.tag ?? '专业理疗'} · 赛期绿通优先接诊`
-        : `${dLabel} · ${item.tag ?? '官方报名'} · 平台保障`
-  createQuickOrder(
-    place.value.orderCategory ?? '课程',
-    `${place.value.title.split('（')[0]} · ${item.name}`,
-    subtitle,
-    priceNum,
-    kind === 'club' ? 100 : kind === 'camp' ? 120 : 50,
-  )
-}
 
 function submitPlaceBooking() {
   if (!place.value) return
@@ -385,6 +371,19 @@ function submitPlaceBooking() {
     )
     return
   }
+  if (hasBookableProjects.value) {
+    if (!selectedProjects.value.length) return
+    const projects = selectedProjects.value
+    createQuickOrder(cat, place.value.title + ' · ' + projects.map(item => item.name).join('、'),
+      dLabel + ' ' + placeSlot.value + ' · 每项 ' + count + ' 份', placeTotal.value,
+      place.value.actionKind === 'club' ? 100 : place.value.actionKind === 'camp' ? 120 : 50, 0, {
+        fields: [
+          ...projects.map(item => ({ label: item.name, value: '¥' + extractPriceNumber(item.price) + ' × ' + count })),
+          { label: '预约日期', value: dLabel }, { label: '预约时段', value: placeSlot.value },
+        ],
+      })
+    return
+  }
   const unit = placeUnitPrice.value
   createQuickOrder(
     cat,
@@ -406,6 +405,7 @@ watch(
   detail,
   (val) => {
     showAllPhotosModal.value = false
+    selectedProjectNames.value = []
     showAllAmenities.value = false
     showAllRooms.value = false
     activeMentionTag.value = null
@@ -413,9 +413,9 @@ watch(
     localReviews.value = []
     audioPlaying.value = false
     if (val?.kind === 'place') {
-      placeDate.value = val.visit?.date ?? BOOKING_DATES[0]!.iso
+      placeDate.value = val.data.packageSelection?.date ?? val.visit?.date ?? BOOKING_DATES[0]!.iso
       placeSlot.value = val.visit?.slot ?? defaultPlaceSlots[1]!
-      placeQty.value = val.visit || val.data.quantityLimit !== undefined ? 1 : 2
+      placeQty.value = val.data.packageSelection?.people ?? (hasBookableProjects.value || val.visit || val.data.quantityLimit !== undefined ? 1 : 2)
     }
 
     if (val?.kind === 'hotel') {
@@ -459,14 +459,6 @@ const displayTitle = computed(() => {
   if (venue.value) return venue.value.name
   if (detail.value?.kind === 'cinema') return '京山国际影城（IMAX / 杜比激光厅）'
   return place.value?.title ?? ''
-})
-
-const displayCategory = computed(() => {
-  if (hotel.value) return hotel.value.category === '公寓' ? '网球公寓 · 短/长租' : hotel.value.category === '民宿' ? '温泉精品民宿' : '赛事合作酒店'
-  if (product.value) return `京山好物 · ${product.value.cat}`
-  if (venue.value) return `标准网球场馆 · ${venue.value.region}`
-  if (detail.value?.kind === 'cinema') return '休闲娱乐 · 院线选座'
-  return place.value?.category ?? '官方认证详情'
 })
 
 const displaySubtitle = computed(() => {
@@ -517,13 +509,21 @@ const locationTitle = computed(() => {
   return state.courts.find(court => court.id === game.venueId)?.name ?? game.venueName
 })
 
-const detailMapItems = computed(() => [{
+const packageStops = computed(() => {
+  const p = place.value
+  if (p?.actionKind !== 'package') return undefined
+  return TOUR_PACKAGES.find(pkg => p.packageId ? pkg.id === p.packageId : pkg.title === p.title)?.stops
+})
+const selectedLocationId = ref<string>()
+watch(packageStops, () => { selectedLocationId.value = undefined })
+const detailMapItems = computed(() => packageStops.value?.map(stop => ({
+  id: stop.id, title: stop.name, photo: stop.photo, location: stop.address,
+})) ?? [{
   id: 'location',
   title: locationTitle.value,
   photo: hotel.value?.photo ?? venue.value?.photo ?? place.value?.photo,
   location: displayAddress.value,
 }])
-
 const detailLocationIcon = computed(() => {
   if (activeMatchmakingGame.value) return MAP_ICONS.court
   switch (detail.value?.kind) {
@@ -857,6 +857,7 @@ function submitLocalReview() {
 
 // Price headline for sticky nav & right card
 const headlinePriceText = computed(() => {
+  if (hasBookableProjects.value) return { main: '¥' + placeTotal.value, sub: '合计' }
   if (hotel.value && selectedRoom.value) {
     if (!roomQuantity.value) return { main: `¥${selectedRoom.value.eventPrice}`, sub: selectedRoom.value.leaseUnit ?? ' / 晚' }
     const unit = selectedRoomIsLongStay.value ? selectedRoom.value.leaseUnit : ` / ${hotelNights.value} 晚`
@@ -901,6 +902,13 @@ function shareCurrentDetail() {
     navigator.clipboard.writeText(window.location.href).catch(() => {})
   }
   showToast(`已复制「${displayTitle.value}」详情页链接，可发送给球友`)
+}
+
+function navigateLocation(id: string) {
+  const stop = packageStops.value?.find(item => item.id === id)
+  if (!stop) return triggerPrimaryNav()
+  openNavigation({ placeName: stop.name, address: stop.address, lat: stop.lat, lng: stop.lng,
+    distance: '', driveMin: '', tip: '' })
 }
 
 function triggerPrimaryNav() {
@@ -952,7 +960,7 @@ function triggerPrimaryNav() {
             :class="{ active: activeAnchor === 'dp-location' }"
             @click="scrollToSection('dp-location')"
           >
-            {{ venue ? '周边业态' : '位置与交通' }}
+            {{ venue ? '周边业态' : '位置' }}
           </button>
           <button v-if="!activeMatchmakingGame"
             type="button"
@@ -994,7 +1002,7 @@ function triggerPrimaryNav() {
         <div class="dp-crumb-trail">
           <span class="dp-crumb-link" @click="switchModule(1)">京山网球首页</span>
           <span>/</span>
-          <span class="dp-crumb-link" @click="closeDetailPage">{{ moduleMeta.shortName }}</span>
+          <span class="dp-crumb-link" @click="closeDetailPage">{{ state.detailSourceTab || moduleMeta.shortName }}</span>
           <span>/</span>
           <span class="dp-crumb-cur">{{ displayTitle }}</span>
         </div>
@@ -1002,10 +1010,7 @@ function triggerPrimaryNav() {
 
       <!-- 3. Title & Inline Share / Save Bar -->
       <div class="dp-title-bar">
-        <div class="dp-title-left">
-          <span class="tag green" style="margin-bottom: 8px">{{ displayCategory }}</span>
-          <h1 class="dp-h1">{{ displayTitle }}</h1>
-        </div>
+        <h1 class="dp-h1">{{ displayTitle }}</h1>
         <div class="dp-title-actions">
           <button type="button" class="dp-inline-action" @click="shareCurrentDetail">
             <span>🔗</span>
@@ -1038,10 +1043,10 @@ function triggerPrimaryNav() {
             </div>
           </dl>
         </div>
-        <div class="dp-tour-actions">
+        <div v-if="place.actionKind === 'package'" class="dp-tour-actions">
           <p class="dp-tour-price"><strong>{{ headlinePriceText.main }}</strong><small>{{ headlinePriceText.sub }}</small></p>
           <div class="flex-row">
-            <button type="button" class="btn-primary" @click="scrollToSection('dp-booking')">{{ place.actionKind === 'package' ? '预约套餐' : '预约游览' }}</button>
+            <button type="button" class="btn-primary" @click="scrollToSection('dp-booking')">预约套餐</button>
             <button type="button" class="btn-ghost" @click="triggerPrimaryNav">导航</button>
           </div>
         </div>
@@ -1088,7 +1093,7 @@ function triggerPrimaryNav() {
           </div>
 
           <div v-if="!isTourDetail" class="dp-section-block">
-            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': activeMatchmakingGame }">
+            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': activeMatchmakingGame, 'dp-rehab-facts': place?.actionKind === 'rehab' && place.facts }">
               <div v-for="hl in featureHighlights" :key="hl.title" class="dp-highlight-row">
                 <div class="dp-hl-icon">{{ hl.icon }}</div>
                 <div>
@@ -1395,7 +1400,7 @@ function triggerPrimaryNav() {
               <div v-if="place.hotItems?.length">
                 <h2 class="dp-h2" style="margin-bottom: 16px"><StarText :text="place.hotItemsTitle ?? '核心必体验项目'" /></h2>
                 <div class="dp-room-stack">
-                  <div v-for="item in place.hotItems" :key="item.name" class="dp-hot-item-card">
+                  <component :is="hasBookableProjects ? 'label' : 'div'" v-for="item in place.hotItems" :key="item.name" class="dp-hot-item-card">
                     <div class="flex-between" style="margin-bottom: 6px; gap: 12px">
                       <div class="flex-row" style="flex-wrap: wrap">
                         <strong style="font-size: 16.5px; color: var(--ink)">{{ item.name }}</strong>
@@ -1403,37 +1408,15 @@ function triggerPrimaryNav() {
                       </div>
                       <div class="flex-row" style="gap: 10px; flex-shrink: 0">
                         <strong v-if="item.price" style="font-size: 17px; color: var(--accent)">{{ item.price }}</strong>
-                        <button
-                          v-if="place.actionKind === 'club' || place.actionKind === 'rehab' || place.actionKind === 'camp'"
-                          type="button"
-                          class="btn-primary"
-                          style="padding: 6px 14px; font-size: 13px"
-                          @click="bookPlaceHotItem(item)"
-                        >
-                          {{ place.actionKind === 'camp' ? '立即报名' : place.actionKind === 'rehab' ? '立即预约' : '立即预订' }}
-                        </button>
+                        <input v-if="hasBookableProjects" v-model="selectedProjectNames" type="checkbox" :value="item.name" :aria-label="item.name" />
                       </div>
                     </div>
                     <p v-if="item.desc" style="font-size: 14px; color: var(--ink-2); line-height: 1.65">{{ item.desc }}</p>
-                  </div>
+                  </component>
                 </div>
               </div>
             </template>
           </section>
-
-          <div v-if="!venue && !activeMatchmakingGame && !place?.facts" class="dp-section-block">
-            <div class="dp-guarantee-strip">
-              <div class="flex-row" style="gap: 12px">
-                <span style="font-size: 22px">🛡️</span>
-                <div>
-                  <strong style="font-size: 15.5px; color: var(--ink)">京山政务服务价格保障 · 明码标价</strong>
-                  <div style="font-size: 13.5px; color: var(--ink-2); margin-top: 2px">
-                    全市网球联盟商户均纳入市场监管与 12345 城运信用监督，价格公开透明、拒绝隐性消费。
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
 
           <!-- About Section (#dp-about) -->
           <section v-if="!isTourDetail && !venue" id="dp-about" class="dp-section-block">
@@ -1748,7 +1731,7 @@ function triggerPrimaryNav() {
                     </select>
                   </div>
                   <div class="dp-ub-cell">
-                    <label for="place-booking-count">{{ isRestaurantBooking ? '用餐人数' : '预约数量' }}</label>
+                    <label for="place-booking-count">{{ hasBookableProjects ? '每项份数' : isRestaurantBooking ? '用餐人数' : '预约数量' }}</label>
                     <input
                       id="place-booking-count"
                       v-model.number="placeQty"
@@ -1768,8 +1751,11 @@ function triggerPrimaryNav() {
                 </div>
               </div>
 
+              <div v-if="hasBookableProjects && selectedProjects.length" class="project-summary" aria-live="polite">
+                <div v-for="item in selectedProjects" :key="item.name"><span>{{ item.name }}</span><strong>¥{{ extractPriceNumber(item.price) }} × {{ placeQty || 0 }}</strong></div>
+              </div>
               <button type="button" class="dp-bc-cta" :disabled="!canBookPlace" @click="submitPlaceBooking">
-                {{ !canBookPlace ? '请输入有效的预约数量' : isRestaurantBooking ? '免费预约桌位并绑定票根' : placeTotal > 0 ? `立即预约（¥${placeTotal}）` : '免费预约体验' }}
+                {{ hasBookableProjects && !selectedProjects.length ? '请选择预约项目' : !canBookPlace ? '请输入有效的预约数量' : isRestaurantBooking ? '免费预约桌位并绑定票根' : placeTotal > 0 ? `立即预约（¥${placeTotal}）` : '免费预约体验' }}
               </button>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px">
                 <button type="button" class="btn-ghost" @click="triggerPrimaryNav">🧭 导航前往</button>
@@ -1785,47 +1771,12 @@ function triggerPrimaryNav() {
             </template>
           </div>
 
-          <!-- Report / 12345 Supervision Link -->
-          <div v-if="!activeMatchmakingGame" style="text-align: center; margin-top: 16px">
-            <button type="button" class="dp-report-link" @click="switchModule(11)">
-              🚩 服务反馈与 12345 城运监督上报
-            </button>
-          </div>
         </aside>
       </div>
 
       <!-- 6. Full-Width Location & Transit Section (#dp-location) -->
       <section id="dp-location" class="dp-full-section">
-        <div class="flex-between" style="margin-bottom: 10px">
-          <h2 class="dp-h2">{{ venue ? '周边业态' : '位置与交通' }}</h2>
-          <div v-if="!venue && !activeMatchmakingGame" class="flex-row">
-            <button type="button" class="btn-primary" @click="triggerPrimaryNav">
-              🧭 高德 / 百度一键导航
-            </button>
-          </div>
-        </div>
-
-        <!-- Airbnb-style Transit Strip -->
-        <div v-if="!isTourDetail" class="dp-transit-box">
-          <h3 class="dp-h3">交通方式</h3>
-          <div class="dp-transit-row">
-            <div class="flex-row" style="gap: 10px">
-              <span>高铁站 · 京山南站</span>
-              <span class="dp-transit-pill">高铁枢纽</span>
-            </div>
-            <span class="dp-transit-dist">约 6.5 公里（驾车 12 分钟）</span>
-          </div>
-          <div class="dp-transit-row">
-            <div class="flex-row" style="gap: 10px">
-              <span>核心赛场 · 京山国际网球中心</span>
-              <span class="dp-transit-pill">网球地标</span>
-            </div>
-            <span class="dp-transit-dist">
-              {{ hotel?.distanceToCourt ?? (venue ? `距您 ${venue.distanceKm} 公里` : place?.distance ?? '京山城区核心圈') }}
-            </span>
-          </div>
-        </div>
-
+        <h2 class="dp-h2" style="margin-bottom: 10px">{{ venue ? '周边业态' : '位置' }}</h2>
         <VenueNearbyMap
           v-if="venue"
           :key="venue.id"
@@ -1836,10 +1787,10 @@ function triggerPrimaryNav() {
           v-else
           class="dp-location-results"
           :items="detailMapItems"
-          selected-id="location"
+          :selected-id="packageStops ? selectedLocationId : 'location'"
           list-label="地图位置列表"
           empty-text="暂无位置信息"
-          @select="detailMap?.showLocation()"
+          @select="id => detailMap?.showLocation(id)"
         >
           <DetailLocationMap
             ref="detailMap"
@@ -1849,7 +1800,9 @@ function triggerPrimaryNav() {
             :lng="displayCoords.lng"
             :icon="detailLocationIcon"
             :photo="detailMapItems[0]?.photo"
-            @navigate="triggerPrimaryNav"
+            :stops="packageStops"
+            @select="selectedLocationId = $event"
+            @navigate="navigateLocation"
           />
         </MapResultsLayout>
       </section>
@@ -2027,13 +1980,6 @@ function triggerPrimaryNav() {
             </p>
           </div>
 
-          <div class="dp-policy-col">
-            <div class="dp-policy-ico">🏛️</div>
-            <h3 class="dp-h3">政务认证与消费监督</h3>
-            <p>
-              由京山市文旅局、市政数局、市场监管局联合保障，执行明码标价与信用红黑榜制度；如遇问题可随时一键直联 12345 城运中心快速处置。
-            </p>
-          </div>
         </div>
       </section>
     </div>
@@ -2080,6 +2026,14 @@ function triggerPrimaryNav() {
 </template>
 
 <style scoped>
+.dp-rehab-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.dp-rehab-facts > :last-child { grid-column: 1 / -1; }
+.project-summary { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; }
+.project-summary > div { display: flex; justify-content: space-between; gap: 12px; }
+.project-summary strong { white-space: nowrap; }
+label.dp-hot-item-card { display: block; cursor: pointer; }
+.dp-hot-item-card:has(input:checked) { border-color: var(--primary); }
+
 .dp-game-highlights {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2133,6 +2087,7 @@ function triggerPrimaryNav() {
 }
 
 .dp-tour-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.dp-tour-facts:only-child { grid-column: 1 / -1; }
 .dp-tour-summary p { color: var(--ink); font-weight: 700; }
 .dp-tour-summary button { font-size: 13px; }
 .dp-tour-facts dl { display: flex; flex-wrap: wrap; gap: 5px 20px; }

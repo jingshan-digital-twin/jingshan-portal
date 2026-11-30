@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import L from 'leaflet'
+import type { PackageStop } from '../mock/tourData'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import { addPortalMapMarker, centerPortalMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles, type MapBasemap } from './portalMap'
 
 const props = defineProps<{
+  stops?: PackageStop[]
   title: string
   address: string
   lat?: number
@@ -13,7 +15,7 @@ const props = defineProps<{
   photo?: string
 }>()
 
-const emit = defineEmits<{ navigate: [] }>()
+const emit = defineEmits<{ navigate: [id: string]; select: [id: string | undefined] }>()
 const mapEl = ref<HTMLDivElement>()
 const baseType = ref<MapBasemap>('vector')
 const basemapUnavailable = ref(false)
@@ -25,42 +27,50 @@ const center = computed<L.LatLngTuple>(() => [
 let map: L.Map | undefined
 let tileLayers: L.LayerGroup | undefined
 let markerLayer: L.LayerGroup | undefined
-let locationMarker: L.Marker | undefined
+const markers = new Map<string, L.Marker>()
+
+function recenter() {
+  if (!map || !markers.size) return
+  map.closePopup()
+  const positions = Array.from(markers.values(), marker => marker.getLatLng())
+  if (positions.length === 1) map.setView(positions[0]!, 15)
+  else map.fitBounds(L.latLngBounds(positions), { padding: [50, 50], maxZoom: 15 })
+  emit('select', undefined)
+}
 
 function renderPin() {
   if (!map || !markerLayer) return
   markerLayer.clearLayers()
-  map.setView(center.value, 15)
-
-  L.circle(center.value, {
-    radius: 320,
-    color: '#0d7a58',
-    weight: 1.5,
-    fillOpacity: 0.1,
-    interactive: false,
-  }).addTo(markerLayer)
-
-  locationMarker = addPortalMapMarker(markerLayer, center.value, {
-    title: props.title,
-    label: props.title,
-    icon: props.icon ?? MAP_ICONS.location,
-    photo: props.photo,
-    description: props.address,
-    actions: [{ label: '导航前往', run: () => emit('navigate') }],
-  })
+  markers.clear()
+  const stops = props.stops ?? [{
+    id: 'location', name: props.title, address: props.address, photo: props.photo,
+    lat: center.value[0], lng: center.value[1],
+  }]
+  if (!props.stops) {
+    L.circle(center.value, {
+      radius: 320, color: '#0d7a58', weight: 1.5, fillOpacity: 0.1, interactive: false,
+    }).addTo(markerLayer)
+  }
+  for (const stop of stops) {
+    const marker = addPortalMapMarker(markerLayer, [stop.lat, stop.lng], {
+      title: stop.name, label: stop.name, icon: props.icon ?? MAP_ICONS.location,
+      photo: stop.photo, description: stop.address,
+      actions: [{ label: '导航前往', run: () => emit('navigate', stop.id) }],
+    })
+    marker.on('popupopen', () => emit('select', stop.id))
+    markers.set(stop.id, marker)
+  }
+  recenter()
 }
 
-function showLocation() {
-  if (!locationMarker) return
-  centerPortalMarker(locationMarker)
-  locationMarker.openPopup()
+function showLocation(id = 'location') {
+  const marker = markers.get(id)
+  if (!marker) return
+  centerPortalMarker(marker)
+  marker.openPopup()
 }
 
 defineExpose({ showLocation })
-
-function recenter() {
-  map?.flyTo(center.value, 15, { duration: 0.45 })
-}
 
 function updateBasemap() {
   if (tileLayers) {
@@ -78,7 +88,7 @@ onMounted(() => {
 })
 
 watch(baseType, updateBasemap)
-watch(() => [center.value, props.title, props.address, props.icon, props.photo], renderPin)
+watch(() => [center.value, props.title, props.address, props.icon, props.photo, props.stops], renderPin)
 onUnmounted(() => map?.remove())
 </script>
 

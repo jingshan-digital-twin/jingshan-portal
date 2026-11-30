@@ -8,25 +8,30 @@ export interface DateOption {
   fullTitle: string
 }
 
-export const BOOKING_DATES: DateOption[] = [
-  { iso: '2026-11-27', shortDate: '11/27', weekday: '今天', label: '今天', fullTitle: '2026年11月27日 星期五' },
-  { iso: '2026-11-28', shortDate: '11/28', weekday: '周六', label: '六', fullTitle: '2026年11月28日 星期六' },
-  { iso: '2026-11-29', shortDate: '11/29', weekday: '周日', label: '日', fullTitle: '2026年11月29日 星期日' },
-  { iso: '2026-11-30', shortDate: '11/30', weekday: '周一', label: '一', fullTitle: '2026年11月30日 星期一' },
-  { iso: '2026-12-01', shortDate: '12/01', weekday: '周二', label: '二', fullTitle: '2026年12月01日 星期二' },
-  { iso: '2026-12-02', shortDate: '12/02', weekday: '周三', label: '三', fullTitle: '2026年12月02日 星期三' },
-  { iso: '2026-12-03', shortDate: '12/03', weekday: '周四', label: '四', fullTitle: '2026年12月03日 星期四' },
-]
-
-export function getCourtBookingDates(today = new Date()) {
-  const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' })
+export function getBookingDates(today = new Date()): DateOption[] {
   return Array.from({ length: 7 }, (_, offset) => {
     const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
-    const month = day.getMonth() + 1
-    const date = day.getDate()
-    const iso = [day.getFullYear(), String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-')
-    return { iso, shortDate: month + '.' + date, weekday: offset === 0 ? '今天' : weekday.format(day), fullTitle: iso + ' ' + weekday.format(day) }
+    const year = day.getFullYear()
+    const month = String(day.getMonth() + 1).padStart(2, '0')
+    const date = String(day.getDate()).padStart(2, '0')
+    const weekday = '日一二三四五六'.charAt(day.getDay())
+    return {
+      iso: `${year}-${month}-${date}`,
+      shortDate: `${month}/${date}`,
+      weekday: offset === 0 ? '今天' : `周${weekday}`,
+      label: offset === 0 ? '今天' : weekday,
+      fullTitle: `${year}年${month}月${date}日 星期${weekday}`,
+    }
   })
+}
+
+export const BOOKING_DATES = getBookingDates()
+
+export function getCourtBookingDates(today = new Date()) {
+  return getBookingDates(today).map(day => ({
+    ...day,
+    shortDate: day.shortDate.split('/').map(Number).join('.'),
+  }))
 }
 
 export const COURT_HOURS = [

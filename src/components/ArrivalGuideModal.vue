@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BOOKING_DATES } from '../mock/schedules'
 import { ref } from 'vue'
 import { usePortalStore } from '../store/usePortalStore'
 
@@ -191,7 +192,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
                     type="button"
                     :class="lot.reserved ? 'btn-ghost' : 'btn-primary'"
                     style="padding: 6px 14px; font-size: 13px"
-                    @click="reserveParkingOrCharger(lot.id, '11/27', '14:00-16:00')"
+                    @click="reserveParkingOrCharger(lot.id, BOOKING_DATES[0]!.shortDate, '14:00-16:00')"
                   >
                     {{ lot.reserved ? '已锁位' : lot.isCharger ? '预约充电' : '免费锁位' }}
                   </button>
