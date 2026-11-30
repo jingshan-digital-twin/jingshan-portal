@@ -10,6 +10,7 @@ import {
   INITIAL_YOUTH_TOURNAMENTS,
   REHAB_CENTERS,
   rehabDetail,
+  campDetail,
   type TennisClub,
   type YouthTournament,
 } from '../../mock/trainingData'
@@ -349,24 +350,7 @@ function openTournamentDetail(t: YouthTournament) {
 }
 
 function openCampDetail(item: (typeof CAMP_PROGRAMS)[number]) {
-  openPhoto({
-    title: item.title,
-    category: item.category,
-    photo: item.photo,
-    rating: item.rating,
-    subtitle: `${item.badge} ｜ ${item.duration}`,
-    intro: item.desc,
-    openHours: item.scheduleDate,
-    priceInfo: `¥${item.price}${item.priceUnit}`,
-    priceNum: item.price,
-    priceUnit: ` ${item.priceUnit}`,
-    quantityLimit: item.remaining,
-    actionKind: 'camp',
-    orderCategory: '课程',
-    address: item.venue,
-    tags: item.highlights,
-    reviews: [{ user: '往期参营家长', origin: '武汉', score: 5.0, date: '2026-11-20', content: '组织非常专业，教练耐心负责，孩子进步很大！' }],
-  })
+  openPhoto(campDetail(item))
 }
 
 function openClubDetail(club: TennisClub) {

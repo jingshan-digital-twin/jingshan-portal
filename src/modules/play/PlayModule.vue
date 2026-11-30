@@ -5,7 +5,7 @@ import MultiSelectDropdown from '../../components/MultiSelectDropdown.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import ServiceCircleMap from '../../components/ServiceCircleMap.vue'
 import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, CUTR_BANDS, formatHourRange } from '../../mock/schedules'
-import { CAMP_PROGRAMS, REHAB_CENTERS } from '../../mock/trainingData'
+import { CAMP_PROGRAMS, REHAB_CENTERS, campDetail, rehabDetail } from '../../mock/trainingData'
 import {
   formatDistanceMeters,
   haversineMeters,
@@ -69,7 +69,7 @@ const selectedEnv = ref<'全部' | '室内' | '室外' | '风雨棚'>('全部')
 const onlyBookable = ref(true)
 const selectedVenueAmenities = ref<string[]>([])
 const surfaces: ('全部' | '硬地' | '红土' | '室内风雨' | '匹克球')[] = ['全部', '硬地', '红土', '室内风雨', '匹克球']
-const venueAmenityOptions = ['公益免费', '免费停车', '有充电桩', '有空调', '灯光夜场', '可看实况']
+const venueAmenityOptions = ['免费停车', '有充电桩', '有空调', '灯光夜场']
 
 const hasActiveCourtFilters = computed(
   () =>
@@ -262,7 +262,6 @@ watch(courtPage, () => {
 const mgSearch = ref('')
 const mgSort = ref<'distance' | 'time' | 'spots'>('distance')
 const mgDate = ref<string>('全部')
-const mgRegion = ref<'全部' | '温泉街道' | '新市街道' | '永兴街道'>('全部')
 const mgRole = ref<'全部' | '京网陪练' | '同龄球友' | '本地球友'>('全部')
 const mgCutr = ref<'全部' | CutrBand>('全部')
 const mgVenueType = ref<'全部' | '室内' | '室外' | '风雨棚' | '学练馆'>('全部')
@@ -385,7 +384,6 @@ const timePickOptions = [
 function resetMgFilters() {
   mgSearch.value = ''
   mgDate.value = '全部'
-  mgRegion.value = '全部'
   mgRole.value = '全部'
   mgCutr.value = '全部'
   mgVenueType.value = '全部'
@@ -403,7 +401,6 @@ const filteredGames = computed(() => {
   const list = state.matchmakingGames.filter((g) => {
     const okQ = !q || g.title.toLowerCase().includes(q) || g.venueName.toLowerCase().includes(q) || g.hostName.toLowerCase().includes(q)
     const okDate = mgDate.value === '全部' || g.date === mgDate.value
-    const okRegion = mgRegion.value === '全部' || g.region === mgRegion.value
     const okRole = mgRole.value === '全部' || (g.matchRole ?? '本地球友') === mgRole.value
     const okCutr = mgCutr.value === '全部' || g.cutrBand === mgCutr.value
     const okVenue = mgVenueType.value === '全部' || g.venueType === mgVenueType.value
@@ -416,7 +413,7 @@ const filteredGames = computed(() => {
       mgScopeTab.value === '全部' ||
       (mgScopeTab.value === '我报名的' && !!g.joinedByMe) ||
       (mgScopeTab.value === '可加入' && g.currentPlayers < g.maxPlayers && !g.joinedByMe)
-    return okQ && okDate && okRegion && okRole && okCutr && okVenue && okAct && okGender && okFormat && okTime && okAmenities && okScope
+    return okQ && okDate && okRole && okCutr && okVenue && okAct && okGender && okFormat && okTime && okAmenities && okScope
   })
 
   return [...list].sort((a, b) => {
@@ -429,12 +426,11 @@ const filteredGames = computed(() => {
 const filteredMgVenues = computed(() => {
   const q = mgSearch.value.trim().toLowerCase()
   return state.courts.filter((c) => {
-    const okRegion = mgRegion.value === '全部' || c.region === mgRegion.value
     const okVenueType =
       mgVenueType.value === '全部' ||
       (mgVenueType.value === '学练馆' ? c.envs.includes('室内') : c.envs.includes(mgVenueType.value))
     const okQ = !q || c.name.toLowerCase().includes(q) || c.region.includes(q) || c.address.toLowerCase().includes(q)
-    return okRegion && okVenueType && okQ
+    return okVenueType && okQ
   })
 })
 
@@ -709,8 +705,8 @@ function submitNewGame() {
         </div>
       </div>
 
-      <!-- 清晰分项下拉筛选区（技术等级 / 时间 / 区域 / 对象） -->
-      <div class="dd-filter-grid cols-6 mb-16">
+      <!-- 清晰分项下拉筛选区（技术等级 / 时间 / 对象） -->
+      <div class="dd-filter-grid cols-5 mb-16">
         <label class="dd-field">
           <span class="dd-field-label">技术等级 (CUTR)</span>
           <select v-model="mgCutr" class="dd-select" :class="{ active: mgCutr !== '全部' }">
@@ -728,16 +724,6 @@ function submitNewGame() {
             <option v-for="d in BOOKING_DATES" :key="d.iso" :value="d.iso">
               {{ d.weekday }}（{{ d.shortDate }}）
             </option>
-          </select>
-        </label>
-
-        <label class="dd-field">
-          <span class="dd-field-label">所属区域</span>
-          <select v-model="mgRegion" class="dd-select" :class="{ active: mgRegion !== '全部' }">
-            <option value="全部">全部街道</option>
-            <option value="温泉街道">温泉街道</option>
-            <option value="新市街道">新市街道</option>
-            <option value="永兴街道">永兴街道</option>
           </select>
         </label>
 
@@ -836,7 +822,7 @@ function submitNewGame() {
           class="flex-between mb-12"
           style="padding: 9px 14px; background: #fff9f2; border: 1px solid #f5d8b8; font-size: 13px; color: #7a4b15"
         >
-          <span>当前筛选条件下暂无已发布的约球局，地图已为您保留「{{ mgRegion === '全部' ? '全城' : mgRegion }}」可约空闲场地，也可直接发起新球局。</span>
+          <span>当前筛选条件下暂无已发布的约球局，地图已为您保留全城可约空闲场地，也可直接发起新球局。</span>
           <div class="flex-row" style="gap: 8px; flex-shrink: 0">
             <button type="button" class="btn-ghost" style="padding: 4px 10px; font-size: 12.5px" @click="resetMgFilters">重置筛选</button>
             <button type="button" class="btn-orange" style="padding: 4px 10px; font-size: 12.5px" @click="showPublishModal = true">＋ 发布约球</button>
@@ -888,13 +874,13 @@ function submitNewGame() {
             style="display: flex; flex-direction: column; justify-content: space-between; border-color: #d6e8e0"
           >
             <div>
-              <div class="photo-box" style="height: 138px">
+              <button type="button" :aria-label="'查看' + center.name" @click="openPhoto(rehabDetail(center))" class="photo-box service-photo" style="height: 138px">
                 <img :src="center.photo" :alt="center.name" />
                 <span class="badge-tl">{{ center.badge }}</span>
-              </div>
+              </button>
               <div class="card-pad" style="padding: 13px 14px">
                 <div class="flex-between" style="margin-bottom: 5px; gap: 6px">
-                  <strong style="font-size: 15.5px">{{ center.name.split('（')[0] }}</strong>
+                  <button type="button" class="service-title" @click="openPhoto(rehabDetail(center))">{{ center.name.split('（')[0] }}</button>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--primary); font-weight: 700; margin-bottom: 6px">
@@ -930,6 +916,7 @@ function submitNewGame() {
                 >
                   导航
                 </button>
+                <button type="button" class="btn-ghost" @click="openPhoto(rehabDetail(center))">详情</button>
                 <button type="button" class="btn-orange" style="padding: 6px 13px; font-size: 13px" @click="bookRehabService(center)">
                   一键预约理疗
                 </button>
@@ -954,14 +941,14 @@ function submitNewGame() {
             class="card"
             style="display: grid; grid-template-columns: 186px 1fr; overflow: hidden; border-color: #d6e8e0"
           >
-            <div class="photo-box" style="height: 100%; min-height: 168px">
+            <button type="button" :aria-label="'查看' + camp.title" @click="openPhoto(campDetail(camp))" class="photo-box service-photo" style="height: 100%; min-height: 168px">
               <img :src="camp.photo" :alt="camp.title" />
               <span class="badge-tl" style="font-size: 11.5px">{{ camp.badge }}</span>
-            </div>
+            </button>
             <div class="card-pad" style="padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px">
               <div>
                 <div class="flex-between" style="margin-bottom: 4px; gap: 6px">
-                  <strong style="font-size: 15.5px">{{ camp.title }}</strong>
+                  <button type="button" class="service-title" @click="openPhoto(campDetail(camp))">{{ camp.title }}</button>
                   <span class="tag orange" style="flex-shrink: 0">余 {{ camp.remaining }} 名</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px">
@@ -975,9 +962,12 @@ function submitNewGame() {
                 <strong style="font-size: 18px; color: var(--accent)">
                   ¥{{ camp.price }}<small style="font-size: 12px; color: var(--ink-3); font-weight: 600">{{ camp.priceUnit }}</small>
                 </strong>
+                <div class="flex-row" style="gap: 6px">
+                  <button type="button" class="btn-ghost" @click="openPhoto(campDetail(camp))">详情</button>
                 <button type="button" class="btn-primary" style="padding: 6px 14px; font-size: 13px" @click="enrollWinterCamp(camp)">
                   一键报名训练营
                 </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1081,6 +1071,11 @@ function submitNewGame() {
 </template>
 
 <style scoped>
+.service-photo, .service-title { border: 0; padding: 0; background: transparent; cursor: pointer; }
+.service-photo { display: block; width: 100%; }
+.service-title { color: inherit; font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; }
+.service-title:hover { text-decoration: underline; }
+
 .play-court-results {
   display: flex;
   flex-direction: column;

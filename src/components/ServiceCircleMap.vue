@@ -442,7 +442,7 @@ function renderVenues(layers: L.LayerGroup) {
       icon: MAP_ICONS.court,
       tone: 'court',
 
-      label: minPrice > 0 ? `¥${minPrice}起` : '免费',
+      label: active ? shortName : (minPrice > 0 ? `¥${minPrice}起` : '免费'),
       photo,
       description: `${openHours} · ${venue.courts.length}片场地`,
       highlight: formatVenueTierSummary(venue),

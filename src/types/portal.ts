@@ -357,6 +357,7 @@ export interface LightboxReview {
 }
 
 export interface LightboxPayload {
+  facts?: { icon: string; title: string; desc: string }[]
   title: string
   category?: string
   photo: string

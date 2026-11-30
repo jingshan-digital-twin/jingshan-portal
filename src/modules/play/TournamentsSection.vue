@@ -371,7 +371,6 @@ watch(activeTournament, (t) => {
                 <div style="font-size: 13px; color: var(--ink); margin-bottom: 3px">
                   🥇 冠军：<strong>{{ h.champion }}</strong> ｜ 🥈 亚军：{{ h.runnerUp }}
                 </div>
-                <div style="font-size: 12.5px; color: var(--ink-3)">✨ 历史亮点：{{ h.highlight }}</div>
               </div>
             </div>
           </div>

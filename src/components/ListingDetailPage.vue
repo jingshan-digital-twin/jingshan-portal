@@ -470,6 +470,8 @@ const displayCategory = computed(() => {
 })
 
 const displaySubtitle = computed(() => {
+  const game = activeMatchmakingGame.value
+  if (game) return `${game.activityType} · ${game.format} ｜ 已报 ${game.currentPlayers}/${game.maxPlayers} 人`
   if (hotel.value) return `湖北京山 · ${hotel.value.distanceToCourt} · ${hotel.value.openYear}`
   if (product.value) return `${product.value.originPlace} · ${product.value.shipping} · 已售 ${product.value.sold} 件`
   if (venue.value) return `湖北京山 · ${venue.value.region} · 共 ${venue.value.courts.length} 片标准场 · 距您 ${venue.value.distanceKm} km`
@@ -530,6 +532,7 @@ const detailLocationIcon = computed(() => {
 })
 
 const displayIntro = computed(() => {
+  if (activeMatchmakingGame.value) return activeMatchmakingGame.value.note
   if (hotel.value) return hotel.value.intro
   if (product.value) return `${product.value.name}由京山原产地官方直供（${product.value.originPlace}），${product.value.highlights.join('；')}。支持会员折扣、电子票根满减与积分抵现，全国快递包邮到家。`
   if (detail.value?.kind === 'cinema') return '京山国际影城位于文峰广场 4 楼，配备 IMAX 巨幕厅与杜比全景声激光厅，距文峰公园网球场步行仅 6 分钟。凭「京山网球」电子票根及会员身份享专属特惠票价，文峰广场地下车库凭影票免费停车 3 小时。'
@@ -575,6 +578,14 @@ const galleryPhotos = computed<string[]>(() => {
 })
 
 const featureHighlights = computed<{ icon: string; title: string; desc?: string }[]>(() => {
+  if (place.value?.facts) return place.value.facts
+  const game = activeMatchmakingGame.value
+  if (game) return [
+    { icon: '🎾', title: game.venueName, desc: [game.region, game.venueType, game.format].join(' · ') },
+    { icon: '🕒', title: '约球时间', desc: game.date + '　' + game.startTime + '–' + game.endTime },
+    { icon: '👤', title: '发起人', desc: game.hostName + ' · ' + game.hostOrigin },
+    { icon: '📋', title: '参加要求', desc: 'CUTR ' + game.cutrBand + ' · 性别：' + game.gender },
+  ]
   if (hotel.value) {
     return [
       { icon: '🎾', title: `${hotel.value.distanceToCourt}`, desc: '赛事合作优选地段，步行或短途直达核心网球场馆' },
@@ -619,6 +630,7 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
 
 // Amenities / Params list (2-column grid)
 const amenitiesList = computed<{ icon: string; label: string }[]>(() => {
+  if (activeMatchmakingGame.value) return activeMatchmakingGame.value.amenities.map(label => ({ icon: '✓', label }))
   if (hotel.value) {
     return hotel.value.facilities.map((f) => ({ icon: '✓', label: f }))
   }
@@ -863,6 +875,7 @@ const headlinePriceText = computed(() => {
 })
 
 const optionsTabLabel = computed(() => {
+  if (activeMatchmakingGame.value) return '球局报名'
   if (hotel.value) return '选择房型'
   if (product.value) return '选择规格'
   if (venue.value) return '选场预约'
@@ -934,7 +947,7 @@ function triggerPrimaryNav() {
           >
             {{ venue ? '周边业态' : '位置与交通' }}
           </button>
-          <button
+          <button v-if="!activeMatchmakingGame"
             type="button"
             class="dp-anchor-tab"
             :class="{ active: activeAnchor === 'dp-reviews' }"
@@ -942,7 +955,7 @@ function triggerPrimaryNav() {
           >
             评价
           </button>
-          <button
+          <button v-if="!activeMatchmakingGame"
             type="button"
             class="dp-anchor-tab"
             :class="{ active: activeAnchor === 'dp-policies' }"
@@ -956,7 +969,7 @@ function triggerPrimaryNav() {
           <div class="dp-sticky-price">
             <strong>{{ headlinePriceText.main }}</strong>
             <span>{{ headlinePriceText.sub }}</span>
-            <div class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
+            <div v-if="!activeMatchmakingGame" class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
           </div>
           <button type="button" class="dp-cta-pill" @click="scrollToSection(isTourDetail ? 'dp-booking' : 'dp-options')">
             {{ isTourDetail ? '预约游览' : optionsTabLabel }}
@@ -1058,7 +1071,7 @@ function triggerPrimaryNav() {
           <!-- Subtitle & Rating Strip -->
           <div v-if="!isTourDetail" class="dp-section-block dp-intro-head">
             <h2 class="dp-h2">{{ displaySubtitle }}</h2>
-            <div class="dp-rating-strip">
+            <div v-if="!activeMatchmakingGame && !place?.facts" class="dp-rating-strip">
               <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
                 <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
                 <span>· {{ displayReviewCount }} 条评价</span>
@@ -1085,7 +1098,7 @@ function triggerPrimaryNav() {
           </section>
 
           <!-- Primary Domain Options Block (#dp-options) -->
-          <section id="dp-options" class="dp-section-block">
+          <section v-if="!activeMatchmakingGame" id="dp-options" class="dp-section-block">
             <!-- A. HOTEL: 选择房型 -->
             <template v-if="hotel">
               <h2 class="dp-h2" style="margin-bottom: 18px">选择房型</h2>
@@ -1401,7 +1414,7 @@ function triggerPrimaryNav() {
             </template>
           </section>
 
-          <div v-if="!venue" class="dp-section-block">
+          <div v-if="!venue && !activeMatchmakingGame && !place?.facts" class="dp-section-block">
             <div class="dp-guarantee-strip">
               <div class="flex-row" style="gap: 12px">
                 <span style="font-size: 22px">🛡️</span>
@@ -1447,19 +1460,19 @@ function triggerPrimaryNav() {
         <!-- ===== RIGHT STICKY BOOKING / ACTION COLUMN ===== -->
         <aside class="dp-right-col">
           <!-- Top Promo Pill Card (matches Airbnb travel credit card) -->
-          <div v-if="!isTourDetail" class="dp-promo-pill-card">
+          <div v-if="!isTourDetail && !activeMatchmakingGame && !place?.facts" class="dp-promo-pill-card">
             <span style="font-size: 20px">🎫</span>
             <span>凭电子票根 <strong>{{ state.ticketStubCode }}</strong> 享联盟优待并累计积分</span>
           </div>
 
           <!-- Main Elevated Sticky Action Card -->
-          <div class="dp-booking-card">
+          <div :id="activeMatchmakingGame ? 'dp-options' : undefined" class="dp-booking-card">
             <div class="dp-bc-header">
               <div>
                 <strong class="dp-bc-price">{{ headlinePriceText.main }}</strong>
                 <span class="dp-bc-unit">{{ headlinePriceText.sub }}</span>
               </div>
-              <span class="dp-bc-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</span>
+              <span v-if="!activeMatchmakingGame" class="dp-bc-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</span>
             </div>
 
             <!-- HOTEL Right Card Form -->
@@ -1837,7 +1850,7 @@ function triggerPrimaryNav() {
       </section>
 
       <!-- 7. Full-Width Reviews Summary, 7-Column Breakdown, Mention Chips & 2-Column Grid (#dp-reviews) -->
-      <section id="dp-reviews" class="dp-full-section">
+      <section v-if="!activeMatchmakingGame" id="dp-reviews" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 24px">
           <h2 class="dp-h2" style="font-size: 24px">
             <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价
@@ -1978,7 +1991,7 @@ function triggerPrimaryNav() {
       </section>
 
       <!-- 8. Full-Width Things to Know / Policies (#dp-policies) -->
-      <section id="dp-policies" class="dp-full-section">
+      <section v-if="!activeMatchmakingGame" id="dp-policies" class="dp-full-section">
         <h2 class="dp-h2" style="margin-bottom: 22px">预订须知与服务保障</h2>
         <div class="dp-policies-grid">
           <div class="dp-policy-col">

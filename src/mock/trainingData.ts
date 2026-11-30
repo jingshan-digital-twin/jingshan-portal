@@ -412,6 +412,22 @@ export const REHAB_CENTERS: RehabCenter[] = [
   },
 ]
 
+export function campDetail(item: CampProgram): LightboxPayload {
+  return {
+    title: item.title, category: item.category, photo: item.photo, rating: item.rating,
+    subtitle: item.targetAudience, intro: item.desc, openHours: item.scheduleDate,
+    priceInfo: `¥${item.price}${item.priceUnit}`, priceNum: item.price, priceUnit: item.priceUnit,
+    quantityLimit: item.remaining, actionKind: 'camp', orderCategory: '课程', address: item.venue,
+    tags: item.highlights, reviews: [],
+    facts: [
+      { icon: '📅', title: '开营安排', desc: item.scheduleDate + ' · ' + item.duration },
+      { icon: '📍', title: '上课地点', desc: item.venue },
+      { icon: '🎾', title: '课程内容', desc: item.highlights.join('；') },
+      { icon: '🎟️', title: '费用与名额', desc: `¥${item.price}${item.priceUnit} · 剩余 ${item.remaining} 名` },
+    ],
+  }
+}
+
 export function rehabDetail(center: RehabCenter): LightboxPayload {
   const minPrice = Math.min(...center.services.map((s) => s.price))
   return {
@@ -426,6 +442,11 @@ export function rehabDetail(center: RehabCenter): LightboxPayload {
     priceInfo: `¥${minPrice} 起`,
     priceNum: minPrice,
     priceUnit: ' / 次起',
+    facts: [
+      { icon: '🕒', title: '服务时间', desc: center.openHours },
+      { icon: '📍', title: '机构地址', desc: center.address + ' · ' + center.distance },
+      { icon: '☎', title: '咨询电话', desc: center.phone },
+    ],
     actionKind: 'rehab',
     orderCategory: '课程',
     distance: center.distance,
