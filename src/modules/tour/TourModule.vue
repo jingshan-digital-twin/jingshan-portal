@@ -633,10 +633,7 @@ const visibleTrails = computed(() =>
                 <strong style="font-size: 17px; cursor: pointer" @click="openPackageDetail(pkg)">{{ pkg.title }}</strong>
                 <span class="rating-pill"><span class="gold-star">★</span> {{ pkg.rating }}</span>
               </div>
-              <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 10px">{{ pkg.subtitle }}</div>
-              <div class="flex-row" style="gap: 6px">
-                <span v-for="inc in pkg.includes.slice(0, 3)" :key="inc" class="tag blue">✔ {{ inc }}</span>
-              </div>
+              <div style="font-size: 13.5px; color: var(--ink-2)">{{ pkg.subtitle }}</div>
             </div>
 
             <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
