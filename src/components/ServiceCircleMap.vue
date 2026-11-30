@@ -55,6 +55,7 @@ const props = withDefaults(defineProps<{
   venues?: CourtVenue[]
   poiCategory?: MapPoiCategory
   selectedPoiName?: string
+  hidePoiDetailAction?: boolean
   showNearbyRing?: boolean
   compactHeight?: boolean
   customAmenities?: AmenityMapPoint[]
@@ -548,7 +549,7 @@ function renderCourtPois(layers: L.LayerGroup) {
       description: `${poi.category} · 距球场 ${poi.distanceText} · ${poi.address}`,
       highlight: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分 · ${poi.priceOrMeta}`,
       actions: [
-        { label: '查看', run: () => openPoiDetail(poi) },
+        ...(props.hidePoiDetailAction ? [] : [{ label: '查看', run: () => openPoiDetail(poi) }]),
         ...mapNavigationActions(poi.name, poi.address, poi.lat, poi.lng).slice(0, 1),
       ],
     }, poi.starLevel === 5 ? 380 : 280)

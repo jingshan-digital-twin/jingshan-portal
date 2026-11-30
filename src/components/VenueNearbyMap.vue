@@ -30,7 +30,6 @@ watch([radius, category], () => { selectedName.value = undefined })
 
 <template>
   <div class="nearby-toolbar">
-    <strong>周边设施 <small aria-live="polite">{{ items.length }} 家</small></strong>
     <div class="nearby-categories" role="group" aria-label="业态分类">
       <button
         v-for="item in VENUE_POI_FILTERS"
@@ -48,7 +47,7 @@ watch([radius, category], () => { selectedName.value = undefined })
   </div>
   <MapResultsLayout :items="items" :selected-id="selectedName" list-label="球场周边设施"
     :empty-text="`${radius}内暂无${category === '全部' ? '周边' : category}设施`" @select="locate">
-    <ServiceCircleMap ref="map" mode="courts" compact-height
+    <ServiceCircleMap ref="map" mode="courts" compact-height hide-poi-detail-action
       :venues="venues" :selected-venue="venue" :radius="radius" :poi-category="category"
       :selected-poi-name="selectedName" @select-poi="selectedName = $event" @book-venue="emit('book')" />
   </MapResultsLayout>
@@ -80,7 +79,6 @@ watch([radius, category], () => { selectedName.value = undefined })
   border-color: var(--primary);
   color: #fff;
 }
-.nearby-toolbar small { color: var(--primary-dark); }
 .nearby-toolbar label { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; }
 .nearby-toolbar select { width: auto; }
 </style>

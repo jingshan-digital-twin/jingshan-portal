@@ -33,7 +33,7 @@ export const HERO_SLIDES = [
     titleHighlight: '实时比分直击',
     desc: '全网观赛已突破 116.3 万人次！同步对接「网球记」小程序，精确查看每个场馆、每片场地的实时比分对阵，赛期交通封闭限行与免费摆渡专线一键可查。',
     image: '/images/tournament_2.jpg',
-    primaryAction: { label: '看网球记实时比分', moduleId: 2 as const },
+    primaryAction: { label: '看网球记实时比分', moduleId: 2 as const, tab: 'events' as const },
     secondaryAction: { label: '查赛期封闭限行', moduleId: 6 as const },
     stats: [
       { num: '116.3万', label: '全网观赛点击', sub: '中心球场/1-8号场实时直播' },

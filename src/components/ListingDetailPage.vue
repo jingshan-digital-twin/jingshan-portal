@@ -934,7 +934,7 @@ function triggerPrimaryNav() {
             :class="{ active: activeAnchor === 'dp-location' }"
             @click="scrollToSection('dp-location')"
           >
-            位置与交通
+            {{ venue ? '周边业态' : '位置与交通' }}
           </button>
           <button
             type="button"
@@ -1779,8 +1779,8 @@ function triggerPrimaryNav() {
       <!-- 6. Full-Width Location & Transit Section (#dp-location) -->
       <section id="dp-location" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 10px">
-          <h2 class="dp-h2">位置与交通</h2>
-          <div class="flex-row">
+          <h2 class="dp-h2">{{ venue ? '周边业态' : '位置与交通' }}</h2>
+          <div v-if="!venue" class="flex-row">
             <MapViewToggle v-model="showLocationMap" />
             <button type="button" class="btn-primary" @click="triggerPrimaryNav">
               🧭 高德 / 百度一键导航
@@ -1789,7 +1789,7 @@ function triggerPrimaryNav() {
         </div>
 
         <VenueNearbyMap
-          v-if="showLocationMap && venue"
+          v-if="venue"
           :key="venue.id"
           :venue="venue"
           @book="scrollToSection('dp-options')"

@@ -9,6 +9,8 @@ const {
   state,
   switchModule,
   openTournamentRegistration,
+  openActionModal,
+  claimHomeSubsidy,
 } = usePortalStore()
 
 const slideIndex = ref(0)
@@ -32,6 +34,19 @@ onMounted(() => {
 onUnmounted(() => {
   if (timer) window.clearInterval(timer)
 })
+
+function triggerSlideAction(action: (typeof HERO_SLIDES)[number]['primaryAction'] | (typeof HERO_SLIDES)[number]['secondaryAction']) {
+  if ('moduleId' in action && action.moduleId !== undefined) {
+    switchModule(action.moduleId, 'tab' in action ? { tab: action.tab } : undefined)
+  } else if ('kind' in action && action.kind === 'video') {
+    openActionModal({ type: 'video', title: '《中国网球之城 · 生态京山》城市宣传短片', duration: '00:23' })
+  } else if ('kind' in action && action.kind === 'subsidy') {
+    claimHomeSubsidy()
+    switchModule(5)
+  } else if ('kind' in action && action.kind === 'stub') {
+    openActionModal({ type: 'stub', code: state.ticketStubCode })
+  }
+}
 
 // Right 2-Tab Quick Action Widget
 const widgetTab = ref<'court' | 'event'>('court')
@@ -83,6 +98,87 @@ function submitQuickEvent() {
         <h1 class="hero-main-title">
           {{ currentSlide.titlePrefix }}<em>{{ currentSlide.titleHighlight }}</em>
         </h1>
+
+        <div class="hero-cta-row">
+          <button type="button" class="hero-cta-primary" @click="triggerSlideAction(currentSlide.primaryAction)">
+            <svg
+              v-if="'kind' in currentSlide.primaryAction && currentSlide.primaryAction.kind === 'video'"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <svg
+              v-else-if="'kind' in currentSlide.primaryAction && currentSlide.primaryAction.kind === 'subsidy'"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z" />
+              <path d="M9 21v-6h6v6" />
+            </svg>
+            <svg
+              v-else-if="'kind' in currentSlide.primaryAction && currentSlide.primaryAction.kind === 'stub'"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4V7z" />
+              <path d="M13 7v10" />
+            </svg>
+            <svg
+              v-else
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 3v18h18" />
+              <path d="M7 15l4-4 3 3 5-6" />
+            </svg>
+            <span>{{ currentSlide.primaryAction.label }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="hero-cta-secondary"
+            @click="triggerSlideAction(currentSlide.secondaryAction)"
+          >
+            <span>{{ currentSlide.secondaryAction.label }}</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 统一三列等宽数据条 -->
+        <div class="hero-stats-bar">
+          <div v-for="st in currentSlide.stats" :key="st.label" class="hero-stat-cell">
+            <div class="hero-stat-num">{{ st.num }}</div>
+            <div class="hero-stat-lbl">{{ st.label }}</div>
+          </div>
+        </div>
       </div>
 
       <!-- Right Floating 2-Tab Quick Widget -->

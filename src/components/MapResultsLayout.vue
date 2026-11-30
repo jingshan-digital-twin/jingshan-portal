@@ -115,6 +115,25 @@ watch(() => props.selectedId, async (id) => {
 .map-results-empty { padding: 12px; color: var(--ink-2); }
 .map-result-highlight { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--primary-dark); font-weight: 800; }
 
+.court-map-results .map-results-list { padding: 10px; }
+.court-map-results .map-result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.court-map-results .map-result-row + .map-result-row { margin-top: 6px; }
+.court-map-results .map-result-item {
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.court-map-results .map-result-item img { width: 60px; height: 60px; }
+.court-map-results .map-result-item small:last-of-type,
+.court-map-results .map-result-highlight { display: inline-block; margin-top: 2px; }
+.court-map-results .map-result-highlight { margin-left: 6px; }
+.court-map-results .map-result-detail { margin: 0 10px 0 0; white-space: nowrap; }
+
 @container (max-width: 545px) {
   .map-results-columns { grid-template-columns: minmax(0, 1fr); }
   .map-results-side { border-right: 0; border-bottom: 1px solid var(--line); }
