@@ -117,7 +117,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
       </figure>
 
       <section class="card card-pad event-news" aria-labelledby="event-news-heading">
-        <h2 id="event-news-heading" class="home-panel-title">网球咨询</h2>
+        <h2 id="event-news-heading" class="home-panel-title">网球资讯</h2>
         <ul>
           <li v-for="article in visibleNews" :key="article.id">
             <a :href="`?detail=news:${article.id}`" :title="article.title" @click.exact.prevent="openDetailPage({ kind: 'news', articleId: article.id })">
@@ -373,6 +373,8 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
   pointer-events: none;
 }
 .event-news ul {
+  display: grid;
+  grid-template-rows: repeat(v-bind(newsPageSize), 1fr);
   list-style: none;
   margin-top: 12px;
 }
