@@ -684,32 +684,6 @@ function submitNewGame() {
                 ⚡ 闲{{ selectedVenue.chargerRemain }}充电桩
               </button>
             </div>
-            <div class="court-map-head-actions">
-              <button
-                type="button"
-                class="btn-ghost cm-head-btn"
-                @click="
-                  openNavigation({
-                    placeName: selectedVenue.name.split('（')[0] ?? selectedVenue.name,
-                    address: selectedVenue.address,
-                    lng: selectedVenue.lng,
-                    lat: selectedVenue.lat,
-                    distance: `${selectedVenue.distanceKm} km`,
-                    driveMin: '约 6 分钟',
-                    tip: `车位剩${selectedVenue.parkingRemain} · 充电桩闲${selectedVenue.chargerRemain}`,
-                  })
-                "
-              >
-                🧭 导航
-              </button>
-              <button
-                type="button"
-                class="btn-orange cm-head-btn"
-                @click="openQuickCourtBooking(selectedVenue)"
-              >
-                去预定
-              </button>
-            </div>
           </div>
 
           <!-- 交互地图 -->
@@ -1302,19 +1276,6 @@ function submitNewGame() {
   font-weight: 800;
   color: var(--ink);
   white-space: nowrap;
-}
-
-.court-map-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.cm-head-btn {
-  padding: 6px 14px;
-  font-size: 13px;
-  border-radius: 6px;
 }
 
 .cm-facility-btn {
