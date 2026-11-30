@@ -5,7 +5,7 @@ import { usePortalStore } from '../store/usePortalStore'
 import type { DetailPagePayload } from '../types/portal'
 
 const props = defineProps<{ selection: Extract<DetailPagePayload, { kind: 'tournament' }> }>()
-const { state, openTournamentRegistration, closeDetailPage } = usePortalStore()
+const { state, players, openTournamentRegistration, closeDetailPage } = usePortalStore()
 const event = getRegistrationEvent(props.selection.eventId)
 const group = event?.divisions.find((item) => item.id === props.selection.groupId)
 const status = computed(() => event && group ? getDivisionStatus(event, group, state.orders) : '报名已结束')
@@ -32,7 +32,7 @@ const status = computed(() => event && group ? getDivisionStatus(event, group, s
           <h2>参赛预约</h2>
           <dl>
             <dt>参赛组别</dt><dd>{{ group.name }}</dd>
-            <dt>我的参考等级</dt><dd>{{ state.abilityLevel }}</dd>
+            <dt>我的 JSTR 初评</dt><dd>{{ players[0]?.level.toFixed(1) ?? '待定级' }}</dd>
           </dl>
           <div class="fee"><span>报名费</span><strong>¥{{ group.fee }}</strong></div>
           <button class="btn-orange" type="button" :disabled="status !== '报名中'" @click="openTournamentRegistration(event.id, group.id)">

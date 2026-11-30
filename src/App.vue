@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import PlayerWizard from './components/PlayerWizard.vue'
 import NewsDetailPage from './components/NewsDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
 import ArrivalGuideModal from './components/ArrivalGuideModal.vue'
@@ -29,7 +30,18 @@ import TrainingModule from './modules/training/TrainingModule.vue'
 import TransitModule from './modules/transit/TransitModule.vue'
 import { usePortalStore } from './store/usePortalStore'
 
-const { state, initHashRouting } = usePortalStore()
+const { state, initHashRouting, returnFromModulePage, players, currentAccount } = usePortalStore()
+const onboarding = ref(false)
+const profilePage = computed(() => state.isStandalonePage && state.activeModule === 13 && !state.activeDetail)
+const requestedAction = computed(() => state.tournamentRegistration ? 'registration' : profilePage.value ? 'profile' : null)
+watch([requestedAction, () => currentAccount.value.id], ([action]) => {
+  onboarding.value = Boolean(action) && !players.value.length
+}, { immediate: true })
+
+function cancelOnboarding() {
+  if (state.tournamentRegistration) state.tournamentRegistration = null
+  else returnFromModulePage()
+}
 
 const moduleMap = {
   1: OverviewModule,
@@ -56,6 +68,7 @@ onMounted(() => {
 
 <template>
   <div>
+    <PlayerWizard v-if="onboarding" :key="currentAccount.id" :account="currentAccount.id" first :continue-label="requestedAction === 'registration' ? '继续赛事报名' : '进入个人中心'" @cancel="cancelOnboarding" @saved="onboarding = false" />
     <PortalHeader />
 
     <!-- 独立全屏详情页模式 -->
@@ -80,7 +93,7 @@ onMounted(() => {
       <ModuleKingKongBar v-if="!state.activeDetail" />
       <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" style="scroll-margin-top: 90px">
         <KeepAlive :key="state.activeModule" include="PlayModule,StayModule,AmenitiesModule,TransitModule" :max="1">
-          <component v-if="!state.activeDetail" :is="activeComponent" />
+          <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent" />
         </KeepAlive>
       </main>
     </template>
@@ -102,7 +115,7 @@ onMounted(() => {
     <ActionDetailModal />
     <ArrivalGuideModal />
     <EventPopupModal />
-    <TourneyRegistrationModal />
+    <TourneyRegistrationModal :enabled="!onboarding" />
     <OrderSuccessModal />
     <ReservationDialog />
     <ToastNoticeModal />

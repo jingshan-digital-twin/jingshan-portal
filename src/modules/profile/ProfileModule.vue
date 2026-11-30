@@ -4,7 +4,7 @@ import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePortalStore } from '../../store/usePortalStore'
 
-const { state, currentAccount, memberTier, switchModule, cancelOrder, redeemPoints, openActionModal } =
+const { state, accountOrders, players, currentAccount, memberTier, switchModule, cancelOrder, redeemPoints, openActionModal } =
   usePortalStore()
 
 // ===== 会员等级体系 =====
@@ -126,7 +126,7 @@ const orderPage = ref(1)
 
 const filteredOrders = computed(() => {
   const q = orderKeyword.value.trim().toLowerCase()
-  return state.orders.filter((o) => {
+  return accountOrders.value.filter((o) => {
     const okCat = orderCat.value === '全部' || o.category === orderCat.value
     const okQ =
       !q ||
@@ -190,6 +190,7 @@ function pointCatClass(cat: string) {
             <div class="pf-user-name">
               <strong>{{ currentAccount.name }}</strong>
               <span class="pf-origin-pill">{{ currentAccount.city }}</span>
+              <span v-if="players[0]" class="pf-origin-pill">JSTR 初评 {{ players[0].level.toFixed(1) }}</span>
               <span class="pf-tier-pill">{{ memberTier.code }} {{ memberTier.name }}</span>
             </div>
             <div class="pf-tier-progress-line">
@@ -322,7 +323,7 @@ function pointCatClass(cat: string) {
             :class="{ active: bottomTab === 'orders' }"
             @click="bottomTab = 'orders'"
           >
-            我的订单 <span>{{ state.orders.length }}</span>
+            我的订单 <span>{{ accountOrders.length }}</span>
           </button>
           <button
             type="button"

@@ -4,6 +4,7 @@ export interface TournamentDivision {
   id: string
   name: string
   fee: number
+  jstrLevel?: number
   limitText: string
   enrolled: number
   maxPlayers?: number
@@ -1082,9 +1083,23 @@ export const PORTAL_TOURNAMENTS: PortalTournament[] = [
     latestNotice: '【余位紧张】11月29日（周日）CUTR 3.5组仅余12个参赛名额，欢迎来京山参赛的家长及本地球友报名切磋！',
     tags: ['CUTR 3.0单打', 'CUTR 3.5双打', '混双体验组'],
     divisions: [
+      ...Array.from({ length: 9 }, (_, i) => {
+        const level = 1.5 + i * 0.5
+        return {
+          id: `div-wk-jstr-${level.toFixed(1)}`,
+          name: `JSTR ${level.toFixed(1)} 单打组`,
+          jstrLevel: level,
+          fee: 60,
+          limitText: '16签',
+          enrolled: 0,
+          maxPlayers: 16,
+          status: '报名中' as const,
+          enrolledSample: [],
+        }
+      }),
       {
         id: 'div-wk-35',
-        name: 'CUTR 3.5 成人单打积分组（匹配当前等级）',
+        name: 'CUTR 3.5 成人单打积分组',
         fee: 60,
         limitText: '32签 · 仅余12席',
         enrolled: 20,

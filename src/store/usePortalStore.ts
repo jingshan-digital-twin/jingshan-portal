@@ -1,3 +1,5 @@
+import { accountPlayers } from './playerRoster'
+import { eligibility } from './playerProfiles'
 import { computed, reactive, watch } from 'vue'
 import { apiRequest, USE_MOCK } from '../api/client'
 import { requestReservation, ReservationUnavailable, type ReservationSummary } from './reservationFlow'
@@ -257,9 +259,10 @@ export interface PortalAccount {
 }
 
 export const PORTAL_ACCOUNTS: PortalAccount[] = [
-  { id: 'acc-wuhan', name: '张先生', avatar: '张', city: '武汉', origin: '武汉市（省内游客）' },
-  { id: 'acc-beijing', name: '王先生', avatar: '王', city: '北京', origin: '北京市（省外游客）' },
-  { id: 'acc-shenzhen', name: '林女士', avatar: '林', city: '深圳', origin: '深圳市（省外游客）' },
+  { id: 'acc-wuhan', name: '张明远', avatar: '张', city: '武汉', origin: '武汉市（省内游客）' },
+  { id: 'acc-beijing', name: '王子安', avatar: '王', city: '北京', origin: '北京市（省外游客）' },
+  { id: 'acc-shenzhen', name: '林悦', avatar: '林', city: '深圳', origin: '深圳市（省外游客）' },
+  { id: 'acc-new', name: '新用户', avatar: '新', city: '武汉', origin: '武汉市（省内游客）' },
 ]
 
 export interface ModuleMeta {
@@ -356,6 +359,7 @@ const initialPointLogs = hydratePointLogs(saved.pointLogs)
 const initialSessionEarned = initialPointLogs.reduce((sum, item) => sum + (item.delta > 0 ? item.delta : 0), 0)
 
 const state = reactive({
+  accountId: sessionStorage.getItem('jingshan_account_id') ?? PORTAL_ACCOUNTS.find(a => a.origin === sessionStorage.getItem('jingshan_active_origin'))?.id ?? PORTAL_ACCOUNTS[0]!.id,
   isStandalonePage: initialStandaloneModule !== null,
   activeModule: (initialStandaloneModule ?? 1) as ModuleId,
   searchQuery: new URLSearchParams(window.location.search).get('q') ?? '',
@@ -593,20 +597,26 @@ watch(
 let toastTimer: number | undefined
 
 export function usePortalStore() {
-  const currentAccount = computed(
-    () => PORTAL_ACCOUNTS.find((a) => a.origin === state.origin) ?? PORTAL_ACCOUNTS[0]!,
-  )
+  const currentAccount = computed(() => {
+    const account = PORTAL_ACCOUNTS.find(a => a.id === state.accountId) ?? PORTAL_ACCOUNTS[0]!
+    const owner = accountPlayers(account.id)[0]
+    return owner ? { ...account, name: owner.name, avatar: owner.name.slice(0, 1) } : account
+  })
+  const players = computed(() => accountPlayers(currentAccount.value.id))
+  const accountOrders = computed(() => state.orders.filter(o => !o.tournamentEntry?.accountId || o.tournamentEntry.accountId === currentAccount.value.id))
 
   function switchAccount(accountId: string) {
     const target = PORTAL_ACCOUNTS.find((a) => a.id === accountId)
     if (!target) return
+    state.accountId = target.id
+    sessionStorage.setItem('jingshan_account_id', target.id)
     state.origin = target.origin
     try {
       sessionStorage.setItem('jingshan_active_origin', target.origin)
     } catch {
       // ignore storage errors
     }
-    showToast(`已切换账户：${target.name}（${target.city}）`)
+    showToast(`已切换账户：${currentAccount.value.name}（${target.city}）`)
   }
 
   function setVisitorOrigin(origin: VisitorOrigin) {
@@ -626,7 +636,7 @@ export function usePortalStore() {
   })
 
   const activeOrdersCount = computed(
-    () => state.orders.filter((o) => o.status !== '已取消').length,
+    () => accountOrders.value.filter((o) => o.status !== '已取消').length,
   )
 
   function recordPoints(delta: number, title: string, category: string) {
@@ -1538,60 +1548,60 @@ export function usePortalStore() {
     })
   }
 
-  async function registerYouthTournament(entry: NonNullable<PortalOrder['tournamentEntry']>, origin: VisitorOrigin, packageOrder?: TournamentPackageOrder) {
-    const event = getRegistrationEvent(entry.eventId)
-    const group = event?.divisions.find((division) => division.id === entry.groupId)
-    if (!event || !group || !entry.playerName.trim()) return
-    const findExisting = () => getTournamentEntries(state.orders, entry.eventId, entry.groupId)
-      .find((registration) => registration.playerName === entry.playerName)
-    const previous = findExisting()
-    if (!previous && getDivisionStatus(event, group, state.orders) !== '报名中') {
-      showToast('该组别的报名状态已变更，请重新选择')
-      return
+  async function registerYouthTournament(eventId: string, groupId: string, playerIds: string[], packageOrder?: TournamentPackageOrder) {
+    const event = getRegistrationEvent(eventId)
+    const group = event?.divisions.find(d => d.id === groupId)
+    if (!event || !group || !playerIds.length) return
+    const accountId = currentAccount.value.id
+    const selected = players.value.filter(p => playerIds.includes(p.id))
+    function check(orders: PortalOrder[]) {
+      if (currentAccount.value.id !== accountId || selected.length !== playerIds.length) return '参赛人已变更，请重新选择。'
+      const entries = getTournamentEntries(orders, eventId, groupId)
+      if (getDivisionStatus(event!, group!, orders) !== '报名中' ||
+          (group!.maxPlayers !== undefined && group!.enrolled + entries.length + selected.length > group!.maxPlayers)) return '本组剩余名额不足，请调整参赛人。'
+      for (const p of selected) {
+        const reason = eligibility(p, group!, event!.dateRange.slice(0, 10))
+        if (reason) return p.name + '：' + reason
+        if (entries.some(e => e.playerId ? e.playerId === p.id : e.playerName === p.name)) return p.name + '已报名此组。'
+      }
+      return ''
     }
-    const title = `赛事报名：${event.name}`
-    const successTitle = packageOrder ? '报名与套餐预订已确认' : previous ? '原报名记录已确认' : '赛事报名成功'
-    let registrationId: string | undefined
+    const problem = check(state.orders)
+    if (problem) { showToast(problem); return }
+    const title = '赛事报名：' + event.name
     const confirmed = await requestReservation({
       title,
       fields: [
-        { label: '参赛选手', value: entry.playerName },
+        ...selected.map(p => ({ label: '参赛选手', value: p.name + ' · JSTR ' + p.level.toFixed(1) })),
         { label: '组别', value: group.name },
-        { label: '赛期与赛场', value: `${event.dateRange} · ${event.venue}` },
-        { label: '赛事报名费', value: previous ? `已报名（${previous.orderId}）` : `¥${group.fee}` },
-        ...(packageOrder ? [{ label: '套餐加购', value: `${packageOrder.title} · ¥${packageOrder.amount}` }, ...packageOrder.fields] : []),
+        { label: '赛期与赛场', value: event.dateRange + ' · ' + event.venue },
+        { label: '赛事报名费', value: selected.length + '人 × ¥' + group.fee },
+        ...(packageOrder ? [{ label: '套餐加购', value: packageOrder.title + ' · ¥' + packageOrder.amount }, ...packageOrder.fields] : []),
       ],
-      amount: (previous ? 0 : group.fee) + (packageOrder?.amount ?? 0),
-      successTitle,
-      successMessage: '可查看赛场周边空房与个人中心订单。',
+      amount: group.fee * selected.length + (packageOrder?.amount ?? 0),
+      closeOnSuccess: true,
     }, async () => {
-      const existing = findExisting()
-      if (existing?.orderId !== previous?.orderId || (!existing && getDivisionStatus(event, group, state.orders) !== '报名中')) {
-        throw new ReservationUnavailable('该组别的报名状态已变更，请返回重新确认。')
+      const commit = async () => {
+        const latest = loadSaved()
+        if (latest.orders) state.orders = latest.orders
+        const issue = check(state.orders)
+        if (issue) throw new ReservationUnavailable(issue)
+        const addOn = packageOrder ? await prepareTournamentPackage(packageOrder) : undefined
+        const orders: PortalOrder[] = selected.map(p => ({
+          id: 'ORD-' + crypto.randomUUID(),
+          category: '门票', title, subtitle: p.name + ' · JSTR ' + p.level.toFixed(1) + ' · ' + group.name,
+          time: event.dateRange, amount: group.fee, status: '已确认', cancellable: true,
+          tournamentEntry: { eventId, groupId, accountId, playerId: p.id, playerName: p.name, origin: p.origin, unit: p.origin ?? '', level: 'JSTR ' + p.level.toFixed(1) },
+        }))
+        state.orders.unshift(...orders)
+        recordPoints(120 * orders.length, title + '（' + group.name + '）', '参赛')
+        if (addOn) recordTournamentPackage(addOn)
+        persistStateNow()
+        return orders[0]!.id
       }
-      const addOn = packageOrder ? await prepareTournamentPackage(packageOrder) : undefined
-      registrationId = existing?.orderId
-      if (!registrationId) {
-        registrationId = `ORD-${Date.now().toString().slice(-6)}`
-        state.orders.unshift({
-          id: registrationId,
-          category: '门票',
-          title,
-          subtitle: `参赛选手：${entry.playerName}${entry.unit ? `（${entry.unit}）` : ''} · ${group.name} · ${event.venue}`,
-          time: event.dateRange,
-          amount: group.fee,
-          status: '已确认',
-          cancellable: true,
-          tournamentEntry: entry,
-        })
-        recordPoints(120, `报名${event.name}（${group.name}）`, '参赛')
-      }
-      if (addOn) recordTournamentPackage(addOn)
-      setVisitorOrigin(origin)
-      persistStateNow()
-      return registrationId
+      return navigator.locks ? navigator.locks.request('jingshan-tournament-registration', commit) : commit()
     })
-    return confirmed ? registrationId : undefined
+    return confirmed ? state.orders.find(o => o.tournamentEntry?.playerId === selected[0]?.id && o.tournamentEntry.eventId === eventId && o.tournamentEntry.groupId === groupId && o.status !== '已取消')?.id : undefined
   }
 
   function toggleFavorite(name: string) {
@@ -1684,6 +1694,8 @@ export function usePortalStore() {
   return {
     state,
     currentAccount,
+    players,
+    accountOrders,
     switchAccount,
     setVisitorOrigin,
     memberTier,

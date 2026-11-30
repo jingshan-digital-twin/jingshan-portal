@@ -6,7 +6,7 @@ import { HERO_SLIDES } from '../mock/data'
 import { usePortalStore } from '../store/usePortalStore'
 
 const {
-  state,
+  state, players,
   switchModule,
   openTournamentRegistration,
   openActionModal,
@@ -61,7 +61,7 @@ const eventGroup = ref('')
 const eventChoice = computed(() => openEvents.value.find(({ event }) => event.id === eventId.value) ?? openEvents.value[0])
 watch(eventChoice, (choice) => {
   eventId.value = choice?.event.id ?? ''
-  if (!choice?.divisions.some((group) => group.id === eventGroup.value)) eventGroup.value = choice?.divisions[0]?.id ?? ''
+  if (!choice?.divisions.some((group) => group.id === eventGroup.value)) eventGroup.value = choice?.divisions.find(group => group.jstrLevel === players.value[0]?.level)?.id ?? choice?.divisions[0]?.id ?? ''
 }, { immediate: true })
 
 function submitCourtQuery() {
@@ -245,8 +245,8 @@ function submitQuickEvent() {
               </select>
             </div>
             <div class="hw-field">
-              <label for="hero-ability-level">我的参考等级</label>
-              <output id="hero-ability-level">{{ state.abilityLevel }}</output>
+              <label for="hero-ability-level">我的 JSTR 初评</label>
+              <output id="hero-ability-level">{{ players[0]?.level.toFixed(1) ?? '待定级' }}</output>
             </div>
             <div class="hw-field">
               <label for="hero-event-group">参赛组别</label>
