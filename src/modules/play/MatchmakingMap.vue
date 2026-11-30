@@ -39,7 +39,7 @@ const items = computed(() => [
       openDetail: () => emit('gameDetail', g),
       title: `${roleIcon(g.matchRole)} [${role}] ${g.title}`,
       description: `CUTR ${g.cutrBand} · ${dLabel} ${g.startTime}-${g.endTime} · 已报${g.currentPlayers}/${g.maxPlayers}人`,
-      location: `${g.venueName}（${g.region}）`,
+      location: g.venueName.split(' · ')[0],
       highlight: g.joinedByMe ? '已预约' : `¥${g.feePerPerson}/人`,
     }
   }),

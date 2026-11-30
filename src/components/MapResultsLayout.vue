@@ -7,6 +7,7 @@ export interface MapResultItem {
   photo?: string
   rating?: string
   description?: string
+  openHours?: string
   location?: string
   openDetail?: () => void
   highlight?: string
@@ -55,6 +56,7 @@ watch(() => props.selectedId, async (id) => {
                 <small v-if="item.rating || item.description">
                   <template v-if="item.rating"><span class="map-rating-star" aria-hidden="true">★</span><span aria-label="评分">{{ item.rating }}</span></template><template v-if="item.rating && item.description"> · </template>{{ item.description }}
                 </small>
+                <small v-if="item.openHours">营业时间：{{ item.openHours }}</small>
                 <small v-if="item.location">{{ item.location }}</small>
                 <span v-if="item.highlight" class="map-result-highlight">{{ item.highlight }}</span>
               </span>
