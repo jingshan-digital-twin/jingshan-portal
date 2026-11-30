@@ -511,14 +511,21 @@ const displayCoords = computed(() => {
   return { lat: 31.0218, lng: 113.1195 }
 })
 
+const locationTitle = computed(() => {
+  const game = activeMatchmakingGame.value
+  if (!game) return displayTitle.value
+  return state.courts.find(court => court.id === game.venueId)?.name ?? game.venueName
+})
+
 const detailMapItems = computed(() => [{
   id: 'location',
-  title: displayTitle.value,
+  title: locationTitle.value,
   photo: hotel.value?.photo ?? venue.value?.photo ?? place.value?.photo,
   location: displayAddress.value,
 }])
 
 const detailLocationIcon = computed(() => {
+  if (activeMatchmakingGame.value) return MAP_ICONS.court
   switch (detail.value?.kind) {
     case 'hotel': return MAP_ICONS.hotel
     case 'venue': return MAP_ICONS.court
@@ -898,7 +905,7 @@ function shareCurrentDetail() {
 
 function triggerPrimaryNav() {
   openNavigation({
-    placeName: displayTitle.value,
+    placeName: locationTitle.value,
     address: displayAddress.value,
     lng: displayCoords.value.lng,
     lat: displayCoords.value.lat,
@@ -1081,7 +1088,7 @@ function triggerPrimaryNav() {
           </div>
 
           <div v-if="!isTourDetail" class="dp-section-block">
-            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue }">
+            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': activeMatchmakingGame }">
               <div v-for="hl in featureHighlights" :key="hl.title" class="dp-highlight-row">
                 <div class="dp-hl-icon">{{ hl.icon }}</div>
                 <div>
@@ -1779,7 +1786,7 @@ function triggerPrimaryNav() {
           </div>
 
           <!-- Report / 12345 Supervision Link -->
-          <div style="text-align: center; margin-top: 16px">
+          <div v-if="!activeMatchmakingGame" style="text-align: center; margin-top: 16px">
             <button type="button" class="dp-report-link" @click="switchModule(11)">
               🚩 服务反馈与 12345 城运监督上报
             </button>
@@ -1791,8 +1798,7 @@ function triggerPrimaryNav() {
       <section id="dp-location" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 10px">
           <h2 class="dp-h2">{{ venue ? '周边业态' : '位置与交通' }}</h2>
-          <div v-if="!venue" class="flex-row">
-            
+          <div v-if="!venue && !activeMatchmakingGame" class="flex-row">
             <button type="button" class="btn-primary" @click="triggerPrimaryNav">
               🧭 高德 / 百度一键导航
             </button>
@@ -1837,7 +1843,7 @@ function triggerPrimaryNav() {
         >
           <DetailLocationMap
             ref="detailMap"
-            :title="displayTitle"
+            :title="locationTitle"
             :address="displayAddress"
             :lat="displayCoords.lat"
             :lng="displayCoords.lng"
@@ -2074,6 +2080,11 @@ function triggerPrimaryNav() {
 </template>
 
 <style scoped>
+.dp-game-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .booking-quantity { cursor: text; }
 .booking-quantity:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .dp-bc-cta:disabled { opacity: 0.6; cursor: not-allowed; }
