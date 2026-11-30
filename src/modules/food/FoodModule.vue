@@ -377,7 +377,7 @@ function openShopDetail(shop: (typeof restaurants)[number]) {
               </button>
             </h2>
             <div class="food-card-meta">
-              <span class="rating-pill"><span aria-hidden="true">★</span> {{ shop.rating }} 分</span>
+              <span class="rating-pill"><span class="gold-star" aria-hidden="true">★</span> {{ shop.rating }} 分</span>
               <span>{{ shop.reviews }} 条评价</span>
               <span>{{ shop.dist }}</span>
             </div>
@@ -388,7 +388,7 @@ function openShopDetail(shop: (typeof restaurants)[number]) {
               <small>人均</small>
               <strong>¥{{ shop.avg }}</strong>
             </div>
-            <span class="btn-primary food-card-cta" aria-hidden="true">查看详情 →</span>
+            <span class="btn-primary food-card-cta" aria-hidden="true">查看详情</span>
           </div>
         </article>
       </div>

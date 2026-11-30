@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import { ref, watch } from 'vue'
 import { confirmReservation, dismissReservation, reservationView } from '../store/reservationFlow'
 
@@ -48,7 +49,7 @@ watch(
         <dl v-if="reservationView.summary.fields.length || reservationView.orderId">
           <div v-for="field in reservationView.summary.fields" :key="field.label">
             <dt>{{ field.label }}</dt>
-            <dd>{{ field.value }}</dd>
+            <dd><StarText :text="field.value" /></dd>
           </div>
           <div v-if="reservationView.orderId">
             <dt>订单编号</dt>

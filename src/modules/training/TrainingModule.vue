@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from '../../components/StarText.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -645,7 +646,7 @@ function openClubDetail(club: TennisClub) {
               <div style="min-width: 0">
                 <div class="flex-between" style="gap: 6px">
                   <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" @click="openCoachDetail(coach)">{{ coach.name }} · {{ coach.title }}</strong>
-                  <span class="rating-pill" style="flex-shrink: 0">★ {{ coach.rating }}</span>
+                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ coach.rating }}</span>
                 </div>
                 <div class="flex-row" style="gap: 5px; margin: 4px 0; flex-wrap: wrap">
                   <span class="tag green tr-tag">{{ coach.tier }}</span>
@@ -721,7 +722,7 @@ function openClubDetail(club: TennisClub) {
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
                   <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="item.title" @click="openCampDetail(item)">{{ item.title }}</strong>
-                  <span class="rating-pill" style="flex-shrink: 0">★ {{ item.rating }}</span>
+                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ item.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
                   {{ item.targetAudience }} · {{ item.venue }}
@@ -776,7 +777,7 @@ function openClubDetail(club: TennisClub) {
           <div style="padding: 12px 15px">
             <div class="flex-between" style="margin-bottom: 8px">
               <strong style="font-size: 16px; cursor: pointer" @click="openSchoolDetail">湖北省网球学校 · 招生与探校咨询</strong>
-              <span class="rating-pill">★ 5.0</span>
+              <span class="rating-pill"><span class="gold-star">★</span> 5.0</span>
             </div>
 
             <div class="grid-2" style="gap: 10px; margin-bottom: 10px">
@@ -808,7 +809,7 @@ function openClubDetail(club: TennisClub) {
               <div class="flex-row" style="gap: 6px">
                 <button class="btn-ghost tr-btn-sm" @click="openSchoolDetail">学校详情</button>
                 <button class="btn-primary tr-btn-sm" style="background: #0d7278" @click="submitSchoolInquiry">
-                  提交咨询单 →
+                  提交咨询单
                 </button>
               </div>
             </div>
@@ -913,12 +914,12 @@ function openClubDetail(club: TennisClub) {
             <div>
               <div class="photo-box tr-photo" @click="openClubDetail(club)">
                 <img :src="club.photo" :alt="club.name" />
-                <span class="badge-tl">{{ club.badge }}</span>
+                <span class="badge-tl"><StarText :text="club.badge" /></span>
               </div>
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
                   <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="club.name" @click="openClubDetail(club)">{{ club.name }}</strong>
-                  <span class="rating-pill" style="flex-shrink: 0">★ {{ club.rating }}</span>
+                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ club.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
                   {{ club.courtsInfo }} · {{ club.coachCount }}位教练
@@ -965,12 +966,12 @@ function openClubDetail(club: TennisClub) {
             <div>
               <div class="photo-box tr-photo" @click="openPhoto(rehabDetail(center))">
                 <img :src="center.photo" :alt="center.name" />
-                <span class="badge-tl">{{ center.badge }}</span>
+                <span class="badge-tl"><StarText :text="center.badge" /></span>
               </div>
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
                   <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="center.name" @click="openPhoto(rehabDetail(center))">{{ center.name }}</strong>
-                  <span class="rating-pill" style="flex-shrink: 0">★ {{ center.rating }}</span>
+                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
                   {{ center.distance }} · {{ center.services.length }}项理疗服务

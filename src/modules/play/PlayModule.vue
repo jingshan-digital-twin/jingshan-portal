@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
-import MapViewToggle from '../../components/MapViewToggle.vue'
 import MultiSelectDropdown from '../../components/MultiSelectDropdown.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import ServiceCircleMap from '../../components/ServiceCircleMap.vue'
@@ -48,7 +47,6 @@ const mapPoiCategory = ref<MapPoiCategory>('全部')
 const selectedPoiName = ref<string | undefined>(undefined)
 const activeFacilityKind = ref<'parking' | 'charger' | null>(null)
 const activeVenueId = ref<string>('venue-wenfeng')
-const showCourtMap = ref(true)
 const courtMap = ref<InstanceType<typeof ServiceCircleMap>>()
 const courtMapShell = ref<HTMLDivElement | null>(null)
 
@@ -257,7 +255,8 @@ const courtMapItems = computed(() => filteredCourts.value.map((venue) => {
     id: venue.id,
     title: venue.name.split('（')[0] ?? venue.name,
     photo: venue.photo,
-    description: `★ ${venue.rating} · ${venue.distanceKm}km · 空闲 ${freeNow}/${venue.courts.length} 片`,
+    rating: String(venue.rating),
+    description: `${venue.distanceKm}km · 空闲 ${freeNow}/${venue.courts.length} 片`,
     location: priceLine,
     openDetail: () => openVenueDetail(venue.id, { date: selectedCourtDate.value }),
     highlight: venue.minPrice === 0 ? '日场免费' : `¥${venue.minPrice} 起`,
@@ -291,7 +290,6 @@ const mgTimeStart = ref('00:00')
 const mgTimeEnd = ref('24:00')
 const mgAmenities = ref<string[]>([])
 const mgScopeTab = ref<'全部' | '我报名的' | '可加入'>('全部')
-const showMgMap = ref(true)
 
 // ===== 球场周边服务（运动康复 + 寒假训练营） =====
 const selectedRehabServiceIdx = reactive<Record<string, number>>({
@@ -550,7 +548,7 @@ function submitNewGame() {
               {{ onlyBookable ? '✔ 仅看可约场馆' : '显示全部场馆' }}
             </label>
             <button class="btn-ghost" style="border-radius: 6px" @click="resetCourtFilters">重置筛选</button>
-            <MapViewToggle v-model="showCourtMap" />
+            
             <span class="dd-count-pill">共 {{ filteredCourts.length }} 家可约场馆</span>
           </div>
         </div>
@@ -647,132 +645,11 @@ function submitNewGame() {
         </div>
       </div>
 
-      <template v-if="!showCourtMap">
-        <div class="play-court-results">
-          <div v-if="filteredCourts.length === 0" class="card card-pad" style="text-align: center; padding: 48px 20px">
-            <div style="font-size: 32px; margin-bottom: 10px">🎾</div>
-            <strong style="font-size: 16.5px; display: block; margin-bottom: 8px">当前筛选条件下暂无匹配场馆</strong>
-            <div style="font-size: 13.5px; color: var(--ink-3); margin-bottom: 14px">可尝试放宽筛选条件或切换其他日期</div>
-            <button class="btn-primary" @click="resetCourtFilters">重置全部筛选</button>
-          </div>
-
-          <div
-            v-for="venue in pagedCourts"
-            :key="venue.id"
-            class="court-item-compact play-court-row"
-            :class="{ selected: selectedVenue?.id === venue.id }"
-            @click="activeVenueId = venue.id"
-          >
-            <div
-              class="photo-box play-court-photo"
-              @click.stop="
-                activeVenueId = venue.id;
-                openVenueDetail(venue.id, { date: selectedCourtDate })
-              "
-            >
-              <img :src="venue.photo" :alt="venue.name" />
-              <span class="badge-tl" style="font-size: 12px; padding: 3px 8px">★ {{ venue.rating }} · {{ venue.distanceKm }}km</span>
-            </div>
-
-            <div class="play-court-info">
-              <div class="play-court-title-row">
-                <strong
-                  class="play-court-name"
-                  @click.stop="
-                    activeVenueId = venue.id;
-                    openVenueDetail(venue.id, { date: selectedCourtDate })
-                  "
-                >
-                  {{ venue.name.split('（')[0] }}
-                </strong>
-                <span class="tag green">余 {{ getVenueAvailableCount(venue.id, selectedCourtDate, courtTimePeriod) }} 场</span>
-                <span v-for="sf in venue.surfaces.slice(0, 2)" :key="sf" class="tag">{{ sf }}</span>
-              </div>
-
-              <div class="play-court-meta">
-                <span>{{ venue.region }}</span>
-                <span>·</span>
-                <span>{{ venue.openHours }}</span>
-                <span>·</span>
-                <span>{{ venue.address.replace('湖北省荆门市京山市', '') }}</span>
-              </div>
-
-              <div class="play-court-tags">
-                <span v-for="am in venue.amenities.slice(0, 4)" :key="am" class="play-court-amenity">{{ am }}</span>
-              </div>
-            </div>
-
-            <div class="play-court-action">
-              <div class="play-court-price-row">
-                <strong class="play-court-price">
-                  {{ venue.minPrice === 0 ? '免费' : `¥${venue.minPrice}` }}
-                  <small v-if="venue.minPrice > 0">起</small>
-                </strong>
-                <button
-                  type="button"
-                  class="btn-primary play-court-book-btn"
-                  @click.stop="
-                    activeVenueId = venue.id;
-                    openBookingModal({
-                      venueId: venue.id,
-                      venueName: venue.name,
-                      date: selectedCourtDate,
-                      courtId: venue.courts[0]?.id,
-                      slotTime: getVenuePreviewHours(venue.id)[0]?.hour ?? '16:00',
-                      price: venue.courts[0]?.dayPrice ?? 80,
-                      memberPrice: Math.round((venue.courts[0]?.dayPrice ?? 80) * memberTier.discount),
-                      parkingName: venue.parkingName,
-                      chargerName: venue.chargerName,
-                    })
-                  "
-                >
-                  预约 →
-                </button>
-              </div>
-
-              <div class="slots-compact">
-                <button
-                  v-for="item in getVenuePreviewHours(venue.id)"
-                  :key="item.hour"
-                  type="button"
-                  class="slot-mini"
-                  :disabled="item.freeCount === 0"
-                  :style="item.freeCount === 0 ? 'opacity: 0.45; cursor: not-allowed' : ''"
-                  @click.stop="
-                    activeVenueId = venue.id;
-                    openBookingModal({
-                      venueId: venue.id,
-                      venueName: venue.name,
-                      date: selectedCourtDate,
-                      courtId: item.courtId,
-                      slotTime: item.hour,
-                      price: item.price,
-                      memberPrice: item.memberPrice,
-                      parkingName: venue.parkingName,
-                      chargerName: venue.chargerName,
-                    })
-                  "
-                >
-                  <strong>{{ item.hour }}</strong>
-                  <span>{{ item.freeCount === 0 ? '满' : item.memberPrice === 0 ? '免费' : `¥${item.memberPrice}` }}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-        </div>
-        <PaginationBar
-          :total="filteredCourts.length"
-          :page="courtPage"
-          :page-size="PAGE_SIZE"
-          unit="家场馆"
-          @update:page="courtPage = $event"
-        />
-      </template>
+      
 
       <MapResultsLayout
-        v-else
-        class="court-map-results"
+        
+        class="property-map-results"
         :items="courtMapItems"
         :selected-id="selectedVenue?.id"
         list-label="地图场馆列表"
@@ -839,7 +716,6 @@ function submitNewGame() {
           <ServiceCircleMap
             ref="courtMap"
             mode="courts"
-            :compact-height="true"
             :radius="activeRadius"
             :selected-venue="selectedVenue"
             :selected-poi-name="selectedPoiName"
@@ -866,7 +742,7 @@ function submitNewGame() {
           </div>
         </div>
         <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
-          <MapViewToggle v-model="showMgMap" />
+          
           <button class="btn-orange" @click="showPublishModal = true">＋ 发布约球</button>
           <button class="btn-ghost" @click="mgScopeTab = mgScopeTab === '我报名的' ? '全部' : '我报名的'">
             我的约球（{{ state.matchmakingGames.filter((g) => g.joinedByMe).length }}）
@@ -997,7 +873,7 @@ function submitNewGame() {
       </div>
 
       <!-- 地图视图：同屏展示京网陪练、同龄球友、本地球友及附近空闲场地 -->
-      <div v-if="showMgMap" class="mb-16">
+      <div class="mb-16">
         <div
           v-if="filteredGames.length === 0"
           class="flex-between mb-12"
@@ -1018,67 +894,6 @@ function submitNewGame() {
         />
       </div>
 
-      <div v-else-if="filteredGames.length === 0" style="text-align: center; padding: 36px 20px; background: #fafdfc; border-radius: 0; border: 1px dashed var(--line)">
-        <div style="font-size: 28px; margin-bottom: 8px">🎾</div>
-        <strong style="font-size: 16px; display: block; margin-bottom: 8px">当前筛选条件下暂无约球局</strong>
-        <div class="flex-row" style="justify-content: center; margin-top: 12px">
-          <button class="btn-ghost" @click="resetMgFilters">重置筛选</button>
-          <button class="btn-orange" @click="showPublishModal = true">＋ 发布约球</button>
-        </div>
-      </div>
-
-      <div v-else-if="!showMgMap">
-        <div class="play-game-list">
-          <div v-for="g in pagedGames" :key="g.id" class="card play-game-row">
-            <div class="play-game-main">
-              <div class="flex-row" style="margin-bottom: 6px; gap: 8px; flex-wrap: wrap">
-                <span
-                  class="tag"
-                  :class="g.matchRole === '京网陪练' ? 'orange' : g.matchRole === '同龄球友' ? 'purple' : 'green'"
-                >
-                  {{ g.matchRole === '京网陪练' ? '🎯 京网陪练' : g.matchRole === '同龄球友' ? '👦 同龄球友' : '🤝 本地球友' }}
-                </span>
-                <span class="tag green">CUTR {{ g.cutrBand }}</span>
-                <span class="tag blue">{{ g.venueType }} · {{ g.activityType }} · {{ g.format }}</span>
-                <strong
-                  style="font-size: 17px; color: var(--ink); cursor: pointer"
-                  @click="openGameDetail(g)"
-                >
-                  {{ g.title }}
-                </strong>
-              </div>
-              <div class="play-game-meta">
-                <span>📅 <strong>{{ BOOKING_DATES.find((d) => d.iso === g.date)?.shortDate ?? g.date }} {{ g.startTime }}-{{ g.endTime }}</strong></span>
-                <span>📍 {{ g.venueName }}（{{ g.region }} · 距您 {{ g.distanceKm }} km）</span>
-                <span>👤 {{ g.hostName }} · {{ g.ageGroup ?? `性别：${g.gender}` }}</span>
-              </div>
-            </div>
-
-            <div class="play-game-side">
-              <div style="text-align: right">
-                <strong style="color: var(--accent); font-size: 20px">¥{{ g.feePerPerson }}</strong>
-                <span style="font-size: 13px; color: var(--ink-2)">/人</span>
-                <div style="font-size: 12.5px; color: var(--ink-3); margin-top: 2px">已报 {{ g.currentPlayers }}/{{ g.maxPlayers }}人</div>
-              </div>
-              <button
-                type="button"
-                :class="g.joinedByMe ? 'btn-ghost' : g.currentPlayers >= g.maxPlayers ? 'btn-ghost' : 'btn-orange'"
-                style="padding: 9px 16px"
-                @click="joinMatchmakingGame(g.id)"
-              >
-                {{ g.joinedByMe ? '已预约 · 取消' : g.currentPlayers >= g.maxPlayers ? '已满员' : '一键预约并支付' }}
-              </button>
-            </div>
-          </div>
-        </div>
-        <PaginationBar
-          :total="filteredGames.length"
-          :page="gamePage"
-          :page-size="PAGE_SIZE"
-          unit="场球局"
-          @update:page="gamePage = $event"
-        />
-      </div>
     </div>
 
     <!-- 球场周边服务：运动康复机构 + 网球俱乐部寒假训练营 -->
@@ -1124,7 +939,7 @@ function submitNewGame() {
               <div class="card-pad" style="padding: 13px 14px">
                 <div class="flex-between" style="margin-bottom: 5px; gap: 6px">
                   <strong style="font-size: 15.5px">{{ center.name }}</strong>
-                  <span class="rating-pill" style="flex-shrink: 0">★ {{ center.rating }}</span>
+                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--primary); font-weight: 700; margin-bottom: 6px">
                   📍 {{ center.distance }} · {{ center.openHours }}
@@ -1177,7 +992,7 @@ function submitNewGame() {
             <span class="tag green">省网校 & 五星俱乐部直招</span>
           </div>
           <button type="button" class="btn-ghost" style="font-size: 13px" @click="switchModule(9)">
-            进入完整“训 · 培训研学”专区 →
+            进入完整“训 · 培训研学”专区
           </button>
         </div>
 
@@ -1457,9 +1272,7 @@ function submitNewGame() {
 }
 
 /* ===== 找球场地图 ===== */
-.court-map-results {
-  --map-list-width: clamp(280px, 32%, 400px);
-}
+
 .court-map-panel {
   display: flex;
   flex-direction: column;

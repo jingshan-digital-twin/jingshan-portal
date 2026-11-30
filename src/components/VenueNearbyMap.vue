@@ -47,7 +47,7 @@ watch([radius, category], () => { selectedName.value = undefined })
   </div>
   <MapResultsLayout :items="items" :selected-id="selectedName" list-label="球场周边设施"
     :empty-text="`${radius}内暂无${category === '全部' ? '周边' : category}设施`" @select="locate">
-    <ServiceCircleMap ref="map" mode="courts" compact-height hide-poi-detail-action
+    <ServiceCircleMap ref="map" mode="courts" hide-poi-detail-action
       :venues="venues" :selected-venue="venue" :radius="radius" :poi-category="category"
       :selected-poi-name="selectedName" @select-poi="selectedName = $event" @book-venue="emit('book')" />
   </MapResultsLayout>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import { onMounted, onUnmounted } from 'vue'
 import { usePortalStore } from '../store/usePortalStore'
 
@@ -79,7 +80,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <h3 class="notice-title">{{ state.toast.title }}</h3>
-        <p class="notice-msg">{{ state.toast.message }}</p>
+        <p class="notice-msg"><StarText :text="state.toast.message" /></p>
 
         <button type="button" class="notice-btn" :class="`tone-${state.toast.tone}`" @click="dismissToast">
           知道了

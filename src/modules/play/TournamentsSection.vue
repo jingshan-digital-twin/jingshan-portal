@@ -264,7 +264,7 @@ watch(activeTournament, (t) => {
               style="padding: 8px 16px; font-size: 13.5px; width: 100%"
               @click="openTournament(t, 'info')"
             >
-              {{ t.status === '报名中' || t.status === '进行中' ? '赛事详情 · 报名参赛 →' : '查看历史与战绩详情 →' }}
+              {{ t.status === '报名中' || t.status === '进行中' ? '赛事详情 · 报名参赛' : '查看历史与战绩详情' }}
             </button>
           </div>
         </div>

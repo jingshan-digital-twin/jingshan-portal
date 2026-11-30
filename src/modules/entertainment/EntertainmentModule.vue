@@ -182,7 +182,7 @@ watch(visibleItems, () => {
             >
               {{ e.name }}
             </strong>
-            <span class="rating-pill">★ {{ e.rating }}</span>
+            <span class="rating-pill"><span class="gold-star">★</span> {{ e.rating }}</span>
           </div>
 
           <div class="coord-bar">

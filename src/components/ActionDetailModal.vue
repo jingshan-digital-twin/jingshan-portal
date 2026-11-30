@@ -327,7 +327,7 @@ function redeemStubAtMerchant() {
           ✅ 已携带实名账号与当前定位，免重复登录
         </div>
         <button class="btn-primary" style="width: 100%; padding: 12px" @click="showToast(`已成功授权并拉起「${state.actionModal.appName}」`); close()">
-          确认授权并打开小程序 →
+          确认授权并打开小程序
         </button>
       </div>
     </div>

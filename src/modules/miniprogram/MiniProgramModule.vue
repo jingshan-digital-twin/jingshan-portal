@@ -34,7 +34,7 @@ const groups = [
           </button>
         </div>
         <button class="btn-primary" :style="{ background: g.color }" @click="openActionModal({ type: 'miniprogram', appName: g.cat, desc: g.desc })">
-          一键授权跳转对应小程序 →
+          一键授权跳转对应小程序
         </button>
       </div>
     </div>

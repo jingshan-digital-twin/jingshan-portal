@@ -6,22 +6,21 @@ const { state, switchModule } = usePortalStore()
 
 interface ChannelTile {
   id: ModuleId
-  verb: string
   label: string
-  bg: string
+  color: string
+  tint: string
   badge?: string
-  badgeBg?: string
 }
 
 const mainTiles: ChannelTile[] = [
-  { id: 2, verb: '打', label: '场地服务', bg: 'linear-gradient(135deg,#10996D,#0A6B4D)' },
-  { id: 3, verb: '游', label: '旅游游览', bg: 'linear-gradient(135deg,#2EB36A,#168249)' },
-  { id: 4, verb: '吃', label: '美食服务', bg: 'linear-gradient(135deg,#F25C43,#C93722)' },
-  { id: 5, verb: '住', label: '住宿服务', bg: 'linear-gradient(135deg,#3385F0,#195CC2)' },
-  { id: 6, verb: '行', label: '出行服务', bg: 'linear-gradient(135deg,#5A6FE8,#394AC2)' },
-  { id: 7, verb: '购', label: '特色商品', bg: 'linear-gradient(135deg,#F0A71E,#D17D08)' },
-  { id: 8, verb: '娱', label: '休闲娱乐', bg: 'linear-gradient(135deg,#9B5DE5,#6E35B8)' },
-  { id: 9, verb: '训', label: '培训研学', bg: 'linear-gradient(135deg,#169B9E,#0D7278)', badge: '省网校', badgeBg: '#0D7278' },
+  { id: 2, label: '场地服务', color: '#2463ff', tint: '#eff6ff' },
+  { id: 3, label: '旅游游览', color: '#008a45', tint: '#effcf3' },
+  { id: 4, label: '美食服务', color: '#922bdb', tint: '#faf5ff' },
+  { id: 5, label: '住宿服务', color: '#e8530a', tint: '#fff7ed' },
+  { id: 6, label: '出行服务', color: '#2463ff', tint: '#eff6ff' },
+  { id: 7, label: '特色商品', color: '#008a45', tint: '#effcf3' },
+  { id: 8, label: '休闲娱乐', color: '#922bdb', tint: '#faf5ff' },
+  { id: 9, label: '培训研学', color: '#e8530a', tint: '#fff7ed', badge: '省网校' },
 ]
 
 function isTileActive(id: ModuleId): boolean {
@@ -36,13 +35,14 @@ function isTileActive(id: ModuleId): boolean {
         <button
           v-for="m in mainTiles"
           :key="m.id"
+          :style="{ '--tile-color': m.color, '--tile-tint': m.tint }"
           type="button"
           class="kk-btn"
           :class="{ active: isTileActive(m.id) }"
           :aria-current="isTileActive(m.id) ? 'page' : undefined"
           @click="switchModule(m.id)"
         >
-          <div class="kk-icon">
+          <div class="kk-icon" aria-hidden="true">
             <svg v-if="m.id === 2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9" />
               <path d="M5.5 6.8c3.3 2.5 3.3 7.9 0 10.4M18.5 6.8c-3.3 2.5-3.3 7.9 0 10.4" />

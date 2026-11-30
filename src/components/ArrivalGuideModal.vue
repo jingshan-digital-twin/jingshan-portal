@@ -260,7 +260,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
                 <div>
                   <div class="flex-between" style="margin-bottom: 4px">
                     <strong style="font-size: 14.5px">{{ drv.name }}</strong>
-                    <span class="rating-pill">★ {{ drv.rating }}</span>
+                    <span class="rating-pill"><span class="gold-star">★</span> {{ drv.rating }}</span>
                   </div>
                   <div style="font-size: 12px; color: var(--ink-3); margin-bottom: 5px">车牌 {{ drv.plate }}</div>
                   <div style="font-size: 12.5px; color: var(--ink-2); line-height: 1.5">{{ drv.desc }}</div>
@@ -283,7 +283,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
             class="btn-primary"
             @click="close(); switchModule(6)"
           >
-            打开完整“行 · 出行服务”专区 →
+            打开完整“行 · 出行服务”专区
           </button>
         </div>
       </div>

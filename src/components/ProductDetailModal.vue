@@ -97,7 +97,7 @@ function submitPayment() {
           <div v-else style="display: flex; flex-direction: column; gap: 10px">
             <div v-for="(rev, i) in product.reviews" :key="i" style="background: #fafdfc; border: 1px solid var(--line); border-radius: 0; padding: 11px 13px; font-size: 13.5px">
               <div class="flex-between" style="margin-bottom: 4px">
-                <strong>{{ rev.user }} <span style="color: #e2a227">★★★★★</span></strong>
+                <strong>{{ rev.user }} <span style="color: #e2a227"><span class="gold-star">★★★★★</span></span></strong>
                 <span style="color: var(--ink-3); font-size: 12.5px">{{ rev.date }}</span>
               </div>
               <div style="color: var(--ink-3); font-size: 12.5px; margin-bottom: 4px">规格：{{ rev.spec }}</div>

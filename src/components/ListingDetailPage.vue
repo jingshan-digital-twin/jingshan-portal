@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
@@ -10,7 +11,6 @@ import type { CourtUnit, LightboxReview, MenuDish } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
 import VenueNearbyMap from './VenueNearbyMap.vue'
 import MapResultsLayout from './MapResultsLayout.vue'
-import MapViewToggle from './MapViewToggle.vue'
 import { MAP_ICONS } from './portalMap'
 
 const {
@@ -37,7 +37,6 @@ const showAllPhotosModal = ref(false)
 const activePhotoIndex = ref(0)
 const showAllAmenities = ref(false)
 const activeMentionTag = ref<string | null>(null)
-const showLocationMap = ref(true)
 const detailMap = ref<InstanceType<typeof DetailLocationMap>>()
 const showReviewForm = ref(false)
 const newReviewText = ref('')
@@ -408,7 +407,6 @@ watch(
   (val) => {
     showAllPhotosModal.value = false
     showAllAmenities.value = false
-    showLocationMap.value = true
     showAllRooms.value = false
     activeMentionTag.value = null
     showReviewForm.value = false
@@ -958,7 +956,7 @@ function triggerPrimaryNav() {
           <div class="dp-sticky-price">
             <strong>{{ headlinePriceText.main }}</strong>
             <span>{{ headlinePriceText.sub }}</span>
-            <div class="dp-sticky-rating">★ {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
+            <div class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
           </div>
           <button type="button" class="dp-cta-pill" @click="scrollToSection(isTourDetail ? 'dp-booking' : 'dp-options')">
             {{ isTourDetail ? '预约游览' : optionsTabLabel }}
@@ -1005,7 +1003,7 @@ function triggerPrimaryNav() {
           <div class="dp-tour-summary">
             <p>{{ displaySubtitle }}</p>
             <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
-              <strong>★ {{ displayRating.toFixed(1) }}</strong>
+              <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
               <span>· {{ displayReviewCount }} 条评价</span>
             </button>
           </div>
@@ -1062,7 +1060,7 @@ function triggerPrimaryNav() {
             <h2 class="dp-h2">{{ displaySubtitle }}</h2>
             <div class="dp-rating-strip">
               <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
-                <strong>★ {{ displayRating.toFixed(1) }}</strong>
+                <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
                 <span>· {{ displayReviewCount }} 条评价</span>
               </button>
               <span class="dp-benefit-badge">🎫 京山官方认证 · 电子票根专享礼遇</span>
@@ -1272,7 +1270,7 @@ function triggerPrimaryNav() {
                 >
                   <div class="photo-box" style="height: 112px">
                     <img :src="m.poster" :alt="m.title" />
-                    <span class="badge-tl">★ {{ m.score }}</span>
+                    <span class="badge-tl"><span class="gold-star">★</span> {{ m.score }}</span>
                   </div>
                   <div style="padding: 10px 12px">
                     <strong style="font-size: 15px; display: block">{{ m.title }}</strong>
@@ -1375,7 +1373,7 @@ function triggerPrimaryNav() {
 
               <!-- Hot Items / Highlights Cards -->
               <div v-if="place.hotItems?.length">
-                <h2 class="dp-h2" style="margin-bottom: 16px">{{ place.hotItemsTitle ?? '核心必体验项目' }}</h2>
+                <h2 class="dp-h2" style="margin-bottom: 16px"><StarText :text="place.hotItemsTitle ?? '核心必体验项目'" /></h2>
                 <div class="dp-room-stack">
                   <div v-for="item in place.hotItems" :key="item.name" class="dp-hot-item-card">
                     <div class="flex-between" style="margin-bottom: 6px; gap: 12px">
@@ -1461,7 +1459,7 @@ function triggerPrimaryNav() {
                 <strong class="dp-bc-price">{{ headlinePriceText.main }}</strong>
                 <span class="dp-bc-unit">{{ headlinePriceText.sub }}</span>
               </div>
-              <span class="dp-bc-rating">★ {{ displayRating.toFixed(1) }}</span>
+              <span class="dp-bc-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</span>
             </div>
 
             <!-- HOTEL Right Card Form -->
@@ -1781,7 +1779,7 @@ function triggerPrimaryNav() {
         <div class="flex-between" style="margin-bottom: 10px">
           <h2 class="dp-h2">{{ venue ? '周边业态' : '位置与交通' }}</h2>
           <div v-if="!venue" class="flex-row">
-            <MapViewToggle v-model="showLocationMap" />
+            
             <button type="button" class="btn-primary" @click="triggerPrimaryNav">
               🧭 高德 / 百度一键导航
             </button>
@@ -1795,7 +1793,7 @@ function triggerPrimaryNav() {
           @book="scrollToSection('dp-options')"
         />
         <MapResultsLayout
-          v-else-if="showLocationMap"
+          v-else
           class="dp-location-results"
           :items="detailMapItems"
           selected-id="location"
@@ -1814,10 +1812,7 @@ function triggerPrimaryNav() {
             @navigate="triggerPrimaryNav"
           />
         </MapResultsLayout>
-        <div v-else class="dp-location-address">
-          <strong>地址</strong>
-          <span>{{ displayAddress }}</span>
-        </div>
+        
 
         <!-- Airbnb-style Transit Strip -->
         <div v-if="!isTourDetail" class="dp-transit-box">
@@ -1845,7 +1840,7 @@ function triggerPrimaryNav() {
       <section id="dp-reviews" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 24px">
           <h2 class="dp-h2" style="font-size: 24px">
-            ★ {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条真实评价
+            <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条真实评价
           </h2>
           <button type="button" class="dp-outline-btn" @click="showReviewForm = !showReviewForm">
             {{ showReviewForm ? '收起评价框' : '✏️ 写一条真实评价（+20分）' }}
@@ -1862,7 +1857,7 @@ function triggerPrimaryNav() {
                 :key="s"
                 type="button"
                 style="border: none; background: transparent; font-size: 22px"
-                :style="{ color: s <= newReviewRating ? '#E2A227' : '#D2DCD8' }"
+                :style="{ color: s <= newReviewRating ? 'var(--star-gold)' : '#D2DCD8' }"
                 @click="newReviewRating = s"
               >
                 ★
@@ -1902,7 +1897,7 @@ function triggerPrimaryNav() {
               <div class="dp-rb-score">{{ cat.score }}</div>
             </div>
             <div class="dp-rb-icon">
-              <svg v-if="cat.icon === 'star'" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <svg class="gold-star" v-if="cat.icon === 'star'" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7">
                 <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z" />
               </svg>
               <svg v-else-if="cat.icon === 'check'" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -1973,7 +1968,7 @@ function triggerPrimaryNav() {
               </div>
             </div>
             <div class="dp-rev-stars">
-              <span>★★★★★</span>
+              <span><span class="gold-star">★★★★★</span></span>
               <span>· {{ rev.date }}</span>
               <span v-if="rev.meta">· {{ rev.meta }}</span>
             </div>
@@ -2097,7 +2092,6 @@ function triggerPrimaryNav() {
 .dp-tour-page .dp-section-block { padding-block: 20px; }
 .dp-tour-page .dp-section-block:first-child { padding-top: 0; }
 .dp-tour-page .dp-full-section { padding-block: 32px; }
-.dp-tour-page .dp-map-shell { height: 340px; }
 .dp-tour-page .dp-hot-item-card { padding: 10px 13px; }
 .dp-tour-page .dp-room-stack { gap: 8px; }
 .dp-tour-page .dp-booking-card { padding: 18px; }

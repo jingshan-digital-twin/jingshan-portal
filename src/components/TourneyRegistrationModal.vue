@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StarText from './StarText.vue'
 import L from 'leaflet'
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { HOTEL_PROFILES } from '../mock/details'
@@ -794,7 +795,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
               <span class="trm-focus-dot" />
               <span aria-hidden="true">{{ focusedHud.icon }}</span>
               <strong class="trm-focus-name">{{ focusedHud.name }}</strong>
-              <span class="trm-focus-meta">{{ focusedHud.meta }}</span>
+              <span class="trm-focus-meta"><StarText :text="focusedHud.meta" /></span>
               <button type="button" class="trm-focus-reset" @click="resetMapView">重置视野</button>
             </div>
 
@@ -872,7 +873,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
                   </div>
 
                   <div class="trm-meta-row">
-                    <span class="tag gold">京网推荐 {{ entry.stars }} {{ entry.hotel.rating.toFixed(1) }}</span>
+                    <span class="tag gold">京网推荐 <StarText :text="entry.stars" /> {{ entry.hotel.rating.toFixed(1) }}</span>
                     <span class="trm-dist-chip">距赛场 {{ entry.distanceLabel }}</span>
                     <span class="trm-hl-chip">{{ entry.highlightTag }}</span>
                   </div>
@@ -922,7 +923,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
                   </div>
 
                   <div class="trm-meta-row">
-                    <span class="tag gold">{{ entry.starLevel }}星 · ★{{ entry.rating.toFixed(1) }}</span>
+                    <span class="tag gold">{{ entry.starLevel }}星 · <span class="gold-star">★</span>{{ entry.rating.toFixed(1) }}</span>
                     <span class="trm-dist-chip">距赛场 {{ entry.distanceLabel }}</span>
                     <strong class="trm-food-price">{{ entry.priceText }}</strong>
                   </div>
@@ -1131,7 +1132,9 @@ function showModule(id: 4 | 5 | 6 | 13) {
 .trm-map-shell {
   position: relative;
   isolation: isolate;
-  height: 468px;
+  width: 100%;
+  aspect-ratio: 20 / 21;
+  align-self: start;
   background: #e7f1ec;
   border: 1px solid var(--line);
   overflow: hidden;
@@ -1375,7 +1378,6 @@ function showModule(id: 4 | 5 | 6 | 13) {
 
 @media (max-width: 860px) {
   .tourney-fields, .trm-map-grid { grid-template-columns: minmax(0, 1fr); }
-  .trm-map-shell { height: 340px; }
   .trm-right-pane { height: 420px; }
 }
 </style>

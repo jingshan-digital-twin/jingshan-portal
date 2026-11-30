@@ -57,7 +57,6 @@ const props = withDefaults(defineProps<{
   selectedPoiName?: string
   hidePoiDetailAction?: boolean
   showNearbyRing?: boolean
-  compactHeight?: boolean
   customAmenities?: AmenityMapPoint[]
   parkingLocations?: { id: string; name: string; address: string; lat: number; lng: number; remain: number; total: number; isCharger?: boolean }[]
   selectedLocationId?: string
@@ -453,7 +452,7 @@ function renderVenues(layers: L.LayerGroup) {
       title: shortName,
       icon: MAP_ICONS.court,
       tone: 'court',
-      pulse: active,
+
       label: minPrice > 0 ? `¥${minPrice}起` : '免费',
       photo,
       description: `${openHours} · ${venue.courts.length}片场地`,
@@ -594,23 +593,12 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
 
   let serviceCircle: L.Circle | null = null
   if (nearbyVisible.value) {
-    // 外层柔和光晕环
-    L.circle(center, {
-      radius: meters,
-      color: '#10b981',
-      weight: 7,
-      opacity: 0.14,
-      fill: false,
-      interactive: false,
-    }).addTo(overlayGroup)
-
-    // 清晰虚线服务范围圈
     serviceCircle = L.circle(center, {
       radius: meters,
-      color: '#0b7352',
+      color: '#657bda',
       weight: 2,
       dashArray: '8 6',
-      fillColor: '#10b981',
+      fillColor: '#8097ee',
       fillOpacity: 0.065,
       interactive: false,
     }).addTo(overlayGroup)
@@ -703,7 +691,6 @@ onUnmounted(() => map?.remove())
   <div
     class="service-map-shell"
     :class="{
-      'is-compact': compactHeight,
       'portal-map-is-vector': baseType === 'vector',
     }"
   >
@@ -739,12 +726,11 @@ onUnmounted(() => map?.remove())
 .service-map-empty { top: 54px; }
 .service-map-shell {
   position: relative;
-  height: 470px;
+  height: var(--results-map-height, 470px);
   background: #e7f1ec;
   isolation: isolate;
   overflow: hidden;
 }
-.service-map-shell.is-compact { height: 390px; }
 .service-map-canvas { width: 100%; height: 100%; }
 
 .map-focus-hud {

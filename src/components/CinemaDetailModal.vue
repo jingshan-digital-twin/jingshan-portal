@@ -84,7 +84,7 @@ async function confirmCinemaOrder() {
           >
             <div class="photo-box" style="height: 108px">
               <img :src="m.poster" :alt="m.title" />
-              <span class="badge-tl">★ {{ m.score }} · {{ m.duration }}</span>
+              <span class="badge-tl"><span class="gold-star">★</span> {{ m.score }} · {{ m.duration }}</span>
             </div>
             <div style="padding: 10px 12px">
               <strong style="font-size: 15.5px; display: block">{{ m.title }}</strong>

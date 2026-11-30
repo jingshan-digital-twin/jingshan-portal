@@ -38,9 +38,6 @@ const minReviews = ref(0)
 const breakfast = ref<'' | 'included' | 'excluded'>('')
 const stayFacilities = ref<string[]>([])
 const staySort = ref<'default' | 'price' | 'rating' | 'reviews'>('default')
-const showMap = ref(true)
-const mapTrigger = ref<HTMLButtonElement>()
-const resultsHeading = ref<HTMLHeadingElement>()
 const promoCollapsed = ref(false)
 const promoHintDismissed = ref(false)
 const promoCloseButton = ref<HTMLButtonElement>()
@@ -124,11 +121,6 @@ const visibleCards = computed(() => {
 
 watch(filteredHotels, () => { stayPage.value = 1 })
 
-function toggleMap() {
-  showMap.value = !showMap.value
-  if (showMap.value) resultsHeading.value?.focus()
-  else mapTrigger.value?.focus()
-}
 
 async function togglePromotion() {
   promoCollapsed.value = !promoCollapsed.value
@@ -209,7 +201,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
             预约看房专车
           </button>
           <button type="button" class="btn-orange" @click="claimHomeSubsidy">
-            {{ state.claimedHomeSubsidy ? '✅ 已领取5万元补贴券' : '领取5万元购房补贴券 →' }}
+            {{ state.claimedHomeSubsidy ? '✅ 已领取5万元补贴券' : '领取5万元购房补贴券' }}
           </button>
           <button
             ref="promoCloseButton"
@@ -226,15 +218,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
 
     <div class="stay-layout">
       <aside class="stay-sidebar" aria-label="住宿筛选">
-        <button
-          ref="mapTrigger"
-          type="button"
-          class="stay-map-entry"
-          :aria-pressed="showMap"
-          @click="toggleMap"
-        >
-          <span aria-hidden="true">◎</span> {{ showMap ? '返回列表' : '在地图上显示' }}
-        </button>
+        
 
         <div class="card stay-filter-panel">
           <div class="stay-filter-heading">
@@ -291,7 +275,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
 
       <div class="stay-results">
         <div class="stay-results-heading">
-          <h2 ref="resultsHeading" tabindex="-1" aria-live="polite">京山住宿 <span>{{ filteredHotels.length }} 家</span></h2>
+          <h2 aria-live="polite">京山住宿 <span>{{ filteredHotels.length }} 家</span></h2>
           <div class="stay-results-actions">
             <div
               v-if="promoCollapsed"
@@ -326,69 +310,9 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
           </div>
         </div>
 
-        <StayResultsMap v-if="showMap" :listings="filteredHotels" @detail="openStayDetail" />
-        <template v-else-if="visibleCards.length">
-          <div class="stay-cards">
-            <article v-for="{ hotel, room } in visibleCards" :key="hotel.id" class="card stay-card">
-              <button type="button" class="stay-card-photo" :aria-label="`查看${hotel.name}详情`" @click="openStayDetail(hotel.id, room.id)">
-                <img :src="hotel.photo" alt="" />
-                <span class="stay-card-type">{{ typeLabels[hotel.category] }}</span>
-              </button>
-              <div class="stay-card-info">
-                <h3>{{ hotel.name }}</h3>
-                <div class="stay-card-meta">
-                  <span class="tag gold" style="font-size: 11.5px; padding: 1px 7px">🏅 京网推荐 {{ hotel.rating >= 4.9 ? '★★★★★' : '★★★★☆' }}</span>
-                  <span class="stay-score">{{ hotel.rating.toFixed(1) }} 分</span>
-                  <span>{{ hotel.reviewCount }} 条真实点评</span>
-                  <span class="tag green" style="font-size: 11.5px; padding: 1px 7px">今日余 {{ hotel.rooms.reduce((s, r) => s + r.remaining, 0) }} 间空房</span>
-                </div>
-                <p class="stay-location">
-                  {{ hotel.distanceToCourt }} · {{ hotel.address.replace('湖北省荆门市京山市', '') }}
-                  <button type="button" class="stay-reset" @click="navigateToHotel(hotel)">导航</button>
-                </p>
-                <p v-if="hotel.reviews[0]" style="margin-top: 5px; font-size: 12.5px; color: var(--ink-2); background: #f6faf8; padding: 4px 8px; border-left: 2px solid var(--primary)">
-                  💬 {{ hotel.reviews[0].user }}：“{{ hotel.reviews[0].content }}”
-                </p>
-                <div class="stay-offer">
-                  <div>
-                    <strong>{{ room.name }}</strong>
-                    <p>{{ room.area }} · {{ room.breakfast }}</p>
-                    <p class="stay-cancel">{{ room.cancelRule }}</p>
-                  </div>
-                  <div class="stay-offer-actions">
-                    <div class="stay-card-price">¥{{ room.eventPrice }} <small>{{ room.leaseUnit ?? '/晚' }}起</small></div>
-                    <button type="button" class="btn-primary" @click="openStayDetail(hotel.id, room.id)">详情与选房</button>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-          <PaginationBar :total="filteredHotels.length" :page="stayPage" :page-size="PAGE_SIZE" unit="家住宿" @update:page="stayPage = $event" />
-          <details class="card stay-compare">
-            <summary>对比房型与价格</summary>
-            <table class="clean-table">
-              <thead>
-                <tr><th>住宿名称</th><th>房型</th><th>类型</th><th>赛事价</th><th>操作</th></tr>
-              </thead>
-              <tbody>
-                <tr v-for="{ hotel, room } in filteredHotels" :key="hotel.id">
-                  <td>{{ hotel.name }}</td>
-                  <td>{{ room.name }}</td>
-                  <td>{{ typeLabels[hotel.category] }}</td>
-                  <td>¥{{ room.eventPrice }}{{ room.leaseUnit ?? '/晚' }}</td>
-                  <td class="stay-compare-actions">
-                    <button type="button" class="btn-ghost" @click="openStayDetail(hotel.id, room.id)">详情</button>
-                    <button type="button" class="btn-primary" @click="bookStay(hotel, room)">预订</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </details>
-        </template>
-        <div v-else class="card stay-empty">
-          <strong>没有符合条件的住宿</strong>
-          <button type="button" class="btn-ghost" @click="resetStayFilters">重置筛选</button>
-        </div>
+        <StayResultsMap :listings="filteredHotels" @detail="openStayDetail" />
+        
+        
       </div>
     </div>
   </section>
@@ -521,23 +445,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
 .stay-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 20px; }
 .stay-sidebar { display: grid; gap: 12px; }
 
-.stay-map-entry {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 70px;
-  border: 1px solid #bdd9cf;
-  border-radius: 8px;
-  background: linear-gradient(31deg, transparent 36%, #fff9 37%, #fff9 43%, transparent 44%), #e8f4ef;
-  color: var(--primary-dark);
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.stay-map-entry:hover, .stay-map-entry[aria-pressed='true'] { border-color: var(--primary); background-color: #d6eee3; }
-.stay-map-entry span { font-size: 20px; }
+
 
 .stay-filter-panel { display: grid; gap: 15px; padding: 15px; border-radius: 8px; overflow: visible; }
 .stay-filter-heading, .stay-price-values, .stay-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

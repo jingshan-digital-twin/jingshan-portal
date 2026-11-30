@@ -208,8 +208,8 @@ function ticketStatusClass(status: ComplaintTicket['status']) {
 
 function nextStepButtonLabel(c: ComplaintTicket) {
   const nextIdx = c.timeline?.findIndex((s) => !s.done) ?? -1
-  if (nextIdx === 2) return '回传核查进度 →'
-  return '回传办结结果 →'
+  if (nextIdx === 2) return '回传核查进度'
+  return '回传办结结果'
 }
 
 function completedSteps(c: ComplaintTicket) {
@@ -344,7 +344,7 @@ function activeStepIndex(c: ComplaintTicket) {
 
           <!-- 最新一条评价 -->
           <div class="fb-mc-quote">
-            <span v-if="m.reviewedByMe" class="fb-my-badge">我评 {{ m.myRating }}★</span>
+            <span v-if="m.reviewedByMe" class="fb-my-badge">我评 {{ m.myRating }}<span class="gold-star">★</span></span>
             <span class="fb-quote-text">{{ m.recentReview }}</span>
           </div>
 
@@ -772,7 +772,7 @@ button.fb-kpi-item.active {
   gap: 8px;
 }
 .fb-stars {
-  color: #e2a227;
+  color: var(--star-gold);
   font-size: 16px;
   letter-spacing: 1px;
   line-height: 1;
@@ -888,7 +888,7 @@ button.fb-kpi-item.active {
   transform: scale(1.12);
 }
 .fb-star-btn.on {
-  color: #e2a227;
+  color: var(--star-gold);
 }
 .fb-star-label {
   font-size: 13px;

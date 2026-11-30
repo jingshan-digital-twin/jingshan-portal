@@ -55,7 +55,7 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
         <div class="photo-box" style="height: 220px; cursor: default">
           <img :src="hotel.photo" :alt="hotel.name" />
           <span class="badge-tl">{{ hotel.badge }}</span>
-          <span class="badge-bl">★ {{ hotel.rating }}</span>
+          <span class="badge-bl"><span class="gold-star">★</span> {{ hotel.rating }}</span>
         </div>
         <div class="card-pad" style="display: flex; flex-direction: column; justify-content: space-between">
           <div>
@@ -146,7 +146,7 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
           <div style="background: #fffaf2; border-radius: 0; padding: 13px 15px; font-size: 13.5px; color: var(--ink-2)">
             <strong style="font-size: 15px; display: block; margin-bottom: 6px">💬 住客评价</strong>
             <div v-for="(rev, i) in hotel.reviews" :key="i" style="margin-bottom: 7px">
-              <strong>{{ rev.user }}</strong>（★{{ rev.score }}）：{{ rev.content }}
+              <strong>{{ rev.user }}</strong>（<span class="gold-star">★</span>{{ rev.score }}）：{{ rev.content }}
             </div>
           </div>
         </div>

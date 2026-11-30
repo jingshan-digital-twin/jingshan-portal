@@ -5,6 +5,7 @@ export interface MapResultItem {
   id: string
   title: string
   photo?: string
+  rating?: string
   description?: string
   location?: string
   openDetail?: () => void
@@ -51,13 +52,15 @@ watch(() => props.selectedId, async (id) => {
               <img v-if="item.photo" :src="item.photo" alt="" />
               <span>
                 <strong>{{ item.title }}</strong>
-                <small v-if="item.description">{{ item.description }}</small>
+                <small v-if="item.rating || item.description">
+                  <template v-if="item.rating"><span class="map-rating-star" aria-hidden="true">★</span><span aria-label="评分">{{ item.rating }}</span></template><template v-if="item.rating && item.description"> · </template>{{ item.description }}
+                </small>
                 <small v-if="item.location">{{ item.location }}</small>
                 <span v-if="item.highlight" class="map-result-highlight">{{ item.highlight }}</span>
               </span>
             </button>
             <button v-if="item.openDetail" type="button" class="map-result-detail" :aria-label="`查看${item.title}详情`" @click="item.openDetail">
-              查看详情 →
+              查看详情
             </button>
           </div>
         </div>
@@ -79,7 +82,7 @@ watch(() => props.selectedId, async (id) => {
 .map-results-side { position: relative; border-right: 1px solid var(--line); background: #fafdfc; }
 .map-results-list { position: absolute; inset: 0; overflow: auto; padding: 12px; }
 .map-results-list:focus-visible { outline-offset: -3px; }
-.map-results-canvas { min-width: 0; isolation: isolate; }
+.map-results-canvas { --results-map-height: 105cqw; container-type: inline-size; min-width: 0; isolation: isolate; }
 .map-result-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -112,28 +115,55 @@ watch(() => props.selectedId, async (id) => {
 .map-result-item img { width: 68px; height: 70px; object-fit: cover; border-radius: 5px; }
 .map-result-item strong { display: block; font-size: 14.5px; line-height: 1.35; }
 .map-result-item small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.map-rating-star { color: var(--star-gold); font-size: 15px; line-height: 1; margin-right: 3px; }
 .map-results-empty { padding: 12px; color: var(--ink-2); }
 .map-result-highlight { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--primary-dark); font-weight: 800; }
 
-.court-map-results .map-results-list { padding: 10px; }
-.court-map-results .map-result-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+.property-map-results {
+  --map-list-width: clamp(285px, 39%, 470px);
+  padding: 12px;
+  border-radius: 16px;
+  background: white;
 }
-.court-map-results .map-result-row + .map-result-row { margin-top: 6px; }
-.court-map-results .map-result-item {
-  grid-template-columns: 60px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
+.property-map-results .map-results-columns { gap: 16px; }
+.property-map-results .map-results-side { border: 0; background: white; }
+.property-map-results .map-results-canvas { overflow: hidden; border-radius: 12px; }
+.property-map-results .map-results-list { padding: 4px 6px 10px; }
+.property-map-results .map-result-row {
+  position: relative;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px #24324712;
 }
-.court-map-results .map-result-item img { width: 60px; height: 60px; }
-.court-map-results .map-result-item small:last-of-type,
-.court-map-results .map-result-highlight { display: inline-block; margin-top: 2px; }
-.court-map-results .map-result-highlight { margin-left: 6px; }
-.court-map-results .map-result-detail { margin: 0 10px 0 0; white-space: nowrap; }
-
+.property-map-results .map-result-row + .map-result-row { margin-top: 12px; }
+.property-map-results .map-result-row:has([aria-pressed='true']) {
+  background: #fffaf0;
+  border-color: #dba132;
+}
+.property-map-results .map-result-item {
+  grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 9px;
+  background: transparent;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.property-map-results .map-result-item img { width: 100%; height: 106px; border-radius: 9px; }
+.property-map-results .map-result-item > span { padding-bottom: 24px; }
+.property-map-results .map-result-item strong { font-size: 15px; }
+.property-map-results .map-result-highlight { margin-top: 4px; }
+.property-map-results .map-result-detail {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f3;
+}
+@container (max-width: 545px) {
+  .property-map-results .map-results-canvas { grid-row: 1; }
+}
 @container (max-width: 545px) {
   .map-results-columns { grid-template-columns: minmax(0, 1fr); }
   .map-results-side { border-right: 0; border-bottom: 1px solid var(--line); }

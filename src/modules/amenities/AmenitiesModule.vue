@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
-import MapViewToggle from '../../components/MapViewToggle.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import ServiceCircleMap, { type AmenityMapPoint } from '../../components/ServiceCircleMap.vue'
 import { usePortalStore } from '../../store/usePortalStore'
@@ -20,7 +19,6 @@ const amFilter = ref<'卫生间' | '医疗点' | '充电桩' | 'ATM' | '母婴�
 const amKeyword = ref('')
 const amPage = ref(1)
 const mapRadius = ref<RadiusOption>('1公里')
-const showAmenitiesMap = ref(true)
 const selectedAmenity = ref<string>()
 const amenitiesMap = ref<InstanceType<typeof ServiceCircleMap>>()
 
@@ -177,7 +175,7 @@ function openAmenityDetail(a: AmenityCardItem) {
       <div class="card card-pad">
         <div class="flex-between" style="margin-bottom: 10px">
           <strong style="font-size: 18px">🚦 赛场实时路况状态</strong>
-          <span class="tag orange" style="cursor: pointer" @click="switchModule(6)">查看限行地图 →</span>
+          <span class="tag orange" style="cursor: pointer" @click="switchModule(6)">查看限行地图</span>
         </div>
         <div class="grid-3" style="gap: 10px; font-size: 13.5px">
           <div style="background: #ffecee; color: #b01c26; padding: 10px; border-radius: 0"><strong>🔴 温泉大道赛场段</strong><br />07:30-19:00 封闭</div>
@@ -234,70 +232,15 @@ function openAmenityDetail(a: AmenityCardItem) {
         </div>
         <div class="flex-row">
           <span class="tag green">共 {{ visibleAmenities.length }} 处设施</span>
-          <MapViewToggle v-model="showAmenitiesMap" />
+          
           <button class="btn-orange" @click="switchModule(11)">设施故障上报</button>
         </div>
     </div>
 
-    <template v-if="!showAmenitiesMap">
-      <div v-if="!visibleAmenities.length" class="card card-pad">当前筛选条件下暂无匹配设施</div>
-      <div v-else class="grid-2">
-        <div
-          v-for="a in pagedAmenities"
-          :key="`${selectedVenue?.id}-${a.name}`"
-          class="card"
-          style="display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 13px 14px; align-items: center"
-        >
-          <div
-            class="photo-box"
-            style="height: 76px; border-radius: 0"
-            @click="openAmenityDetail(a)"
-          >
-            <img :src="a.photo" :alt="a.name" />
-          </div>
-          <div style="min-width: 0">
-            <div class="flex-between">
-              <strong style="font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer" @click="openAmenityDetail(a)">{{ a.ico }} {{ a.name }}</strong>
-              <span class="rating-pill">★ {{ a.rating }}</span>
-            </div>
-            <div style="font-size: 13px; color: var(--ink-2); margin: 5px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
-              📍 {{ a.address }} ｜ 距球场 <strong style="color: var(--primary)">{{ a.dist }}</strong>
-            </div>
-            <div class="flex-between">
-              <span class="tag green">{{ a.key }}</span>
-              <button
-                class="btn-primary"
-                style="padding: 5px 12px; font-size: 13px"
-                @click="
-                  openNavigation({
-                    placeName: a.name,
-                    address: a.address,
-                    lng: a.lng,
-                    lat: a.lat,
-                    distance: a.dist,
-                    driveMin: '步行约 3 分钟',
-                    tip: a.info,
-                  })
-                "
-              >
-                🧭 导航前往
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-      <PaginationBar
-          :total="visibleAmenities.length"
-          :page="amPage"
-          :page-size="PAGE_SIZE"
-          unit="处设施"
-          @update:page="amPage = $event"
-      />
-    </template>
+    
 
     <MapResultsLayout
-      v-else
+      
       :items="amenityMapItems"
       :selected-id="selectedAmenity"
       list-label="地图便民设施列表"
