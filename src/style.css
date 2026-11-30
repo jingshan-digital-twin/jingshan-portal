@@ -928,10 +928,24 @@ button {
   border: 0;
   border-radius: 12px;
   text-align: center;
-  transition: box-shadow .18s ease;
+  transition: transform .2s ease-out, box-shadow .2s ease-out;
 }
-.home-channel-bar .kk-btn:hover {
-  box-shadow: 0 4px 18px rgba(22, 34, 53, .08);
+@media (hover: hover) and (pointer: fine) {
+  .home-channel-bar .kk-btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 18px rgba(22, 34, 53, .13);
+  }
+  /* Keep the original bottom edge inside the hover target as the card lifts. */
+  .home-channel-bar .kk-btn:hover::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-channel-bar .kk-btn { transition: none; }
+  .home-channel-bar .kk-btn:hover { transform: none; }
 }
 .home-channel-bar .kk-btn:focus-visible {
   outline: 2px solid var(--tile-color);

@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { accountPlayers } from '../store/playerRoster'
 import { PORTAL_ACCOUNTS, usePortalStore } from '../store/usePortalStore'
 
-const { state, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch } =
+const { state, players, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch } =
   usePortalStore()
+
+const accountChoices = computed(() => PORTAL_ACCOUNTS.map(account => {
+  const player = accountPlayers(account.id)[0]
+  return { ...account, name: player?.name ?? account.name, avatar: player?.name.slice(0, 1) ?? account.avatar,
+    status: player ? 'JSTR ' + player.level.toFixed(1) : '待填写' }
+}))
 
 const accountMenuOpen = ref(false)
 const accountWrapRef = ref<HTMLElement | null>(null)
@@ -136,10 +143,10 @@ onUnmounted(() => {
             :class="{ active: state.isStandalonePage && state.activeModule === 13 }"
           >
             <button type="button" class="hdr-account-main" @click="goProfile">
-              <span class="avatar-sm">{{ currentAccount.avatar }}</span>
-              <span class="member-name">{{ currentAccount.name }}</span>
-              <span class="hdr-city-tag">{{ currentAccount.city }}</span>
-              <span class="member-tier-badge">{{ memberTier.code }}</span>
+              <span class="avatar-sm">{{ players.length ? currentAccount.avatar : '客' }}</span>
+              <span class="member-name">{{ players.length ? currentAccount.name : '个人中心' }}</span>
+              <span v-if="players.length" class="hdr-city-tag">{{ currentAccount.city }}</span>
+              <span v-if="players.length" class="member-tier-badge">{{ memberTier.code }}</span>
             </button>
             <button
               type="button"
@@ -161,7 +168,7 @@ onUnmounted(() => {
             </button>
             <div class="hdr-acct-divider">切换账户</div>
             <button
-              v-for="acc in PORTAL_ACCOUNTS"
+              v-for="acc in accountChoices"
               :key="acc.id"
               type="button"
               class="hdr-acct-item"
@@ -171,7 +178,7 @@ onUnmounted(() => {
               <span class="hdr-acct-row">
                 <span class="hdr-acct-avatar">{{ acc.avatar }}</span>
                 <strong>{{ acc.name }}</strong>
-                <span class="hdr-acct-city">{{ acc.city }}</span>
+                <span class="hdr-acct-city">{{ acc.city }} · {{ acc.status }}</span>
               </span>
               <span v-if="acc.id === currentAccount.id" class="hdr-acct-check">✓</span>
             </button>

@@ -9,6 +9,7 @@ export interface ReservationSummary {
   title: string
   fields: ReservationField[]
   amount?: number
+  closeOnSuccess?: boolean
   successTitle?: string
   successMessage?: string
 }
@@ -53,7 +54,7 @@ export async function confirmReservation() {
   try {
     const orderId = await request.commit()
     pending = null
-    reservationView.value = { summary: view.summary, phase: 'success', orderId: orderId || undefined }
+    reservationView.value = view.summary.closeOnSuccess ? null : { summary: view.summary, phase: 'success', orderId: orderId || undefined }
     request.resolve(true)
   } catch (error) {
     reservationView.value = {

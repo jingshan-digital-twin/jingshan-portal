@@ -1,14 +1,15 @@
 <script setup lang="ts">
+import PlayerWizard from './PlayerWizard.vue'
+import { eligibility, playerAge, type PlayerProfile } from '../store/playerProfiles'
 import StarText from './StarText.vue'
 import L from 'leaflet'
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { HOTEL_PROFILES } from '../mock/details'
 import { restaurantDetail, restaurants } from '../mock/restaurants'
-import { getOpenTournamentDivisions, getOpenTournamentOptions, getRegistrationEvent, getTournamentStay } from '../mock/tournamentRegistration'
+import { getTournamentEntries, getOpenTournamentDivisions, getOpenTournamentOptions, getRegistrationEvent, getTournamentStay } from '../mock/tournamentRegistration'
 import { TOUR_PACKAGES } from '../mock/tourData'
 import { formatDistanceMeters, getRankedVenuePois, haversineMeters } from '../mock/venuePois'
 import { usePortalStore } from '../store/usePortalStore'
-import type { VisitorOrigin } from '../types/portal'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import {
   addMapBadgeLabel,
@@ -42,6 +43,7 @@ interface FocusedHudInfo {
 const {
   state,
   currentAccount,
+  players,
   registerYouthTournament,
   hasTournamentPackage,
   bookTournamentPackage,
@@ -54,10 +56,11 @@ const {
 } = usePortalStore()
 
 const spaPackage = TOUR_PACKAGES.find((item) => item.id === 'pkg-spa-3d')!
-const origins: VisitorOrigin[] = ['武汉市（省内游客）', '北京市（省外游客）', '深圳市（省外游客）', '荆门市（周边游客）', '京山本地市民']
 
 const dialog = ref<HTMLDialogElement>()
-const playerField = ref<HTMLInputElement>()
+const playerField = ref<HTMLSelectElement>()
+const addingPlayer = ref(false)
+const selectedIds = ref<string[]>([])
 const successHeading = ref<HTMLElement>()
 const mapContainer = ref<HTMLDivElement>()
 const listPanel = ref<HTMLDivElement>()
@@ -75,10 +78,6 @@ const packagePending = ref(false)
 const form = reactive({
   eventId: '',
   groupId: '',
-  player: '',
-  origin: state.origin,
-  unit: '',
-  level: '',
   addPackage: false,
 })
 
@@ -88,6 +87,23 @@ const venueShortName = computed(() => (venue.value?.name.split('（')[0] ?? even
 const eventChoices = computed(() => getOpenTournamentOptions(state.orders).map((item) => item.event))
 const divisions = computed(() => (event.value ? getOpenTournamentDivisions(event.value, state.orders) : []))
 const division = computed(() => divisions.value.find((item) => item.id === form.groupId))
+const selectedPlayers = computed(() => players.value.filter(p => selectedIds.value.includes(p.id)))
+const groupEntries = computed(() => getTournamentEntries(state.orders, form.eventId, form.groupId))
+function unavailable(p: PlayerProfile) {
+  if (!division.value || !event.value) return '请先选择可报名组别'
+  if (groupEntries.value.some(e => e.playerId ? e.playerId === p.id : e.playerName === p.name)) return '已报名此组'
+  return eligibility(p, division.value, event.value.dateRange.slice(0, 10))
+}
+const remaining = computed(() => division.value?.maxPlayers === undefined ? Infinity : division.value.maxPlayers - division.value.enrolled - groupEntries.value.length)
+const canSubmit = computed(() => selectedPlayers.value.length > 0 && selectedPlayers.value.length <= remaining.value && selectedPlayers.value.every(p => !unavailable(p)))
+watch([() => form.eventId, () => form.groupId], () => {
+  selectedIds.value = selectedIds.value.filter(id => players.value.some(p => p.id === id && !unavailable(p)))
+})
+function useNewPlayer(id: string) {
+  addingPlayer.value = false
+  const player = players.value.find(p => p.id === id)
+  if (player && !unavailable(player)) selectedIds.value.push(id)
+}
 const stay = computed(() => getTournamentStay(event.value?.dateRange ?? ''))
 const stayDateShort = computed(() => `${stay.value.checkIn.slice(5)} — ${stay.value.checkOut.slice(5)}（${stay.value.nights}晚）`)
 const stayLabel = computed(() => `${stay.value.checkIn} 入住 — ${stay.value.checkOut} 离店（${stay.value.nights} 晚）`)
@@ -578,7 +594,8 @@ watch(activeTab, () => {
 
 onUnmounted(destroyMap)
 
-watch(() => state.tournamentRegistration, async (selection) => {
+const props = defineProps<{ enabled: boolean }>()
+watch(() => props.enabled ? state.tournamentRegistration : null, async (selection) => {
   if (!selection) {
     dialog.value?.close()
     return
@@ -587,15 +604,13 @@ watch(() => state.tournamentRegistration, async (selection) => {
   activeTab.value = 'stay'
   selectedItemId.value = ''
   roomChoices.value = {}
+  addingPlayer.value = false
   Object.assign(form, {
     eventId: selection.eventId,
     groupId: selection.groupId,
-    player: currentAccount.value.name,
-    origin: state.origin,
-    unit: '',
-    level: state.abilityLevel,
     addPackage: false,
   })
+  selectedIds.value = players.value[0] && !unavailable(players.value[0]) ? [players.value[0].id] : []
   dialog.value?.showModal()
   await nextTick()
   playerField.value?.focus()
@@ -605,20 +620,19 @@ function close() {
   state.tournamentRegistration = null
 }
 
+const registrationAmount = computed(() => (division.value?.fee ?? 0) * selectedPlayers.value.length)
+const selectedPackage = computed(() => form.addPackage && !packageOrdered.value ? packageOrder.value : undefined)
+const totalAmount = computed(() => registrationAmount.value + (selectedPackage.value?.amount ?? 0))
+const formatAmount = (amount: number) => '¥' + amount.toLocaleString('zh-CN')
+
 async function submitRegistration() {
-  if (registrationPending.value || receipt.value || !division.value || !form.player.trim()) return
-  const player = form.player.trim()
+  if (registrationPending.value || receipt.value || !division.value || !canSubmit.value) return
+  const player = selectedPlayers.value.map(p => p.name).join('、')
   const group = division.value
-  const addOn = form.addPackage && !packageOrdered.value ? packageOrder.value : undefined
+  const addOn = selectedPackage.value
   registrationPending.value = true
   try {
-    const id = await registerYouthTournament({
-      eventId: form.eventId,
-      groupId: group.id,
-      playerName: player,
-      unit: form.unit.trim() || form.origin,
-      level: form.level.trim(),
-    }, form.origin, addOn)
+    const id = await registerYouthTournament(form.eventId, group.id, [...selectedIds.value], addOn)
     if (!id) return
     receipt.value = { id, groupName: group.name, player }
     activeTab.value = 'stay'
@@ -699,14 +713,13 @@ function showModule(id: 4 | 5 | 6 | 13) {
       <!-- 报名表单 -->
       <form v-if="!receipt" class="card-pad tourney-form" @submit.prevent="submitRegistration">
         <div class="trm-event-strip">
-          <span class="tag green">📍 {{ venueShortName }}</span>
           <span class="trm-event-meta">{{ event.dateText }} · {{ event.venue }}</span>
         </div>
 
         <div class="grid-2 tourney-fields">
           <label class="dd-field">
             <span class="dd-field-label">可报名赛事</span>
-            <select v-model="form.eventId" class="dd-select">
+            <select ref="playerField" v-model="form.eventId" class="dd-select">
               <option v-if="!eventChoices.some((item) => item.id === event?.id)" :value="event.id">{{ event.name }}</option>
               <option v-for="item in eventChoices" :key="item.id" :value="item.id">{{ item.name }}</option>
             </select>
@@ -718,30 +731,25 @@ function showModule(id: 4 | 5 | 6 | 13) {
               <option v-for="item in divisions" :key="item.id" :value="item.id">{{ item.name }} · ¥{{ item.fee }}</option>
             </select>
           </label>
-          <label class="dd-field">
-            <span class="dd-field-label">参赛选手</span>
-            <input ref="playerField" v-model="form.player" class="f-input" required autocomplete="name" />
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">来源地</span>
-            <select v-model="form.origin" class="dd-select">
-              <option v-for="origin in origins" :key="origin">{{ origin }}</option>
-            </select>
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">代表单位（选填）</span>
-            <input v-model="form.unit" class="f-input" />
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">技术等级</span>
-            <input v-model="form.level" class="f-input" />
-          </label>
         </div>
+        <fieldset class="registration-roster">
+          <legend>选择参赛人</legend>
+          <p v-if="division?.jstrLevel">本组要求 JSTR {{ division.jstrLevel.toFixed(1) }}</p>
+          <label v-for="p in players" :key="p.id" :class="{ unavailable: !!unavailable(p) }">
+            <input v-model="selectedIds" type="checkbox" :value="p.id" :disabled="!!unavailable(p)" />
+            <img v-if="p.avatar" :src="p.avatar" alt="" /><b v-else class="player-initial">{{ p.name.slice(0, 1) }}</b>
+            <span><strong>{{ p.name }}</strong> · {{ p.gender }} · {{ playerAge(p.birth, new Date().toLocaleDateString('sv-SE')) }}岁 · {{ p.country }}
+              <small>JSTR 单打 {{ p.level.toFixed(1) }} / 双打 {{ p.level.toFixed(1) }} · 证件尾号 {{ p.suffix }}</small></span>
+            <small v-if="unavailable(p)">{{ unavailable(p) }}</small>
+          </label>
+          <button type="button" class="btn-ghost" @click="addingPlayer = true">＋ 新增选手</button>
+          <p v-if="selectedPlayers.length > remaining">本组仅剩 {{ remaining }} 个名额，请减少参赛人数。</p>
+        </fieldset>
 
         <label class="tourney-addon">
           <input v-model="form.addPackage" type="checkbox" :disabled="packageOrdered" />
           <span class="tourney-addon-body">
-            <strong>♨️ 顺手加购：{{ spaPackage.title }}</strong>
+            <strong>推荐：{{ spaPackage.title }}</strong>
             <span class="trm-addon-pills">
               <span v-for="inc in spaPackage.includes.slice(0, 3)" :key="inc" class="tag orange">{{ inc }}</span>
               <span v-if="packageOrdered" class="tag green">已下单</span>
@@ -751,8 +759,10 @@ function showModule(id: 4 | 5 | 6 | 13) {
         </label>
 
         <div class="flex-between tourney-actions">
-          <span v-if="division">报名费 <strong class="price">¥{{ division.fee }}</strong></span>
-          <button type="submit" class="btn-orange" :disabled="registrationPending || !division || !form.player.trim()">
+          <span v-if="division">已选 {{ selectedPlayers.length }} 人 · 金额
+            <template v-if="selectedPackage">{{ formatAmount(registrationAmount) }} + {{ formatAmount(selectedPackage.amount) }} = </template>
+            <strong class="price">{{ formatAmount(totalAmount) }}</strong></span>
+          <button type="submit" class="btn-orange" :disabled="registrationPending || !canSubmit">
             一键报名
           </button>
         </div>
@@ -1038,9 +1048,19 @@ function showModule(id: 4 | 5 | 6 | 13) {
       </div>
     </div>
   </dialog>
+  <PlayerWizard v-if="addingPlayer && state.tournamentRegistration" :account="currentAccount.id" @cancel="addingPlayer = false" @saved="useNewPlayer" />
 </template>
 
 <style scoped>
+.registration-roster { border: 1px solid var(--line); border-radius: 10px; padding: 16px clamp(12px, 3vw, 22px) 20px; min-width: 0; }
+.registration-roster legend { font-weight: 700; padding: 0 4px; }
+.registration-roster label { display: flex; align-items: center; gap: 12px; padding: 14px; min-height: 76px; border-radius: 10px; margin-bottom: 12px; background: #f6f9f7; cursor: pointer; }
+.registration-roster label:has(:checked) { background: #e4f4eb; }
+.registration-roster img,.player-initial { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; }
+.player-initial { display: grid; place-items: center; color: white; background: #237b5e; }
+.registration-roster small { display: block; color: var(--ink-2); }
+.registration-roster .unavailable { opacity: .72; cursor: default; }
+
 .tourney-dialog {
   position: fixed;
   inset: 0;
