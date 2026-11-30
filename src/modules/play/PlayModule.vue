@@ -860,8 +860,7 @@ function submitNewGame() {
       <div class="card card-pad">
         <div class="flex-between mb-14" style="padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px">
           <div class="flex-row" style="gap: 10px">
-            <strong style="font-size: 18.5px">🩺 球场周边运动康复机构（赛后放松理疗）</strong>
-            <span class="tag red">市卫健局认证 · 赛期绿色通道</span>
+            <strong style="font-size: 18.5px">🩺 球场周边运动康复机构</strong>
           </div>
           <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
             <label class="flex-row" style="gap: 8px">
@@ -896,13 +895,13 @@ function submitNewGame() {
               </div>
               <div class="card-pad" style="padding: 13px 14px">
                 <div class="flex-between" style="margin-bottom: 5px; gap: 6px">
-                  <strong style="font-size: 15.5px">{{ center.name }}</strong>
+                  <strong style="font-size: 15.5px">{{ center.name.split('（')[0] }}</strong>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--primary); font-weight: 700; margin-bottom: 6px">
                   📍 {{ center.distance }} · {{ center.openHours }}
                 </div>
-                <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px">{{ center.doctorInfo }}</div>
+                <div v-if="center.id !== 'rehab-shijie'" style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px">{{ center.doctorInfo }}</div>
 
                 <label class="dd-field">
                   <span class="dd-field-label">选择放松理疗项目</span>
@@ -947,7 +946,6 @@ function submitNewGame() {
         <div class="flex-between mb-14" style="padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px">
           <div class="flex-row" style="gap: 10px">
             <strong style="font-size: 18.5px">❄️ 网球俱乐部寒假训练营 & 青少年研学课程</strong>
-            <span class="tag green">省网校 & 五星俱乐部直招</span>
           </div>
           <button type="button" class="btn-ghost" style="font-size: 13px" @click="switchModule(9)">
             进入完整“训 · 培训研学”专区
@@ -974,7 +972,7 @@ function submitNewGame() {
                 <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px">
                   📅 {{ camp.scheduleDate }} ｜ 📍 {{ camp.venue }}
                 </div>
-                <div class="flex-row" style="gap: 5px; flex-wrap: wrap">
+                <div v-if="camp.id !== 'camp-2'" class="flex-row" style="gap: 5px; flex-wrap: wrap">
                   <span v-for="hl in camp.highlights.slice(0, 2)" :key="hl" class="tag blue" style="font-size: 11.5px">✔ {{ hl }}</span>
                 </div>
               </div>

@@ -891,29 +891,22 @@ button {
   border-color: #b4dbca;
 }
 .kk-icon {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #edf6f2;
-  color: var(--primary);
+  background: var(--tile-tint);
+  color: var(--tile-color);
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-.kk-btn:hover .kk-icon {
-  background: #e0f2ea;
-  color: var(--primary-dark);
-}
-.kk-btn.active .kk-icon {
-  background: var(--primary);
-  color: #ffffff;
-}
 .kk-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 28px;
+  height: 28px;
   stroke: currentColor;
+  stroke-width: 1.8;
 }
 .home-channel-bar {
   width: min(100%, 100vw);
@@ -950,19 +943,6 @@ button {
 .home-channel-bar .kk-btn:focus-visible {
   outline: 2px solid var(--tile-color);
   outline-offset: 3px;
-}
-.home-channel-bar .kk-btn .kk-icon {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--tile-tint);
-  color: var(--tile-color);
-}
-.home-channel-bar .kk-icon svg {
-  width: 28px;
-  height: 28px;
-  stroke-width: 1.8;
 }
 .home-channel-bar .kk-btn .kk-label {
   margin-top: 8px;
