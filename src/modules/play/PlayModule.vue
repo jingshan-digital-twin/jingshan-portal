@@ -174,18 +174,8 @@ const selectedVenue = computed(
     null,
 )
 
-const liveStatusHour = computed(() => {
-  if (courtTimePeriod.value === '上午') return '09:00'
-  if (courtTimePeriod.value === '下午') return '14:00'
-  return '19:00'
-})
-
 function isCourtHourBooked(venueId: string, courtId: string, hour: string): boolean {
   return state.bookedCourtKeys.includes(`${venueId}|${selectedCourtDate.value}|${courtId}|${hour}`)
-}
-
-function getVenueLiveFreeCourts(venue: CourtVenue): number {
-  return venue.courts.filter((ct) => !isCourtHourBooked(venue.id, ct.id, liveStatusHour.value)).length
 }
 
 function openQuickCourtBooking(venue: CourtVenue, court?: CourtUnit, slotHour?: string) {
@@ -246,22 +236,16 @@ watch([selectedVenue, activeRadius, mapPoiCategory], () => {
   activeFacilityKind.value = null
 })
 
-const courtMapItems = computed(() => filteredCourts.value.map((venue) => {
-  const freeNow = getVenueLiveFreeCourts(venue)
-  const dayMin = Math.min(...venue.courts.map((c) => c.dayPrice))
-  const nightMin = Math.min(...venue.courts.map((c) => c.nightPrice))
-  const priceLine = `${dayMin === 0 ? '日免费' : `日¥${dayMin}`} · ${nightMin === 0 ? '夜免费' : `夜¥${nightMin}起`}`
-  return {
-    id: venue.id,
-    title: venue.name.split('（')[0] ?? venue.name,
-    photo: venue.photo,
-    rating: String(venue.rating),
-    description: `${venue.distanceKm}km · 空闲 ${freeNow}/${venue.courts.length} 片`,
-    location: priceLine,
-    openDetail: () => openVenueDetail(venue.id, { date: selectedCourtDate.value }),
-    highlight: venue.minPrice === 0 ? '日场免费' : `¥${venue.minPrice} 起`,
-  }
-}))
+const courtMapItems = computed(() => filteredCourts.value.map((venue) => ({
+  id: venue.id,
+  title: venue.name.split('（')[0] ?? venue.name,
+  photo: venue.photo,
+  rating: String(venue.rating),
+  description: `${venue.distanceKm}km`,
+  openHours: venue.openHours,
+  location: `地址：${venue.address}`,
+  openDetail: () => openVenueDetail(venue.id, { date: selectedCourtDate.value }),
+})))
 
 watch(filteredCourts, (list) => {
   courtPage.value = 1

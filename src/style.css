@@ -681,12 +681,26 @@ button {
 /* Hero Right Floating 2-Tab Action Widget */
 .hero-widget {
   width: 500px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(20px);
   border-radius: 14px;
   padding: 20px 22px;
   box-shadow: 0 24px 60px rgba(5, 25, 18, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.85);
   border: 1px solid rgba(226, 236, 231, 0.9);
+}
+.hw-panel {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hw-panel[inert] {
+  visibility: hidden;
+}
+.hw-panel .hw-cta {
+  margin-top: auto;
 }
 .hw-tabs {
   display: grid;

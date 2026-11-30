@@ -200,7 +200,7 @@ function submitQuickEvent() {
         </div>
 
         <!-- Tab 1: Quick Court Search -->
-        <template v-if="widgetTab === 'court'">
+        <div class="hw-panel" :inert="widgetTab !== 'court'">
           <fieldset class="quick-court-dates">
             <legend>预约日期 · {{ courtDate.fullTitle }}</legend>
             <div class="date-strip-7">
@@ -232,10 +232,10 @@ function submitQuickEvent() {
             </div>
           </div>
           <button type="button" class="hw-cta" @click="submitCourtQuery">查询球场</button>
-        </template>
+        </div>
 
         <!-- Tab 2: Quick Event Register -->
-        <template v-else>
+        <div class="hw-panel" :inert="widgetTab !== 'event'">
           <div class="hw-grid">
             <div class="hw-field" style="grid-column: span 2">
               <label for="hero-event">选择可报名赛事</label>
@@ -256,7 +256,7 @@ function submitQuickEvent() {
             </div>
           </div>
           <button type="button" class="hw-cta" :disabled="!eventGroup" @click="submitQuickEvent">一键报名</button>
-        </template>
+        </div>
       </div>
     </div>
     <button type="button" class="carousel-arrow carousel-prev" title="上一热点" aria-label="上一热点" @click="prevSlide">

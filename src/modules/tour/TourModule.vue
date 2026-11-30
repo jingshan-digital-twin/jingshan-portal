@@ -543,7 +543,6 @@ const visibleTrails = computed(() =>
                   <strong style="font-size: 17px; cursor: pointer" @click="openSpotDetail(spot)">{{ spot.name }}</strong>
                   <span class="rating-pill"><span class="gold-star">★</span> {{ spot.rating }}</span>
                 </div>
-                <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 6px; line-height: 1.55">{{ spot.summary }}</div>
                 <div style="font-size: 13px; color: var(--ink-3)">
                   📍 {{ spot.distance }} · 🕒 {{ spot.openHours }}
                 </div>
