@@ -138,7 +138,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           <h2 class="home-sec-title">热门球场推荐 & 实时赛况</h2>
         </div>
         <button class="home-jump-btn" @click="openNewPage(2)">
-          查看全部球场（356片） →
+          查看全部球场 →
         </button>
       </div>
 
@@ -186,7 +186,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <span class="badge-tl">★ {{ venue.rating }} · {{ venue.region }}</span>
           </div>
           <div class="card-pad">
-            <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; line-height: 1.3; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name }}</strong>
+            <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; line-height: 1.3; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name.split('（')[0] }}</strong>
             <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 12px">
               {{ venue.openHours }} · {{ venue.priceDesc }}
             </div>
@@ -256,10 +256,10 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             <img :src="hotel.photo" :alt="hotel.name" class="home-mini-thumb" />
             <div class="home-mini-body">
               <div class="flex-between">
-                <strong class="home-mini-name">{{ hotel.name }}</strong>
+                <strong class="home-mini-name">{{ hotel.name.split('（')[0] }}</strong>
                 <span class="rating-pill">★ {{ hotel.rating }}</span>
               </div>
-              <div class="home-mini-desc">{{ hotel.distanceToCourt }} · 共 {{ hotel.rooms.length }} 种房型</div>
+              <div class="home-mini-desc">{{ hotel.distanceToCourt.split('（')[0] }} · 共 {{ hotel.rooms.length }} 种房型</div>
               <div class="flex-between" style="margin-top: 4px">
                 <span class="tag blue">{{ hotel.category === '公寓' ? '网球公寓' : hotel.category }}</span>
                 <strong style="font-size: 16px; color: var(--accent)">

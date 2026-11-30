@@ -148,8 +148,8 @@ function submitQuickEvent() {
               </select>
             </div>
             <div class="hw-field">
-              <label for="hero-ability-level">能力等级</label>
-              <output id="hero-ability-level">{{ state.abilityLevel }} 官方认证</output>
+              <label for="hero-ability-level">我的参考等级</label>
+              <output id="hero-ability-level">{{ state.abilityLevel }}</output>
             </div>
             <div class="hw-field">
               <label for="hero-event-group">参赛组别</label>

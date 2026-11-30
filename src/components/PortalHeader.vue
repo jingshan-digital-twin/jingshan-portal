@@ -45,18 +45,7 @@ onUnmounted(() => {
     <div class="container">
       <div class="header-left">
         <div class="brand" role="button" tabindex="0" @click="switchModule(1)" @keyup.enter="switchModule(1)">
-          <div class="brand-logo" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-              <circle cx="14" cy="14" r="10.8" stroke="#D2F854" stroke-width="2.2" />
-              <path
-                d="M6.4 7.7C10.2 10.6 10.2 17.4 6.4 20.3M21.6 7.7C17.8 10.6 17.8 17.4 21.6 20.3"
-                stroke="#D2F854"
-                stroke-width="2"
-                stroke-linecap="round"
-              />
-              <circle cx="14" cy="14" r="2.2" fill="#FFFFFF" />
-            </svg>
-          </div>
+          <img class="brand-logo" src="../assets/jingshan-brand-white.png" alt="" />
           <div class="brand-text">
             <div class="brand-name">京山网球</div>
           </div>

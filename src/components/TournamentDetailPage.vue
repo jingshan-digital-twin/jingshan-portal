@@ -32,7 +32,7 @@ const status = computed(() => event && group ? getDivisionStatus(event, group, s
           <h2>参赛预约</h2>
           <dl>
             <dt>参赛组别</dt><dd>{{ group.name }}</dd>
-            <dt>能力等级</dt><dd>{{ state.abilityLevel }} 官方认证</dd>
+            <dt>我的参考等级</dt><dd>{{ state.abilityLevel }}</dd>
           </dl>
           <div class="fee"><span>报名费</span><strong>¥{{ group.fee }}</strong></div>
           <button class="btn-orange" type="button" :disabled="status !== '报名中'" @click="openTournamentRegistration(event.id, group.id)">
