@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import eventNews from '../../data/news.json'
 import PaginationBar from '../../components/PaginationBar.vue'
-import { ENTERTAINMENT_ITEMS, TOUR_ROUTES } from '../../mock/data'
-import { HOTEL_PROFILES, PRODUCT_CATALOG } from '../../mock/details'
+import eventNews from '../../data/news.json'
+import { TOUR_ROUTES } from '../../mock/data'
+import { HOTEL_PROFILES } from '../../mock/details'
 import { usePortalStore } from '../../store/usePortalStore'
 import type { ModuleId } from '../../types/portal'
 
@@ -12,9 +12,7 @@ const {
   navigateToModulePage,
   openPhoto,
   openHotelDetail,
-  openProductDetail,
   openVenueDetail,
-  openCinemaDetail,
   openActionModal,
   openDetailPage,
 } = usePortalStore()
@@ -70,8 +68,6 @@ const hotRestaurants = [
 ]
 
 const hotHotels = computed(() => HOTEL_PROFILES.slice(0, 3))
-const hotProducts = computed(() => PRODUCT_CATALOG.slice(0, 2))
-const hotEntertainments = computed(() => [ENTERTAINMENT_ITEMS[3]!, ENTERTAINMENT_ITEMS[5]!])
 
 function openRestaurantMenu(r: (typeof hotRestaurants)[number]) {
   openPhoto({
@@ -93,33 +89,6 @@ function openRestaurantMenu(r: (typeof hotRestaurants)[number]) {
     actionKind: 'restaurant',
     tags: [r.badge, '网球联盟商家', '明厨亮灶A级食安'],
     reviews: [],
-  })
-}
-
-function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
-  if (ent.id === 'ent-6') {
-    openCinemaDetail()
-    return
-  }
-  openPhoto({
-    title: ent.name,
-    category: `${ent.cat} · 休闲娱乐详情`,
-    photo: ent.photo,
-    rating: ent.rating,
-    subtitle: `${ent.dist} ｜ ${ent.desc}`,
-    intro: ent.intro,
-    openHours: ent.openHours,
-    priceInfo: ent.price,
-    distance: ent.dist,
-    driveMin: ent.driveMin,
-    address: ent.address,
-    lng: ent.lng,
-    lat: ent.lat,
-    actionKind: 'entertainment',
-    tags: ent.tags,
-    hotItemsTitle: '🔥 热门必体验项目与消费参考',
-    hotItems: ent.hotItems,
-    reviews: ent.detailedReviews.length ? ent.detailedReviews : [ent.quote],
   })
 }
 
@@ -359,155 +328,6 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- 05 行 · 购 · 娱 · 训 四大板块热门速览 -->
-    <div class="home-section-block mb-24">
-      <div class="home-sec-head">
-        <div class="home-sec-left">
-          <span class="home-sec-badge" style="background: linear-gradient(135deg, #0d7a58, #085940)">全</span>
-          <h2 class="home-sec-title">行 · 购 · 娱 · 训 核心业务概览</h2>
-        </div>
-      </div>
-
-      <div class="grid-4">
-        <!-- 行 · 出行服务 -->
-        <div class="card card-pad home-quad-card">
-          <div class="flex-between mb-10">
-            <span class="tag blue">🚦 行 · 出行</span>
-          </div>
-          <strong style="font-size: 16.5px; display: block; margin-bottom: 8px">车位充电 & 限行指引</strong>
-          <div class="home-quad-alert">温泉大道 07:30–19:00 临时封闭</div>
-          <div class="home-quad-list">
-            <div v-for="lot in state.parkingLots" :key="lot.id" class="home-quad-row">
-              <span>{{ lot.isCharger ? '⚡' : '🅿️' }} {{ lot.name }}</span>
-              <strong :style="{ color: lot.isCharger ? 'var(--blue)' : 'var(--primary)' }">
-                {{ lot.isCharger ? '闲' : '剩' }}{{ lot.remain }}
-              </strong>
-            </div>
-          </div>
-          <button class="home-quad-cta" @click="openNewPage(6)">进入出行专区 →</button>
-        </div>
-
-        <!-- 购 · 特色商品 -->
-        <div class="card card-pad home-quad-card">
-          <div class="flex-between mb-10">
-            <span class="tag gold">🛍️ 购 · 好物</span>
-          </div>
-          <strong style="font-size: 16.5px; display: block; margin-bottom: 10px">京山农特与网球文创</strong>
-          <div class="home-quad-products">
-            <div
-              v-for="prod in hotProducts"
-              :key="prod.id"
-              class="home-quad-prod"
-              @click="openProductDetail(prod.id)"
-            >
-              <img :src="prod.photo" :alt="prod.name" />
-              <div style="min-width: 0; flex: 1">
-                <div class="home-quad-prod-name">{{ prod.name }}</div>
-                <div class="flex-between" style="margin-top: 4px">
-                  <strong style="font-size: 14.5px; color: var(--accent)">¥{{ prod.memberPrice }}</strong>
-                  <span style="font-size: 12.5px; color: var(--ink-3)">已售{{ prod.sold }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button class="home-quad-cta" @click="openNewPage(7)">进入好物商城 →</button>
-        </div>
-
-        <!-- 娱 · 休闲娱乐 -->
-        <div class="card card-pad home-quad-card">
-          <div class="flex-between mb-10">
-            <span class="tag purple">♨️ 娱 · 休闲</span>
-          </div>
-          <strong style="font-size: 16.5px; display: block; margin-bottom: 10px">温泉康养 & 影城选座</strong>
-          <div class="home-quad-products">
-            <div
-              v-for="ent in hotEntertainments"
-              :key="ent.id"
-              class="home-quad-prod"
-              @click="openEntDetail(ent)"
-            >
-              <img :src="ent.photo" :alt="ent.name" />
-              <div style="min-width: 0; flex: 1">
-                <div class="home-quad-prod-name">{{ ent.name }}</div>
-                <div class="flex-between" style="margin-top: 4px">
-                  <strong style="font-size: 13.5px; color: var(--purple)">{{ ent.price }}</strong>
-                  <span style="font-size: 12.5px; color: var(--ink-3)">★ {{ ent.rating }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button class="home-quad-cta" @click="openNewPage(8)">进入娱乐专区 →</button>
-        </div>
-
-        <!-- 训 · 培训研学 -->
-        <div class="card card-pad home-quad-card">
-          <div class="flex-between mb-10">
-            <span class="tag green">🎓 训 · 研学</span>
-            <span style="font-size: 13px; color: var(--primary); font-weight: 800">{{ state.abilityLevel }}</span>
-          </div>
-          <strong style="font-size: 16.5px; display: block; margin-bottom: 8px">湖北省网球学校 & 评测</strong>
-          <div style="font-size: 13.5px; color: var(--ink-2); line-height: 1.7; margin-bottom: 10px">
-            • 省网校招生与冬夏令营<br />
-            • 五维复测晋升认证<br />
-            • 运动康复绿色通道
-          </div>
-          <button class="home-quad-cta" @click="openNewPage(9)">进入培训专区 →</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 06 互动反馈 / 小程序互通 / 个人中心 底栏速览 -->
-    <div class="grid-3">
-      <button type="button" class="home-service-card" @click="openNewPage(11)">
-        <div class="flex-between">
-          <div class="home-sec-left">
-            <span class="home-svc-icon" style="background: linear-gradient(135deg, #0e8f67, #085f44)">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.7-.3-3.9-.9L3 21l1.5-5.1A8.5 8.5 0 1 1 21 12z" />
-              </svg>
-            </span>
-            <strong style="font-size: 16px">互动反馈社区</strong>
-          </div>
-          <span class="home-service-arrow">→</span>
-        </div>
-        <div class="home-service-foot" style="margin-top: 12px">进入评价打卡与信用公示</div>
-      </button>
-
-      <button type="button" class="home-service-card" @click="openNewPage(12)">
-        <div class="flex-between">
-          <div class="home-sec-left">
-            <span class="home-svc-icon" style="background: linear-gradient(135deg, #1c6fe3, #114ba3)">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
-                <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
-                <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
-                <path d="M14 17h6M17 14v6" />
-              </svg>
-            </span>
-            <strong style="font-size: 16px">小程序互联互通</strong>
-          </div>
-          <span class="home-service-arrow">→</span>
-        </div>
-        <div class="home-service-foot" style="margin-top: 12px">进入全部互通服务</div>
-      </button>
-
-      <button type="button" class="home-service-card highlight" @click="openNewPage(13)">
-        <div class="flex-between">
-          <div class="home-sec-left">
-            <span class="home-svc-icon" style="background: linear-gradient(135deg, #d89922, #a66d09)">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-            </span>
-            <strong style="font-size: 16px">个人中心</strong>
-          </div>
-          <span class="home-service-arrow">→</span>
-        </div>
-        <div class="home-service-foot" style="margin-top: 12px">管理订单、积分与电子票根</div>
-      </button>
     </div>
   </section>
 </template>
