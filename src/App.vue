@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
+import NewsDetailPage from './components/NewsDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
 import ArrivalGuideModal from './components/ArrivalGuideModal.vue'
 import EventPopupModal from './components/EventPopupModal.vue'
@@ -61,16 +62,13 @@ onMounted(() => {
     <template v-if="state.activeDetail">
       <TournamentDetailPage v-if="state.activeDetail.kind === 'tournament'" :key="state.activeDetail.eventId + state.activeDetail.groupId" :selection="state.activeDetail" />
       <MapPointDetailPage v-else-if="state.activeDetail.kind === 'map-point'" :selection="state.activeDetail" />
+      <NewsDetailPage v-else-if="state.activeDetail.kind === 'news'" :article-id="state.activeDetail.articleId" />
       <ListingDetailPage v-else />
     </template>
 
-    <!-- 首页模式：首屏焦点图延伸至顶部频道栏下方 + 全板块信息总览与概括 -->
     <template v-else-if="!state.isStandalonePage">
-      <HeroSpotlightCarousel>
-        <template #top-nav>
-          <ModuleKingKongBar overlaid />
-        </template>
-      </HeroSpotlightCarousel>
+      <HeroSpotlightCarousel />
+      <ModuleKingKongBar class="home-channel-bar" />
 
       <main id="moduleStageAnchor" class="container stage-wrap home-overview-stage" style="scroll-margin-top: 90px">
         <OverviewModule />

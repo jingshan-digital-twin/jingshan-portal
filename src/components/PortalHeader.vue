@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { PORTAL_ACCOUNTS, usePortalStore } from '../store/usePortalStore'
 
-const { state, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch, openTournamentRegistration } =
+const { state, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch } =
   usePortalStore()
 
 const accountMenuOpen = ref(false)
@@ -58,16 +58,7 @@ onUnmounted(() => {
             </svg>
           </div>
           <div class="brand-text">
-            <div class="brand-name">
-              <span>京山网球</span>
-              <span class="brand-tag">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" />
-                  <path d="M9.2 12.2l1.9 1.9 3.8-4" />
-                </svg>
-                官方服务平台
-              </span>
-            </div>
+            <div class="brand-name">京山网球</div>
           </div>
         </div>
 
@@ -107,22 +98,6 @@ onUnmounted(() => {
       </div>
 
       <nav class="header-right" aria-label="快捷服务入口">
-        <button
-          type="button"
-          class="hdr-pill hdr-pill-event"
-          @click="openTournamentRegistration()"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M8 21h8" />
-            <path d="M12 17v4" />
-            <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" />
-            <path d="M7 6H4v2a3 3 0 0 0 3 3" />
-            <path d="M17 6h3v2a3 3 0 0 1-3 3" />
-          </svg>
-          <span>赛事报名</span>
-          <i class="hdr-event-dot" aria-hidden="true" />
-        </button>
-
         <button
           type="button"
           class="hdr-pill"

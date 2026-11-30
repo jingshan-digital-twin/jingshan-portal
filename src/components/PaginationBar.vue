@@ -7,6 +7,7 @@ const props = withDefaults(
     page: number
     pageSize?: number
     unit?: string
+    compact?: boolean
   }>(),
   {
     pageSize: 4,
@@ -31,8 +32,8 @@ function go(p: number) {
 </script>
 
 <template>
-  <div v-if="total > 0" class="pagination-bar">
-    <div class="pagination-info">
+  <div v-if="total > 0" class="pagination-bar" :class="{ 'pagination-compact': compact }">
+    <div v-if="!compact" class="pagination-info">
       共 <strong>{{ total }}</strong> {{ unit }} · 每页 {{ pageSize }} {{ unit }} · 第
       <strong>{{ page }}</strong> / {{ totalPages }} 页
     </div>
@@ -51,6 +52,7 @@ function go(p: number) {
         type="button"
         class="pg-btn"
         :class="{ active: p === page }"
+        :aria-current="p === page ? 'page' : undefined"
         @click="go(p)"
       >
         {{ p }}

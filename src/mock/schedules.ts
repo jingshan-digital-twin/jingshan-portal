@@ -18,6 +18,17 @@ export const BOOKING_DATES: DateOption[] = [
   { iso: '2026-12-03', shortDate: '12/03', weekday: '周四', label: '四', fullTitle: '2026年12月03日 星期四' },
 ]
 
+export function getCourtBookingDates(today = new Date()) {
+  const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' })
+  return Array.from({ length: 7 }, (_, offset) => {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
+    const month = day.getMonth() + 1
+    const date = day.getDate()
+    const iso = [day.getFullYear(), String(month).padStart(2, '0'), String(date).padStart(2, '0')].join('-')
+    return { iso, shortDate: month + '.' + date, weekday: offset === 0 ? '今天' : weekday.format(day), fullTitle: iso + ' ' + weekday.format(day) }
+  })
+}
+
 export const COURT_HOURS = [
   '08:00',
   '09:00',

@@ -25,7 +25,7 @@ watch(
   () => state.actionModal,
   (val) => {
     if (tick) window.clearInterval(tick)
-    if (!val) return
+    if (!val || val.type === 'video') return
     playing.value = true
     progress.value = 24
     updateClock()
@@ -89,38 +89,17 @@ function redeemStubAtMerchant() {
   <div v-if="state.actionModal" class="modal-backdrop" @click.self="close">
     <!-- 1. 官方宣传片播放器 -->
     <div v-if="state.actionModal.type === 'video'" class="modal-box" style="width: 680px">
-      <div class="photo-box" style="height: 320px; background: #071d16">
-        <img src="/images/hero.jpg" alt="宣传片画面" style="opacity: 0.82" />
-        <span class="badge-tl"><span class="live-dot" />{{ playing ? '正在播放' : '已暂停' }} · {{ state.actionModal.duration }}</span>
-        <div
-          style="
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            padding: 18px 20px;
-            background: linear-gradient(180deg, transparent 40%, rgba(5, 22, 16, 0.92) 100%);
-            color: #fff;
-          "
-        >
-          <strong style="font-size: 18px; margin-bottom: 10px">{{ state.actionModal.title }}</strong>
-          <div style="height: 5px; background: rgba(255, 255, 255, 0.25); border-radius: 999px; overflow: hidden; margin-bottom: 10px">
-            <div :style="{ width: progress + '%', height: '100%', background: 'var(--lime)', transition: 'width 0.4s linear' }" />
-          </div>
-          <div class="flex-between">
-            <div class="flex-row">
-              <button class="btn-orange" style="padding: 5px 12px" @click="playing = !playing">
-                {{ playing ? '⏸ 暂停播放' : '▶ 继续播放' }}
-              </button>
-              <span class="tag" style="background: rgba(255, 255, 255, 0.16); color: #fff" @click="progress = 10">00:00 生态山水</span>
-              <span class="tag" style="background: rgba(255, 255, 255, 0.16); color: #fff" @click="progress = 45">00:55 国际网球中心</span>
-              <span class="tag" style="background: rgba(255, 255, 255, 0.16); color: #fff" @click="progress = 78">01:40 温泉与桥米</span>
-            </div>
-            <button class="btn-ghost" @click="close">✕ 关闭</button>
-          </div>
-        </div>
+      <div class="card-pad flex-between">
+        <strong>{{ state.actionModal.title }}</strong>
+        <button type="button" class="btn-ghost" @click="close">关闭</button>
       </div>
+      <video
+        src="/videos/jingshan.mp4"
+        poster="/images/hero.jpg"
+        :aria-label="state.actionModal.title"
+        autoplay muted playsinline controls
+        style="display: block; width: 100%"
+      ></video>
     </div>
 
     <!-- 2. 球场摄像头实况监控 -->

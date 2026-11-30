@@ -2,10 +2,6 @@
 import { usePortalStore } from '../store/usePortalStore'
 import type { ModuleId } from '../types/portal'
 
-defineProps<{
-  overlaid?: boolean
-}>()
-
 const { state, switchModule } = usePortalStore()
 
 interface ChannelTile {
@@ -34,7 +30,7 @@ function isTileActive(id: ModuleId): boolean {
 </script>
 
 <template>
-  <nav class="top-channel-bar" :class="{ 'is-overlaid': overlaid }" aria-label="核心服务频道导航">
+  <nav class="top-channel-bar" aria-label="核心服务频道导航">
     <div class="container">
       <div class="kk-row-main">
         <button
@@ -79,7 +75,7 @@ function isTileActive(id: ModuleId): boolean {
             </svg>
           </div>
           <span class="kk-label">{{ m.label }}</span>
-          <span v-if="m.badge" class="kk-badge">{{ m.badge }}</span>
+          <span v-if="state.isStandalonePage && m.badge" class="kk-badge">{{ m.badge }}</span>
         </button>
       </div>
     </div>

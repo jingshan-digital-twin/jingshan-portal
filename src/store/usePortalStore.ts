@@ -514,6 +514,7 @@ function parseDetailFromUrl(): DetailPagePayload | null {
     if (!raw) return null
     if (raw === 'cinema') return { kind: 'cinema' }
     const [kind, id, ...options] = raw.split(':')
+    if (kind === 'news' && id && /^\d+$/.test(id)) return { kind, articleId: id }
     if (kind === 'map-point' && id && options[0]) {
       return { kind, source: id, id: decodeURIComponent(options[0]) }
     }
@@ -546,6 +547,7 @@ function parseDetailFromUrl(): DetailPagePayload | null {
 }
 
 function encodeDetailParam(payload: DetailPagePayload): string {
+  if (payload.kind === 'news') return `news:${payload.articleId}`
   if (payload.kind === 'map-point') return `map-point:${payload.source}:${encodeURIComponent(payload.id)}`
   if (payload.kind === 'tournament') return `tournament:${payload.eventId}:${payload.groupId}`
   if (payload.kind === 'hotel') {

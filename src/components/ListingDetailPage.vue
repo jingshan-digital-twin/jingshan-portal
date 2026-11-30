@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
-import { BOOKING_DATES, COURT_HOURS, formatHourRange } from '../mock/schedules'
+import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, formatHourRange } from '../mock/schedules'
 import { TOUR_VISIT_SLOTS } from '../mock/tourData'
 import { isBookingQuantity } from '../store/reservationFlow'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
@@ -213,7 +213,8 @@ function submitProductOrder() {
 }
 
 // 3. Venue court matrix state
-const venueDate = ref(BOOKING_DATES[0]!.iso)
+const courtDates = getCourtBookingDates()
+const venueDate = ref(courtDates[0]!.iso)
 const venueCells = ref<string[]>([])
 const venueBookParking = ref(true)
 const venueBookCharger = ref(true)
@@ -428,7 +429,7 @@ watch(
       selectedSpecIdx.value = 0
       prodQty.value = 1
     } else if (val?.kind === 'venue') {
-      venueDate.value = val.date ?? BOOKING_DATES[0]!.iso
+      venueDate.value = val.date ?? courtDates[0]!.iso
       venueCells.value = []
       const v = state.courts.find((c) => c.id === val.venueId)
       if (v && v.courts.length > 0) {
@@ -1190,7 +1191,7 @@ function triggerPrimaryNav() {
 
               <div class="date-strip-7 mb-16">
                 <button
-                  v-for="d in BOOKING_DATES"
+                  v-for="d in courtDates"
                   :key="d.iso"
                   type="button"
                   class="date-chip"
@@ -1584,7 +1585,7 @@ function triggerPrimaryNav() {
                   <div class="dp-ub-cell">
                     <label>打球日期</label>
                     <select v-model="venueDate">
-                      <option v-for="d in BOOKING_DATES" :key="`vd-${d.iso}`" :value="d.iso">{{ d.shortDate }} {{ d.weekday }}</option>
+                      <option v-for="d in courtDates" :key="`vd-${d.iso}`" :value="d.iso">{{ d.shortDate }} {{ d.weekday }}</option>
                     </select>
                   </div>
                   <div class="dp-ub-cell">

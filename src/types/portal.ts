@@ -412,6 +412,7 @@ export interface TourSpotVisitSelection {
 }
 
 export type DetailPagePayload =
+  | { kind: 'news'; articleId: string }
   | { kind: 'map-point'; source: string; id: string }
   | { kind: 'tournament'; eventId: string; groupId: string }
   | { kind: 'hotel'; hotelId: string; stay?: HotelStaySelection }

@@ -5,7 +5,7 @@ import MapViewToggle from '../../components/MapViewToggle.vue'
 import MultiSelectDropdown from '../../components/MultiSelectDropdown.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import ServiceCircleMap from '../../components/ServiceCircleMap.vue'
-import { BOOKING_DATES, COURT_HOURS, CUTR_BANDS, formatHourRange } from '../../mock/schedules'
+import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, CUTR_BANDS, formatHourRange } from '../../mock/schedules'
 import { CAMP_PROGRAMS, REHAB_CENTERS } from '../../mock/trainingData'
 import {
   formatDistanceMeters,
@@ -46,7 +46,8 @@ const playTabs = [
   { id: 'nearby', label: '球场周边服务', icon: 'M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07' },
   { id: 'events', label: '赛事信息', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3' },
 ] as const
-const initialPlayTab = new URLSearchParams(window.location.search).get('tab')
+const initialQuery = new URLSearchParams(window.location.search)
+const initialPlayTab = initialQuery.get('tab')
 const subView = ref<(typeof playTabs)[number]['id']>(
   initialPlayTab === 'events' || initialPlayTab === 'matchmaking' || initialPlayTab === 'nearby' ? initialPlayTab : 'courts',
 )
@@ -68,8 +69,9 @@ const activeRadius = computed<RadiusOption>({
 })
 
 // ===== 场地预约多维筛选 =====
-const venueKeyword = ref('')
-const selectedCourtDate = ref(BOOKING_DATES[0]!.iso)
+const venueKeyword = ref(state.courts.find(venue => venue.id === initialQuery.get('venue'))?.name ?? '')
+const courtDates = getCourtBookingDates()
+const selectedCourtDate = ref((courtDates.find(day => day.iso === initialQuery.get('date')) ?? courtDates[0]!).iso)
 const courtTimePeriod = ref<'全天' | '上午' | '下午' | '晚间'>('全天')
 const venueSort = ref<'distance' | 'price' | 'rating' | 'slots'>('distance')
 const selectedEnv = ref<'全部' | '室内' | '室外' | '风雨棚'>('全部')
@@ -615,7 +617,7 @@ function submitNewGame() {
           <label class="dd-field">
             <span class="dd-field-label">预约日期</span>
             <select v-model="selectedCourtDate" class="dd-select active">
-              <option v-for="d in BOOKING_DATES" :key="d.iso" :value="d.iso">
+              <option v-for="d in courtDates" :key="d.iso" :value="d.iso">
                 {{ d.weekday }}（{{ d.shortDate }}）
               </option>
             </select>
