@@ -283,7 +283,7 @@ watch(activeTournament, (t) => {
               style="background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.3); padding: 6px 12px; font-size: 13px"
               @click="backToList"
             >
-              ← 返回赛事列表
+              返回
             </button>
             <span class="tag" style="background: var(--lime); color: #0b251d">{{ activeTournament.status }}</span>
             <span class="tag" style="background: rgba(255,255,255,0.18); color: #fff">{{ activeTournament.typeBadge }}</span>

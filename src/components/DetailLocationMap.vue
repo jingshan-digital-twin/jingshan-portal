@@ -2,7 +2,7 @@
 import L from 'leaflet'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
-import { addPortalMapMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles, type MapBasemap } from './portalMap'
+import { addPortalMapMarker, centerPortalMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles, type MapBasemap } from './portalMap'
 
 const props = defineProps<{
   title: string
@@ -52,7 +52,7 @@ function renderPin() {
 
 function showLocation() {
   if (!locationMarker) return
-  map?.setView(locationMarker.getLatLng(), 15)
+  centerPortalMarker(locationMarker)
   locationMarker.openPopup()
 }
 

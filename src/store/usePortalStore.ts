@@ -1054,7 +1054,7 @@ export function usePortalStore() {
       id: `ORD-${Date.now().toString().slice(-6)}`,
       category: '场地',
       title: `${draft.venueName.split('（')[0]} · ${dateLabel}（${picked.length}小时）`,
-      subtitle: `${slotSummary}${linked ? ` ｜ 已联动：${linked}` : ''}`,
+      subtitle: `${slotSummary}${linked ? ` ｜ 已预约：${linked}` : ''}`,
       time: `${dateLabel} ${formatHourRange(picked[0]!.hour)}`,
       amount: finalPrice,
       status: '待核销',
@@ -1067,7 +1067,7 @@ export function usePortalStore() {
       fields: [
         { label: '预约日期', value: dateLabel },
         { label: '场地与时段', value: picked.map((slot) => `${slot.courtName} ${formatHourRange(slot.hour)}`).join('\n') },
-        ...(linked ? [{ label: '联动预约', value: linked }] : []),
+        ...(linked ? [{ label: '配套预约', value: linked }] : []),
         ...(discountFromPoints > 0 ? [{ label: '积分抵扣', value: '200 积分抵扣 ¥20' }] : []),
       ],
       amount: finalPrice,

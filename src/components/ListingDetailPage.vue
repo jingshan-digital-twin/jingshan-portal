@@ -594,7 +594,7 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
   if (venue.value) {
     return [
       { icon: '🏟️', title: `${venue.value.courts.length} 片专业网球场地` },
-      { icon: '🅿️', title: `联动锁位 · ${venue.value.parkingName}` },
+      { icon: '🅿️', title: `预约车位 · ${venue.value.parkingName}` },
       { icon: '🕒', title: `每日开放 ${venue.value.openHours}` },
       { icon: '🛡️', title: '开场前 2 小时免费退改' },
     ]
@@ -833,7 +833,7 @@ function submitLocalReview() {
   state.points += 20
   newReviewText.value = ''
   showReviewForm.value = false
-  showToast('真实评价发布成功！获赠 +20 金网积分')
+  showToast('评价发布成功！获赠 +20 金网积分')
 }
 
 // Price headline for sticky nav & right card
@@ -940,7 +940,7 @@ function triggerPrimaryNav() {
             :class="{ active: activeAnchor === 'dp-reviews' }"
             @click="scrollToSection('dp-reviews')"
           >
-            真实评价
+            评价
           </button>
           <button
             type="button"
@@ -969,7 +969,7 @@ function triggerPrimaryNav() {
       <!-- 2. Top Breadcrumb & Back Bar -->
       <div class="dp-breadcrumb-bar">
         <button type="button" class="dp-back-btn" @click="closeDetailPage">
-          ← 返回{{ moduleMeta.shortName }}
+          返回
         </button>
         <div class="dp-crumb-trail">
           <span class="dp-crumb-link" @click="switchModule(1)">京山网球首页</span>
@@ -1598,11 +1598,11 @@ function triggerPrimaryNav() {
 
               <div class="dp-check-list">
                 <label class="dp-check-row">
-                  <span><input v-model="venueBookParking" type="checkbox" /> 联动 {{ venue.parkingName }}</span>
+                  <span><input v-model="venueBookParking" type="checkbox" /> 预约{{ venue.parkingName }}</span>
                   <span class="tag blue">免费</span>
                 </label>
                 <label class="dp-check-row">
-                  <span><input v-model="venueBookCharger" type="checkbox" /> 联动 {{ venue.chargerName }}</span>
+                  <span><input v-model="venueBookCharger" type="checkbox" /> 预约{{ venue.chargerName }}</span>
                   <span class="tag green">锁桩</span>
                 </label>
                 <label v-if="state.points >= 200" class="dp-check-row">
@@ -1840,17 +1840,17 @@ function triggerPrimaryNav() {
       <section id="dp-reviews" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 24px">
           <h2 class="dp-h2" style="font-size: 24px">
-            <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条真实评价
+            <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价
           </h2>
           <button type="button" class="dp-outline-btn" @click="showReviewForm = !showReviewForm">
-            {{ showReviewForm ? '收起评价框' : '✏️ 写一条真实评价（+20分）' }}
+            {{ showReviewForm ? '收起评价框' : '✏️ 写一条评价（+20分）' }}
           </button>
         </div>
 
         <!-- Inline Quick Review Composer -->
         <div v-if="showReviewForm" class="dp-review-composer mb-18">
           <div class="flex-between" style="margin-bottom: 10px">
-            <strong style="font-size: 16px">发表您对「{{ displayTitle }}」的真实评价</strong>
+            <strong style="font-size: 16px">发表您对「{{ displayTitle }}」的评价</strong>
             <div class="flex-row" style="gap: 4px">
               <button
                 v-for="s in 5"

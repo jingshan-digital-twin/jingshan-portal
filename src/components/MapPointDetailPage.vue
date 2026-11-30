@@ -48,7 +48,7 @@ function navigate() {
 
 <template>
   <main class="container stage-wrap">
-    <button type="button" class="btn-ghost mb-16" @click="closeDetailPage">← 返回地图</button>
+    <button type="button" class="btn-ghost mb-16" @click="closeDetailPage">返回</button>
     <section v-if="point" class="card card-pad">
       <div class="flex-row mb-8" style="gap: 8px">
         <span class="tag green">{{ point.category }}</span>

@@ -16,7 +16,7 @@ import type { CourtVenue, RadiusOption } from '../types/portal'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import {
   addMapBadgeLabel,
-  addPortalMapMarker,
+  addPortalMapMarker, centerPortalMarker,
   bindPortalMapPopup,
   createPortalMap,
   JINGSHAN_MAP_CENTER,
@@ -195,19 +195,6 @@ function drawFocusConnector(targetLat: number, targetLng: number, distanceLabel:
   addMapBadgeLabel(focusGroup, mid, distanceLabel, 'distance')
 }
 
-function frameOriginAndTarget(targetLat: number, targetLng: number) {
-  if (!map) return
-  if (props.selectedVenue) {
-    const bounds = L.latLngBounds(
-      [props.selectedVenue.lat, props.selectedVenue.lng],
-      [targetLat, targetLng],
-    )
-    map.fitBounds(bounds, { paddingTopLeft: [56, 200], paddingBottomRight: [56, 62], maxZoom: 16, animate: false })
-  } else {
-    map.setView([targetLat, targetLng], Math.max(map.getZoom(), 15), { animate: false })
-  }
-}
-
 function resetViewToServiceCircle() {
   clearFocusHighlight(true)
   map?.closePopup()
@@ -250,7 +237,7 @@ function highlightLocationEntry(id: string, shouldFrame: boolean) {
     kind: 'amenity',
   }
   if (shouldFrame) {
-    frameOriginAndTarget(entry.lat, entry.lng)
+    centerPortalMarker(entry.marker)
   }
   if (!entry.marker.isPopupOpen()) entry.marker.openPopup()
 }
@@ -268,7 +255,11 @@ function openVenueLocation(id: string) {
     emit('select-venue', id)
     return
   }
-  venueMarkers.get(id)?.openPopup()
+  const marker = venueMarkers.get(id)
+  if (marker) {
+    centerPortalMarker(marker)
+    marker.openPopup()
+  }
 }
 
 function focusPoiOnMap(name: string, shouldFrame = true) {
@@ -286,9 +277,7 @@ function focusPoiOnMap(name: string, shouldFrame = true) {
     meta: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分 · ${poi.distanceText}`,
     kind: 'poi',
   }
-  if (shouldFrame) {
-    frameOriginAndTarget(poi.lat, poi.lng)
-  }
+  if (shouldFrame) centerPortalMarker(marker)
   if (!marker.isPopupOpen()) {
     marker.openPopup()
   }
@@ -338,7 +327,7 @@ function focusVenueFacility(kind: 'parking' | 'charger') {
     kind: 'facility',
   }
 
-  frameOriginAndTarget(lat, lng)
+  centerPortalMarker(facilityMarker)
   facilityMarker.openPopup()
 }
 
@@ -555,7 +544,7 @@ function renderCourtPois(layers: L.LayerGroup) {
 
     marker.on('click', () => {
       emit('select-poi', poi.name)
-      focusPoiOnMap(poi.name, false)
+      focusPoiOnMap(poi.name)
     })
 
     poiMarkers.set(poi.name, { marker, poi })
@@ -586,7 +575,7 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
   const meters = radiusMeters.value
   const targetZoom = meters >= 5000 ? 12 : meters >= 3000 ? 13 : meters >= 2000 ? 14 : 15
 
-  if (props.mode !== 'courts') {
+  if (props.mode !== 'courts' && !focusedVenueId) {
     if (animatePan) map.flyTo(center, targetZoom, { duration: 0.55 })
     else map.setView(center, targetZoom)
   }
@@ -610,7 +599,7 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
     }
   }
 
-  if (props.mode === 'courts' && fitCourtView) {
+  if (props.mode === 'courts' && fitCourtView && !focusedVenueId) {
     if (serviceCircle) {
       map.fitBounds(serviceCircle.getBounds(), { padding: [54, 42], maxZoom: 16, animate: false })
     } else {

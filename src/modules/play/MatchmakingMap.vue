@@ -2,7 +2,7 @@
 import L from 'leaflet'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
-import { addPortalMapMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles } from '../../components/portalMap'
+import { addPortalMapMarker, centerPortalMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles } from '../../components/portalMap'
 import { BOOKING_DATES } from '../../mock/schedules'
 import type { CourtVenue, MatchmakingGame } from '../../types/portal'
 
@@ -54,7 +54,11 @@ const items = computed(() => [
 ])
 
 function selectItem(id: string) {
-  markers.get(id)?.openPopup()
+  const marker = markers.get(id)
+  if (marker) {
+    centerPortalMarker(marker)
+    marker.openPopup()
+  }
 }
 
 function redrawMarkers() {
