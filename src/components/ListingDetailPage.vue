@@ -1799,6 +1799,27 @@ function triggerPrimaryNav() {
           </div>
         </div>
 
+        <!-- Airbnb-style Transit Strip -->
+        <div v-if="!isTourDetail" class="dp-transit-box">
+          <h3 class="dp-h3">交通方式</h3>
+          <div class="dp-transit-row">
+            <div class="flex-row" style="gap: 10px">
+              <span>高铁站 · 京山南站</span>
+              <span class="dp-transit-pill">高铁枢纽</span>
+            </div>
+            <span class="dp-transit-dist">约 6.5 公里（驾车 12 分钟）</span>
+          </div>
+          <div class="dp-transit-row">
+            <div class="flex-row" style="gap: 10px">
+              <span>核心赛场 · 京山国际网球中心</span>
+              <span class="dp-transit-pill">网球地标</span>
+            </div>
+            <span class="dp-transit-dist">
+              {{ hotel?.distanceToCourt ?? (venue ? `距您 ${venue.distanceKm} 公里` : place?.distance ?? '京山城区核心圈') }}
+            </span>
+          </div>
+        </div>
+
         <VenueNearbyMap
           v-if="venue"
           :key="venue.id"
@@ -1825,28 +1846,6 @@ function triggerPrimaryNav() {
             @navigate="triggerPrimaryNav"
           />
         </MapResultsLayout>
-        
-
-        <!-- Airbnb-style Transit Strip -->
-        <div v-if="!isTourDetail" class="dp-transit-box">
-          <h3 class="dp-h3">交通方式</h3>
-          <div class="dp-transit-row">
-            <div class="flex-row" style="gap: 10px">
-              <span>高铁站 · 京山南站</span>
-              <span class="dp-transit-pill">高铁枢纽</span>
-            </div>
-            <span class="dp-transit-dist">约 6.5 公里（驾车 12 分钟）</span>
-          </div>
-          <div class="dp-transit-row">
-            <div class="flex-row" style="gap: 10px">
-              <span>核心赛场 · 京山国际网球中心</span>
-              <span class="dp-transit-pill">网球地标</span>
-            </div>
-            <span class="dp-transit-dist">
-              {{ hotel?.distanceToCourt ?? (venue ? `距您 ${venue.distanceKm} 公里` : place?.distance ?? '京山城区核心圈') }}
-            </span>
-          </div>
-        </div>
       </section>
 
       <!-- 7. Full-Width Reviews Summary, 7-Column Breakdown, Mention Chips & 2-Column Grid (#dp-reviews) -->

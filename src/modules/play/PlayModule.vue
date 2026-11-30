@@ -423,17 +423,6 @@ const filteredGames = computed(() => {
   })
 })
 
-const filteredMgVenues = computed(() => {
-  const q = mgSearch.value.trim().toLowerCase()
-  return state.courts.filter((c) => {
-    const okVenueType =
-      mgVenueType.value === '全部' ||
-      (mgVenueType.value === '学练馆' ? c.envs.includes('室内') : c.envs.includes(mgVenueType.value))
-    const okQ = !q || c.name.toLowerCase().includes(q) || c.region.includes(q) || c.address.toLowerCase().includes(q)
-    return okVenueType && okQ
-  })
-})
-
 const pagedGames = computed(() => {
   const start = (gamePage.value - 1) * PAGE_SIZE
   return filteredGames.value.slice(start, start + PAGE_SIZE)
@@ -815,14 +804,14 @@ function submitNewGame() {
         </label>
       </div>
 
-      <!-- 地图视图：同屏展示京网陪练、同龄球友、本地球友及附近空闲场地 -->
+      <!-- 地图视图：同屏展示京网陪练、同龄球友、本地球友 -->
       <div class="mb-16">
         <div
           v-if="filteredGames.length === 0"
           class="flex-between mb-12"
           style="padding: 9px 14px; background: #fff9f2; border: 1px solid #f5d8b8; font-size: 13px; color: #7a4b15"
         >
-          <span>当前筛选条件下暂无已发布的约球局，地图已为您保留全城可约空闲场地，也可直接发起新球局。</span>
+          <span>暂无匹配的球局，可调整筛选条件或发布约球。</span>
           <div class="flex-row" style="gap: 8px; flex-shrink: 0">
             <button type="button" class="btn-ghost" style="padding: 4px 10px; font-size: 12.5px" @click="resetMgFilters">重置筛选</button>
             <button type="button" class="btn-orange" style="padding: 4px 10px; font-size: 12.5px" @click="showPublishModal = true">＋ 发布约球</button>
@@ -830,10 +819,9 @@ function submitNewGame() {
         </div>
         <MatchmakingMap
           :games="filteredGames"
-          :venues="filteredMgVenues"
+          :venues="state.courts"
           @join="joinMatchmakingGame"
           @game-detail="openGameDetail"
-          @book-venue="openVenueDetail($event)"
         />
       </div>
 

@@ -3473,7 +3473,7 @@ button {
   z-index: 1;
 }
 .dp-transit-box {
-  margin-top: 24px;
+  margin-bottom: 20px;
 }
 .dp-transit-row {
   display: flex;

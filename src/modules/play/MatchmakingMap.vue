@@ -2,7 +2,7 @@
 import L from 'leaflet'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
-import { addPortalMapMarker, centerPortalMarker, createPortalMap, JINGSHAN_MAP_CENTER, MAP_ICONS, setPortalMapTiles } from '../../components/portalMap'
+import { addPortalMapMarker, centerPortalMarker, createPortalMap, JINGSHAN_MAP_CENTER, setPortalMapTiles } from '../../components/portalMap'
 import { BOOKING_DATES } from '../../mock/schedules'
 import type { CourtVenue, MatchmakingGame } from '../../types/portal'
 
@@ -14,7 +14,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   gameDetail: [game: MatchmakingGame]
   join: [gameId: string]
-  bookVenue: [venueId: string]
 }>()
 
 const canvas = ref<HTMLDivElement>()
@@ -30,31 +29,20 @@ function roleIcon(role?: MatchmakingGame['matchRole']) {
   return '🤝'
 }
 
-const items = computed(() => [
-  ...props.games.map((g) => {
-    const dLabel = BOOKING_DATES.find((d) => d.iso === g.date)?.shortDate ?? g.date
-    const role = g.matchRole ?? '本地球友'
-    return {
-      id: g.id,
-      openDetail: () => emit('gameDetail', g),
-      badge: role,
-      level: `CUTR ${g.cutrBand}`,
-      title: g.title,
-      description: `时间：${dLabel}  ${g.startTime}–${g.endTime}`,
-      location: `场馆：${g.venueName.split(' · ')[0]}`,
-      highlight: g.joinedByMe ? '已预约' : `¥${g.feePerPerson}/人`,
-    }
-  }),
-  ...props.venues.map((v) => ({
-    id: `free-${v.id}`,
-    openDetail: () => emit('bookVenue', v.id),
-    badge: '空闲场地',
-    title: v.name.split('（')[0] ?? v.name,
-    description: `${v.openHours} · ${v.surfaces.join('/')}`,
-    location: v.address.replace('湖北省荆门市京山市', ''),
-    highlight: v.minPrice === 0 ? '公益免费' : `¥${v.minPrice}起`,
-  })),
-])
+const items = computed(() => props.games.map((g) => {
+  const dLabel = BOOKING_DATES.find((d) => d.iso === g.date)?.shortDate ?? g.date
+  const role = g.matchRole ?? '本地球友'
+  return {
+    id: g.id,
+    openDetail: () => emit('gameDetail', g),
+    badge: role,
+    level: `CUTR ${g.cutrBand}`,
+    title: g.title,
+    description: `时间：${dLabel}  ${g.startTime}–${g.endTime}`,
+    location: `场馆：${g.venueName.split(' · ')[0]}`,
+    highlight: g.joinedByMe ? '已预约' : `¥${g.feePerPerson}/人`,
+  }
+}))
 
 function selectItem(id: string) {
   const marker = markers.get(id)
@@ -108,30 +96,6 @@ function redrawMarkers() {
     markers.set(g.id, marker)
   }
 
-  for (const v of props.venues) {
-    const key = `free-${v.id}`
-    const totalFree = v.slots.reduce((s, slot) => s + slot.remaining, 0)
-    const marker = addPortalMapMarker(markerLayer, [v.lat, v.lng], {
-      title: `附近空闲场地 · ${v.name.split('（')[0]}`,
-      icon: MAP_ICONS.court,
-      label: `空闲场 · 余${totalFree}时段`,
-      photo: v.photo,
-      description: `${v.address} · ${v.priceDesc}`,
-      highlight: v.minPrice === 0 ? '公益免费可约' : `会员价 ¥${v.minPrice} 起`,
-      actions: [
-        {
-          label: '查看详情与订场',
-          run: () => emit('bookVenue', v.id),
-        },
-      ],
-    }, 300)
-    marker.on('popupopen', () => { selectedId.value = key })
-    marker.on('popupclose', () => {
-      if (selectedId.value === key) selectedId.value = undefined
-    })
-    markers.set(key, marker)
-  }
-
   if (markers.size) {
     const bounds = L.latLngBounds([...markers.values()].map((m) => m.getLatLng()))
     map.fitBounds(bounds, { padding: [46, 54], maxZoom: 15, animate: false })
@@ -160,7 +124,7 @@ onUnmounted(() => map?.remove())
     class="matchmaking-results"
     :items="items"
     :selected-id="selectedId"
-    list-label="水平匹配结果与空闲场地"
+    list-label="同城约球匹配结果"
     empty-text="当前条件下暂无匹配约球对象"
     @select="selectItem"
   >
@@ -170,7 +134,6 @@ onUnmounted(() => map?.remove())
         <span>🎯 京网陪练</span>
         <span>👦 同龄球友</span>
         <span>🤝 本地球友</span>
-        <span>🎾 附近空闲场地</span>
       </div>
       <p v-if="basemapUnavailable" class="portal-map-notice" role="status">暂时无法加载地图底图</p>
     </div>
