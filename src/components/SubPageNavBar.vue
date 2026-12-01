@@ -21,7 +21,7 @@ const moduleVisualMap: Record<ModuleId, { bg: string; desc: string }> = {
   10: { bg: 'linear-gradient(135deg,#0E8F67,#085F44)', desc: '全城公共便民配套服务查询' },
   11: { bg: 'linear-gradient(135deg,#0E8F67,#085F44)', desc: '球友口碑打卡评价、12345 投诉分办与商家信用公示' },
   12: { bg: 'linear-gradient(135deg,#1C6FE3,#114BA3)', desc: '政务、文旅、赛事、出行第三方官方小程序免登直连' },
-  13: { bg: 'linear-gradient(135deg,#D89922,#A66D09)', desc: '会员权益、金网积分、电子票根与全部服务订单管理' },
+  13: { bg: 'linear-gradient(135deg,#D89922,#A66D09)', desc: '会员权益、京网积分、电子票根与全部服务订单管理' },
 }
 
 const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
@@ -37,7 +37,7 @@ const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
   10: ['便民配套查询'],
   11: [`${state.posts.length}条精选口碑`, `${state.complaints.length}条办结记录`, '12345自动分办'],
   12: ['政务/文旅/支付', '网球记同步', '统一身份认证'],
-  13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 金网积分`, `${activeOrdersCount.value} 笔有效订单`],
+  13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 京网积分`, `${activeOrdersCount.value} 笔有效订单`],
 }))
 
 const currentVisual = computed(() => moduleVisualMap[state.activeModule] ?? moduleVisualMap[1])

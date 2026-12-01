@@ -4,7 +4,7 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import { PRODUCT_CATALOG } from '../../mock/details'
 import { usePortalStore } from '../../store/usePortalStore'
 
-const { state, memberTier, switchModule, openProductDetail, openPhoto, openNavigation } = usePortalStore()
+const { state, memberTier, openProductDetail, openPhoto, openNavigation } = usePortalStore()
 
 const productOrdersCount = computed(
   () => state.orders.filter((o) => o.category === '商品' && o.status !== '已取消').length,
@@ -312,9 +312,6 @@ watch(visibleStores, () => {
             <strong>{{ productOrdersCount }} 单</strong>
           </div>
         </div>
-        <button type="button" class="btn-primary shop-profile-cta" @click="switchModule(13)">
-          个人中心看积分
-        </button>
       </div>
 
       <div class="card filter-workbench shop-filter-compact">
@@ -579,11 +576,6 @@ watch(visibleStores, () => {
   width: 1px;
   height: 16px;
   background: var(--line);
-}
-.shop-profile-cta {
-  padding: 7px 14px;
-  font-size: 13px;
-  flex-shrink: 0;
 }
 .shop-pts-chip {
   font-size: 11.5px;

@@ -1,71 +1,53 @@
 <script setup lang="ts">
 import StarText from '../../components/StarText.vue'
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
+import practicePartners from "../../mock/practicePartners.json"
+import { computed, reactive, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { BOOKING_DATES, formatHourRange } from '../../mock/schedules'
 import {
   CAMP_PROGRAMS,
   INITIAL_CLUBS,
-  INITIAL_YOUTH_TOURNAMENTS,
   REHAB_CENTERS,
   rehabDetail,
   campDetail,
   type TennisClub,
-  type YouthTournament,
 } from '../../mock/trainingData'
-import { isBookingQuantity, requestReservation } from '../../store/reservationFlow'
+import { isBookingQuantity } from '../../store/reservationFlow'
 import { usePortalStore } from '../../store/usePortalStore'
 import type { GroupClassItem, PrivateCoach } from '../../types/portal'
 
 const {
   state,
-  switchModule,
   openPhoto,
   openNavigation,
+  openDetailPage,
   openActionModal,
   createQuickOrder,
-  runUpgradeTest,
-  showToast,
 } = usePortalStore()
 
-// 主分区切换：课程培训 / 成长进阶 / 认证机构
 const initialParams = new URLSearchParams(window.location.search)
-const initialViewParam = initialParams.get('view')
-const trainView = ref<'courses' | 'growth' | 'institutions'>(
-  initialViewParam === 'growth' || initialViewParam === 'institutions' ? initialViewParam : 'courses',
+const initialView = initialParams.get('view')
+const trainView = ref<'institutions' | 'courses' | 'partners'>(
+  initialView === 'courses' || initialView === 'growth' || initialParams.get('section') === 'tournaments'
+    ? 'courses' : initialView === 'partners' ? 'partners' : 'institutions',
 )
-
-onMounted(() => {
-  const params = new URLSearchParams(window.location.search)
-  const v = params.get('view')
-  if (v === 'growth' || v === 'institutions' || v === 'courses') {
-    trainView.value = v
-  }
-  if (params.get('section') === 'tournaments') {
-    trainView.value = 'growth'
-    nextTick(() => {
-      window.setTimeout(() => {
-        document.getElementById('youthTournamentsAnchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 60)
-    })
-  }
-})
 
 // ===== 1. 日常约课（团体课 / 私教课 7日日历） =====
 const lessonMode = ref<'group' | 'private'>('group')
-const selectedDate = ref(BOOKING_DATES[0]!.iso)
-const showAllDatesForGroup = ref(false)
+const selectedDate = ref('week')
 const groupCat = ref<'全部' | '零基础入门' | '多球强化' | '双打战术' | '发球专项'>('全部')
 const groupLevel = ref<'全部' | '零基础' | 'CUTR 2.0-3.0' | 'CUTR 3.0-4.0' | '青少年'>('全部')
 const groupPeriod = ref<'全天' | '上午' | '下午' | '晚间'>('全天')
-const coachTier = ref<'全部' | '省网校国家级' | '金网5.0' | 'CTA高级'>('全部')
+const coachTier = ref<'全部' | '省网校国家级' | '京网5.0' | 'CTA高级'>('全部')
 const coachSpecialty = ref<'全部' | '零基础启蒙' | '发球提速' | '网前截击' | '比赛实战' | '青少年'>('全部')
 const coachVenue = ref<string>('全部')
 
-const currentDateObj = computed(
-  () => BOOKING_DATES.find((d) => d.iso === selectedDate.value) ?? BOOKING_DATES[0]!,
-)
+const scheduleDates = computed(() => selectedDate.value === 'week'
+  ? BOOKING_DATES
+  : BOOKING_DATES.filter(day => day.iso === selectedDate.value))
+const scheduleLabel = computed(() => selectedDate.value === 'week'
+  ? `未来7天（${BOOKING_DATES[0]!.shortDate}–${BOOKING_DATES[6]!.shortDate}）`
+  : scheduleDates.value[0]?.fullTitle ?? '')
 
 function matchPeriod(startTime: string, period: '全天' | '上午' | '下午' | '晚间') {
   const h = Number(startTime.split(':')[0])
@@ -83,7 +65,7 @@ const campPage = ref(1)
 const filteredGroupClasses = computed(() => {
   const q = groupKeyword.value.trim().toLowerCase()
   return state.groupClasses.filter((cls) => {
-    const okDate = showAllDatesForGroup.value || cls.date === selectedDate.value
+    const okDate = scheduleDates.value.some(day => day.iso === cls.date)
     const okCat = groupCat.value === '全部' || cls.category === groupCat.value
     const okLevel = groupLevel.value === '全部' || cls.level === groupLevel.value
     const okPeriod = matchPeriod(cls.startTime, groupPeriod.value)
@@ -94,7 +76,8 @@ const filteredGroupClasses = computed(() => {
 
 const pagedGroupClasses = computed(() => {
   const start = (groupPage.value - 1) * PAGE_SIZE
-  return filteredGroupClasses.value.slice(start, start + PAGE_SIZE)
+  if (filteredGroupClasses.value.length) return filteredGroupClasses.value.slice(start, start + PAGE_SIZE)
+  return state.groupClasses.filter(cls => BOOKING_DATES.some(day => day.iso === cls.date)).slice(0, PAGE_SIZE)
 })
 
 watch(filteredGroupClasses, () => {
@@ -154,69 +137,6 @@ function enrollCamp(item: (typeof CAMP_PROGRAMS)[number]) {
 // ===== 3. 认证俱乐部（介绍 / 课程销售 / 评价与在线发评） =====
 const clubs = reactive<TennisClub[]>(structuredClone(INITIAL_CLUBS))
 
-// ===== 4. 湖北省网球学校报名咨询通道 + 五维评测 =====
-const selectedOrg = ref('湖北省网球学校评测中心')
-const schoolForm = reactive({
-  track: '小学/初中网球特长生招生',
-  studentName: '',
-  age: '' as number | '',
-  level: '',
-  visitDate: BOOKING_DATES[0]!.iso,
-  phone: '',
-})
-const schoolInquiryHistory = ref<{ id: string; track: string; studentName: string; visitDate: string }[]>([])
-
-function submitSchoolInquiry() {
-  if (!schoolForm.studentName.trim() || !schoolForm.phone.trim()) {
-    showToast('请填写学员姓名和家长联系电话，方便省网校招生老师联系您')
-    return
-  }
-  if (schoolForm.age !== '' && !isBookingQuantity(schoolForm.age)) {
-    showToast('请输入有效的学员年龄')
-    return
-  }
-  if (!schoolForm.visitDate || schoolForm.visitDate < BOOKING_DATES[0]!.iso) {
-    showToast('请选择有效的意向到访日期')
-    return
-  }
-  const application = { ...schoolForm, studentName: schoolForm.studentName.trim(), phone: schoolForm.phone.trim() }
-  return requestReservation({
-    title: '湖北省网球学校招生咨询',
-    fields: [
-      { label: '咨询项目', value: application.track },
-      { label: '学员姓名', value: application.studentName },
-      ...(application.age ? [{ label: '年龄', value: `${application.age} 岁` }] : []),
-      ...(application.level ? [{ label: '网球基础', value: application.level }] : []),
-      { label: '到访日期', value: application.visitDate },
-      { label: '联系电话', value: application.phone },
-    ],
-    successTitle: '咨询申请已提交',
-    successMessage: '请留意联系电话，等候招生办确认探校与试训安排。',
-  }, () => {
-    const code = `HBTW-${Date.now().toString().slice(-4)}`
-    schoolInquiryHistory.value.unshift({
-      id: code,
-      track: application.track,
-      studentName: application.studentName,
-      visitDate: application.visitDate,
-    })
-    schoolForm.studentName = ''
-    schoolForm.phone = ''
-    schoolForm.age = ''
-    schoolForm.level = ''
-  })
-}
-
-// ===== 5. 青少年网球比赛 =====
-const youthGroupFilter = ref<'全部' | 'U8/U10' | 'U12/U14' | 'U16/U18'>('全部')
-const youthTournaments = reactive<YouthTournament[]>(structuredClone(INITIAL_YOUTH_TOURNAMENTS))
-
-const visibleYouthTournaments = computed(() =>
-  youthGroupFilter.value === '全部'
-    ? youthTournaments
-    : youthTournaments.filter((t) => t.groupTag === youthGroupFilter.value),
-)
-
 // ===== 6. 详情页跳转 =====
 function openGroupClassDetail(cls: GroupClassItem) {
   const dateLabel = BOOKING_DATES.find((d) => d.iso === cls.date)?.shortDate ?? cls.date
@@ -251,7 +171,7 @@ function openGroupClassDetail(cls: GroupClassItem) {
 }
 
 function openCoachDetail(coach: PrivateCoach) {
-  const dateLabel = currentDateObj.value.shortDate
+  const dateLabel = scheduleLabel.value
   openPhoto({
     title: `${coach.name} · ${coach.title}`,
     category: `私教 1对1 · ${coach.tier}`,
@@ -269,12 +189,12 @@ function openCoachDetail(coach: PrivateCoach) {
     address: coach.venueName,
     tags: [coach.tier, coach.specialty, ...coach.tags],
     hotItemsTitle: `🕒 ${dateLabel} 私教 1对1 可约时段`,
-    hotItems: coach.availableHours.map((h) => ({
-      name: `${dateLabel} ${formatHourRange(h)} · 1对1专属指导`,
+    hotItems: scheduleDates.value.flatMap(day => coach.availableHours.map(h => ({
+      name: `${day.shortDate} ${formatHourRange(h)} · 1对1专属指导`,
       price: `会员价 ¥${coach.memberPrice}`,
       tag: `${coach.specialty} · 60分钟`,
       desc: `门市价 ¥${coach.price}/小时 · 授课场馆：${coach.venueName}`,
-    })),
+    }))),
     reviews: [
       { user: '武汉进阶球友', origin: '武汉', score: 5.0, date: '2026-11-23', content: `跟着${coach.name}上了两节${coach.specialty}专项课，发力逻辑一下就通了！` },
     ],
@@ -285,7 +205,7 @@ function openSchoolDetail() {
   openPhoto({
     title: '湖北省网球学校（京山）',
     category: '官方体教融合示范校',
-    photo: '/images/coach_2.jpg',
+    photo: '/images/hubei-tennis-school.png',
     rating: 5.0,
     reviewCount: 512,
     subtitle: '🎓 湖北省体育局与京山市人民政府共建 · 全国体教融合示范校',
@@ -314,38 +234,16 @@ function openSchoolDetail() {
   })
 }
 
-function openTournamentDetail(t: YouthTournament) {
-  openPhoto({
-    title: t.name,
-    category: `青少年网球比赛 · ${t.levelBadge}`,
-    photo: '/images/tournament_1.jpg',
-    rating: 4.9,
-    subtitle: `${t.groupTag} ｜ ${t.dateRange} ｜ ${t.surface}`,
-    intro: `${t.desc} 比赛场地：${t.venue}（${t.surface}），当前剩余 ${t.quotaRemain} 个参赛席位，完赛可获 +${t.pointsReward} 金网积分。`,
-    openHours: t.dateRange,
-    priceInfo: t.fee === 0 ? '免费报名' : `¥${t.fee} / 人`,
-    priceNum: t.fee,
-    priceUnit: ' / 人',
-    actionKind: 'camp',
-    orderCategory: '门票',
-    address: t.venue,
-    tags: [t.groupTag, t.levelBadge, t.surface, t.status],
-    hotItemsTitle: '🏆 选择参赛项目报名',
-    hotItems: [
-      {
-        name: `${t.groupTag} 单打组报名`,
-        price: t.fee === 0 ? '免费报名' : `¥${t.fee}`,
-        tag: `${t.dateRange} · 余 ${t.quotaRemain} 席`,
-        desc: `比赛场馆：${t.venue}（${t.surface}），完赛积 +${t.pointsReward} 金网积分`,
-      },
-      {
-        name: `${t.groupTag} 双打组报名`,
-        price: t.fee === 0 ? '免费报名' : `¥${t.fee}`,
-        tag: `${t.dateRange} · 支持搭档组队`,
-        desc: `比赛场馆：${t.venue}（${t.surface}），完赛同步刷新 CTJ 与五维积分`,
-      },
-    ],
-    reviews: [],
+function openSchoolNavigation() {
+  openNavigation({
+    placeName: '湖北省网球学校',
+    address: '湖北省荆门市京山市温泉街道网球大道8号（湖北省网球学校）',
+    phone: '0724-7228866',
+    lng: 113.1235,
+    lat: 31.0251,
+    distance: '城区直达',
+    driveMin: '约 8 分钟',
+    tip: '支持预约实地探校与试训，周一至周日 08:30–17:30 开放咨询',
   })
 }
 
@@ -393,8 +291,20 @@ function openClubDetail(club: TennisClub) {
 
 <template>
   <section class="training-compact">
-    <!-- 满宽分段切换：课程培训 / 成长进阶 / 认证机构 -->
     <div class="module-mode-bar tr-mode-bar" role="group" aria-label="培训服务">
+      <button
+        type="button"
+        class="module-mode-btn"
+        :aria-pressed="trainView === 'institutions'"
+        @click="trainView = 'institutions'"
+      >
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        <span>官方机构</span>
+      </button>
+
       <button
         type="button"
         class="module-mode-btn"
@@ -414,51 +324,30 @@ function openClubDetail(club: TennisClub) {
       <button
         type="button"
         class="module-mode-btn"
-        :aria-pressed="trainView === 'growth'"
-        @click="trainView = 'growth'"
+        :aria-pressed="trainView === 'partners'"
+        @click="trainView = 'partners'"
       >
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-          <path d="M4 22h16" />
-          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </svg>
-        <span>成长进阶</span>
-      </button>
-
-      <button
-        type="button"
-        class="module-mode-btn"
-        :aria-pressed="trainView === 'institutions'"
-        @click="trainView = 'institutions'"
-      >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-        <span>认证机构</span>
+        <span>私人陪练</span>
       </button>
     </div>
 
-    <!-- ===== 一、课程培训（日常约课排期 + 训练营/研学/团建） ===== -->
+    <!-- 课程培训 -->
     <template v-if="trainView === 'courses'">
       <!-- 1. 日常团体课 / 私教课 7日日历约课 -->
       <div>
         <div class="card filter-workbench tr-filter-bar">
           <div class="dd-filter-top">
             <div class="flex-row" style="gap: 10px">
-              <strong class="tr-sec-title">📅 日常约课排期：{{ currentDateObj.fullTitle }}</strong>
+              <strong class="tr-sec-title">📅 日常约课排期：{{ scheduleLabel }}</strong>
               <div class="seg-group tr-seg">
                 <button :class="{ active: lessonMode === 'group' }" @click="lessonMode = 'group'">团体课</button>
                 <button :class="{ active: lessonMode === 'private' }" @click="lessonMode = 'private'">私教1对1</button>
               </div>
             </div>
-            <label v-if="lessonMode === 'group'" class="m-tab tr-toggle-chip" :class="{ active: showAllDatesForGroup }">
-              <input v-model="showAllDatesForGroup" type="checkbox" style="display: none" />
-              {{ showAllDatesForGroup ? '✔ 近7日全部课程' : '按所选日期查看' }}
-            </label>
           </div>
 
           <div v-if="lessonMode === 'group'" class="dd-filter-grid cols-5 tr-filter-grid">
@@ -467,8 +356,8 @@ function openClubDetail(club: TennisClub) {
               <select
                 v-model="selectedDate"
                 class="dd-select active"
-                @change="showAllDatesForGroup = false"
               >
+                <option value="week">未来7天（含今天）</option>
                 <option v-for="d in BOOKING_DATES" :key="d.iso" :value="d.iso">
                   {{ d.weekday }}（{{ d.shortDate }}）
                 </option>
@@ -520,6 +409,7 @@ function openClubDetail(club: TennisClub) {
             <label class="dd-field">
               <span class="dd-field-label">约课日期</span>
               <select v-model="selectedDate" class="dd-select active">
+                <option value="week">未来7天（含今天）</option>
                 <option v-for="d in BOOKING_DATES" :key="d.iso" :value="d.iso">
                   {{ d.weekday }}（{{ d.shortDate }}）
                 </option>
@@ -531,7 +421,7 @@ function openClubDetail(club: TennisClub) {
               <select v-model="coachTier" class="dd-select" :class="{ active: coachTier !== '全部' }">
                 <option value="全部">全部等级</option>
                 <option value="省网校国家级">省网校国家级</option>
-                <option value="金网5.0">金网5.0</option>
+                <option value="京网5.0">京网5.0</option>
                 <option value="CTA高级">CTA高级</option>
               </select>
             </label>
@@ -560,20 +450,21 @@ function openClubDetail(club: TennisClub) {
         <!-- 团体课结果：紧凑 3 列网格 -->
         <div v-if="lessonMode === 'group'">
           <div v-if="filteredGroupClasses.length === 0" class="card tr-empty">
-            <strong style="font-size: 15px; display: block; margin-bottom: 8px">当前日期与筛选条件下暂无团体课</strong>
+            <strong style="font-size: 15px; display: block; margin-bottom: 8px">当前筛选无匹配课程，以下为未来7天的其他团体课</strong>
             <button
               class="btn-primary tr-btn-sm"
               @click="
-                showAllDatesForGroup = true;
+                selectedDate = 'week';
+                groupKeyword = '';
                 groupCat = '全部';
                 groupLevel = '全部';
                 groupPeriod = '全天'
               "
             >
-              查看近7日全部团体课
+              查看未来7天全部团体课
             </button>
           </div>
-          <div v-else>
+          <div>
             <div class="tr-grid-3">
               <div
                 v-for="cls in pagedGroupClasses"
@@ -636,7 +527,7 @@ function openClubDetail(club: TennisClub) {
                   <span class="tag green tr-tag">{{ coach.tier }}</span>
                   <span class="tag blue tr-tag">{{ coach.specialty }}</span>
                 </div>
-                <div class="tr-card-meta tr-clamp-1">📍 {{ coach.venueName }} · 可约 {{ coach.availableHours.length }} 个时段</div>
+                <div class="tr-card-meta tr-clamp-1">📍 {{ coach.venueName }} · 可约 {{ scheduleDates.length * coach.availableHours.length }} 个时段</div>
               </div>
             </div>
             <div class="tr-card-foot card-price-actions">
@@ -749,144 +640,134 @@ function openClubDetail(club: TennisClub) {
           @update:page="campPage = $event"
         />
       </div>
+
     </template>
 
-    <!-- ===== 二、成长进阶（省网校招生 + 五维能力评测 + 青少年赛事） ===== -->
-    <template v-else-if="trainView === 'growth'">
-      <div class="tr-grid-2">
-        <!-- 湖北省网球学校直通咨询通道 -->
-        <div class="card" style="border: 1.5px solid #0d7278">
-          <div class="photo-box" style="height: 112px; cursor: pointer" @click="openSchoolDetail">
-            <img src="/images/coach_2.jpg" alt="湖北省网球学校" />
+    <section v-else-if="trainView === 'partners'" class="partner-grid" aria-label="私人陪练名录">
+      <article v-for="person in practicePartners" :key="person.name" class="partner-card">
+        <header class="partner-identity">
+          <img :src="person.photo" :alt="person.name" loading="lazy" />
+          <div>
+            <h3>{{ person.name }}</h3>
+            <p>{{ person.club }}</p>
+            <span class="partner-level">{{ person.qualifications.find(q => q.startsWith('NTRP')) }}</span>
           </div>
-          <div style="padding: 12px 15px">
-            <div class="flex-between" style="margin-bottom: 8px">
-              <div class="listing-title-row">
-                <strong style="font-size: 16px; cursor: pointer" @click="openSchoolDetail">湖北省网球学校 · 招生与探校咨询</strong>
-                <span class="listing-badge">🎓 湖北省网球学校 · 官方招生通道</span>
-              </div>
-              <span class="rating-pill"><span class="gold-star">★</span> 5.0</span>
-            </div>
-
-            <div class="grid-2" style="gap: 10px; margin-bottom: 10px">
-              <label class="dd-field">
-                <span class="dd-field-label">咨询项目</span>
-                <select v-model="schoolForm.track" class="f-input tr-input-sm">
-                  <option>小学/初中网球特长生招生</option>
-                  <option>高中体教融合单招冲刺班</option>
-                  <option>寒暑假 7 天体验营插班咨询</option>
-                  <option>家长实地探校与试训预约</option>
-                </select>
-              </label>
-              <label class="dd-field">
-                <span class="dd-field-label">意向探校日期</span>
-                <input v-model="schoolForm.visitDate" type="date" :min="BOOKING_DATES[0]!.iso" class="f-input tr-input-sm" />
-              </label>
-            </div>
-            <div class="grid-2" style="gap: 10px; margin-bottom: 14px">
-              <input v-model="schoolForm.studentName" class="f-input tr-input-sm" placeholder="学员姓名 *" aria-label="学员姓名" />
-              <input v-model.number="schoolForm.age" type="number" min="1" step="1" class="f-input tr-input-sm" placeholder="年龄（选填）" aria-label="学员年龄" />
-              <input v-model.trim="schoolForm.level" class="f-input tr-input-sm" placeholder="网球基础（选填）" aria-label="网球基础" />
-              <input v-model="schoolForm.phone" type="tel" class="f-input tr-input-sm" placeholder="家长电话 *" aria-label="家长电话" />
-            </div>
-
-            <div class="flex-between" style="gap: 8px">
-              <span style="font-size: 12.5px; color: #0d7278; font-weight: 700">
-                {{ schoolInquiryHistory.length > 0 ? `✅ 最近回执：${schoolInquiryHistory[0]?.id}` : '📞 招生热线：0724-7228866' }}
-              </span>
-              <div class="flex-row" style="gap: 6px">
-                <button class="btn-ghost tr-btn-sm" @click="openSchoolDetail">学校详情</button>
-                <button class="btn-primary tr-btn-sm" style="background: #0d7278" @click="submitSchoolInquiry">
-                  提交咨询单
-                </button>
-              </div>
-            </div>
-          </div>
+        </header>
+        <div class="partner-skills">
+          <h4>擅长项目</h4>
+          <ul>
+            <li v-for="skill in person.skills.split('·')" :key="skill">{{ skill }}</li>
+          </ul>
         </div>
+        <footer>
+          <a :href="'tel:' + person.phone" :aria-label="'致电' + person.name + '约球'">电话约球</a>
+          <button type="button" :aria-label="'查看' + person.name + '的详情'"
+            @click="openDetailPage({ kind: 'practice-game', name: person.name })">查看详情</button>
+        </footer>
+      </article>
+    </section>
 
-        <!-- 五维能力评测与晋升 -->
-        <div class="card" style="background: linear-gradient(135deg, #f1faf6, #ffffff); border: 1.5px solid var(--primary)">
-          <div style="padding: 13px 16px; display: grid; grid-template-columns: 1fr 205px; gap: 12px; align-items: center; height: 100%">
-            <div>
-              <span class="tag green tr-tag" style="margin-bottom: 6px">🏅 官方五维评测</span>
-              <div style="font-size: 16.5px; font-weight: 900; margin-bottom: 4px">网球能力评测 & 晋升测试</div>
-              <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px">
-                复测实时刷新能力图，自动同步约球等级
-              </div>
-              <select v-model="selectedOrg" class="f-input tr-input-sm" style="margin-bottom: 10px">
-                <option>湖北省网球学校评测中心</option>
-                <option>京山国际网球中心官方认证点</option>
-              </select>
-              <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
-                <button class="btn-orange tr-btn-sm" @click="runUpgradeTest(selectedOrg, true)">晋升复测（200分抵扣）</button>
-                <button class="btn-ghost tr-btn-sm" @click="switchModule(13)">能力档案</button>
-              </div>
+    <!-- 官方机构 -->
+    <template v-else>
+      <section class="school-feature" aria-labelledby="school-name">
+        <button type="button" class="school-media" aria-label="查看湖北省网球学校详情" @click="openSchoolDetail">
+          <img class="school-photo" src="/images/hubei-tennis-school.png" width="536" height="402" alt="湖北省网球学校校门" />
+          <span class="school-photo-badge">
+            <span class="school-badge-dot" aria-hidden="true" />
+            全国体教融合示范校
+          </span>
+        </button>
+
+        <div class="school-heading">
+          <div class="school-info-card">
+            <div class="school-head-top">
+              <h2 id="school-name">湖北省网球学校</h2>
+              <p class="school-address">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                京山市温泉街道网球大道8号
+              </p>
             </div>
-            <div>
-              <AbilityRadarChart :ability="state.ability" :level="state.abilityLevel" />
-            </div>
+
+            <dl class="school-contacts">
+              <div class="school-contact-group school-contact-hotline">
+                <dt>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                  招生热线
+                </dt>
+                <dd class="school-hotline-num"><a href="tel:07247228866">0724-7228866</a></dd>
+                <dd class="school-contact-note">每日 08:30–17:30 接听咨询</dd>
+              </div>
+              <div class="school-contact-group school-contact-teachers">
+                <dt>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  联系老师
+                </dt>
+                <dd class="school-teacher-row">
+                  <span class="school-teacher-name">蔡教练</span>
+                  <a href="tel:15872999230">158 7299 9230</a>
+                </dd>
+                <dd class="school-teacher-row">
+                  <span class="school-teacher-name">郑教练</span>
+                  <a href="tel:13554251097">135 5425 1097</a>
+                </dd>
+              </div>
+            </dl>
           </div>
-        </div>
-      </div>
 
-      <!-- 青少年网球比赛专区 -->
-      <div id="youthTournamentsAnchor" class="card" style="padding: 13px 16px; scroll-margin-top: 96px">
-        <div class="flex-between" style="padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line)">
-          <strong class="tr-sec-title">🏆 青少年网球比赛</strong>
-          <div class="flex-row" style="gap: 6px">
-            <button
-              v-for="g in (['全部', 'U8/U10', 'U12/U14', 'U16/U18'] as const)"
-              :key="g"
-              class="filter-pill"
-              style="padding: 4px 10px; font-size: 12.5px"
-              :class="{ active: youthGroupFilter === g }"
-              @click="youthGroupFilter = g"
-            >
-              {{ g === '全部' ? '全部年龄组' : `${g} 组` }}
+          <div class="school-actions">
+            <button type="button" class="btn-primary school-detail-btn" @click="openSchoolDetail">
+              查看学校详情
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+            <button type="button" class="btn-ghost school-nav-btn" @click="openSchoolNavigation">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" />
+              </svg>
+              导航到校
             </button>
           </div>
         </div>
 
-        <div class="tr-grid-2">
-          <div
-            v-for="t in visibleYouthTournaments"
-            :key="t.id"
-            style="border: 1px solid var(--line); background: #fafdfc; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px"
-          >
-            <div>
-              <div class="flex-between" style="margin-bottom: 5px">
-                <div class="flex-row" style="gap: 5px">
-                  <span class="tag green tr-tag">{{ t.groupTag }}</span>
-                  <span class="tag tr-tag" :class="t.status === '火热进行中' ? 'red' : 'orange'">{{ t.status }}</span>
-                </div>
-                <span style="font-size: 12.5px; color: var(--primary); font-weight: 800">余 {{ t.quotaRemain }} 席</span>
-              </div>
-              <strong
-                class="tr-card-title tr-clamp-1"
-                style="margin-bottom: 4px; cursor: pointer"
-                :title="t.name"
-                @click="openTournamentDetail(t)"
-              >
-                {{ t.name }}
-              </strong>
-              <div class="tr-card-meta tr-clamp-1">
-                📅 {{ t.dateRange }} ｜ 📍 {{ t.venue }}
-              </div>
-            </div>
-
-            <div class="card-price-actions" style="padding-top: 8px; border-top: 1px dashed var(--line)">
-              <strong style="font-size: 17px; color: var(--accent)">{{ t.fee === 0 ? '免费' : `¥${t.fee}` }}</strong>
-              <button class="btn-primary tr-btn-sm" @click="openTournamentDetail(t)">
-                详情与报名
-              </button>
-            </div>
+        <aside class="school-registration" aria-label="2026年预招生登记">
+          <div class="school-reg-header">
+            <span class="school-reg-tag">官方通道</span>
+            <h3>2026年预招生登记</h3>
           </div>
-        </div>
-      </div>
-    </template>
+          <a
+            class="school-qr-frame"
+            href="/images/hubei-tennis-school-registration.png"
+            target="_blank"
+            rel="noopener"
+            aria-label="查看报名二维码原图"
+            title="点击查看高清二维码"
+          >
+            <img src="/images/hubei-tennis-school-registration.png" width="184" height="184" alt="湖北省网球学校2026年预招生登记二维码" />
+          </a>
+          <p class="school-reg-tip">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+            </svg>
+            扫码填写报名信息
+          </p>
+        </aside>
+      </section>
 
-    <!-- ===== 三、认证机构（官方认证俱乐部 + 运动康复机构） ===== -->
-    <template v-else>
       <!-- 1. 认证网球俱乐部 -->
       <div>
         <div class="card flex-between tr-sec-bar">
@@ -1006,6 +887,387 @@ function openClubDetail(club: TennisClub) {
 </template>
 
 <style scoped>
+.partner-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 264px), 1fr)); gap: 16px; }
+.partner-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.partner-identity { display: flex; align-items: center; gap: 14px; }
+.partner-identity img { width: 66px; height: 80px; flex: none; object-fit: cover; object-position: center 25%; border-radius: 9px; }
+.partner-identity h3 { margin: 0; font-size: 19px; }
+.partner-identity p { margin: 3px 0 6px; color: var(--ink-2); font-size: 13px; }
+.partner-level { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; background: #e2f1e9; color: #195b40; font: 650 12px/1.4 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.partner-skills h4 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: #5a6c62; }
+.partner-skills ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.partner-skills li { padding: 3px 8px; border-radius: 5px; background: #f2f4f3; color: #364b41; font-size: 13px; line-height: 1.5; }
+.partner-card footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+.partner-card footer :is(a, button) { display: inline-flex; justify-content: center; align-items: center; min-height: 38px; border: 1px solid transparent; border-radius: 8px; text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.partner-card footer a { border-color: #c5d9ce; color: #225c43; background: #fff; }
+.partner-card footer a:hover { background: #f0f6f2; }
+.partner-card footer button { color: white; background: #116448; }
+.partner-card footer button:hover { background: #0a4c35; }
+.partner-card footer :focus-visible { outline: 2px solid #267b5b; outline-offset: 3px; }
+.school-feature {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(272px, 344px) minmax(0, 1fr) 220px;
+  align-items: stretch;
+  gap: 20px;
+  padding: 18px 20px;
+  border: 1px solid #d2e4da;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 72% -10%, rgba(11, 115, 82, 0.055), transparent 52%),
+    linear-gradient(125deg, #ffffff 0%, #ffffff 56%, #f1f8f4 100%);
+  box-shadow: 0 4px 20px rgba(11, 66, 48, 0.055), 0 1px 3px rgba(11, 66, 48, 0.03);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.school-feature::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #0b7352 0%, #179b6f 62%, #d59d2a 100%);
+}
+.school-feature:hover {
+  border-color: #b7d5c6;
+  box-shadow: 0 10px 28px rgba(11, 66, 48, 0.085), 0 2px 6px rgba(11, 66, 48, 0.04);
+}
+.school-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 244px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid rgba(15, 38, 31, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e9f2ee;
+  box-shadow: 0 6px 18px rgba(15, 38, 31, 0.09);
+  cursor: pointer;
+}
+.school-media:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.school-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.school-media:hover .school-photo {
+  transform: scale(1.035);
+}
+.school-photo-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(11, 45, 34, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.school-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 6px rgba(200, 245, 66, 0.85);
+}
+.school-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.school-info-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid #d9eae1;
+  background: #f8fcfa;
+  overflow: hidden;
+}
+.school-head-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 14px 18px;
+  background: linear-gradient(90deg, #edf7f2 0%, #f5fbf8 100%);
+  border-bottom: 1px solid #dfece5;
+}
+.school-address {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.school-address svg {
+  color: var(--primary);
+  flex: none;
+}
+.school-heading h2 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 27px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.school-contacts {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: 12px 18px;
+  margin: 0;
+  padding: 14px 18px;
+}
+.school-contact-group {
+  min-width: 0;
+}
+.school-contact-teachers {
+  padding-left: 18px;
+  border-left: 1px solid #dce9e2;
+}
+.school-contacts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+.school-contacts dt svg {
+  color: var(--primary);
+}
+.school-contacts dd {
+  margin: 0;
+}
+.school-hotline-num a {
+  display: inline-block;
+  color: var(--primary-dark);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  transition: color 0.16s ease;
+}
+.school-hotline-num a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.school-contact-note {
+  margin-top: 3px !important;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.school-teacher-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1.65;
+}
+.school-teacher-row + .school-teacher-row {
+  margin-top: 2px;
+}
+.school-teacher-name {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.school-teacher-row a {
+  color: #174636;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.16s ease;
+}
+.school-teacher-row a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.school-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.school-detail-btn,
+.school-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 18px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+.school-detail-btn svg {
+  transition: transform 0.18s ease;
+}
+.school-detail-btn:hover svg {
+  transform: translateX(2px);
+}
+.school-registration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #cfe4d9;
+  background: linear-gradient(180deg, #f3faf6 0%, #e9f5ef 100%);
+  text-align: center;
+}
+.school-reg-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.school-reg-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(11, 115, 82, 0.11);
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.school-registration h3 {
+  margin: 0;
+  color: #133d2e;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.school-qr-frame {
+  position: relative;
+  display: block;
+  padding: 9px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 115, 82, 0.15);
+  box-shadow: 0 6px 16px rgba(11, 115, 82, 0.09);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.school-qr-frame::before,
+.school-qr-frame::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--primary);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.7;
+}
+.school-qr-frame::before {
+  top: 4px;
+  left: 4px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 5px;
+}
+.school-qr-frame::after {
+  right: 4px;
+  bottom: 4px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 5px;
+}
+.school-qr-frame:hover {
+  transform: translateY(-2px);
+  border-color: rgba(11, 115, 82, 0.35);
+  box-shadow: 0 10px 22px rgba(11, 115, 82, 0.14);
+}
+.school-qr-frame img {
+  display: block;
+  width: 148px;
+  height: 148px;
+  border-radius: 6px;
+}
+.school-reg-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #3a5b4f;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.school-reg-tip svg {
+  color: var(--primary);
+}
+@media (max-width: 1100px) {
+  .school-feature {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .school-media {
+    grid-column: 1;
+    max-width: 440px;
+  }
+  .school-heading {
+    grid-column: 1;
+  }
+  .school-registration {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (max-width: 720px) {
+  .school-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 16px;
+  }
+  .school-media {
+    max-width: none;
+  }
+  .school-contacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .school-contact-teachers {
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: 0;
+    border-top: 1px solid #dce9e2;
+  }
+  .school-registration {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
 .training-compact {
   display: flex;
   flex-direction: column;
@@ -1051,13 +1313,6 @@ function openClubDetail(club: TennisClub) {
   font-size: 13px;
 }
 .tr-seg button {
-  padding: 4px 10px;
-  font-size: 12.5px;
-}
-.tr-toggle-chip {
-  cursor: pointer;
-  border: 1px solid #cbdcd5;
-  border-radius: 6px;
   padding: 4px 10px;
   font-size: 12.5px;
 }

@@ -82,7 +82,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
               已抵扣 {{ state.orderSuccessModal.pointsSpent }} 分
             </span>
             <span v-if="state.orderSuccessModal.pointsGain && state.orderSuccessModal.pointsGain > 0" class="tag gold">
-              +{{ state.orderSuccessModal.pointsGain }} 金网积分
+              +{{ state.orderSuccessModal.pointsGain }} 京网积分
             </span>
           </div>
         </div>

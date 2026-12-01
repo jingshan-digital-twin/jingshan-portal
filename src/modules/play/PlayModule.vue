@@ -38,7 +38,7 @@ const playTabs = [
 const initialQuery = new URLSearchParams(window.location.search)
 const initialPlayTab = initialQuery.get('tab')
 const subView = ref<(typeof playTabs)[number]['id']>(
-  initialPlayTab === 'events' || initialPlayTab === 'matchmaking' || initialPlayTab === 'nearby' ? initialPlayTab : 'courts',
+  initialPlayTab === 'partners' ? 'matchmaking' : initialPlayTab === 'events' || initialPlayTab === 'matchmaking' || initialPlayTab === 'nearby' ? initialPlayTab : 'courts',
 )
 const radii: RadiusOption[] = ['1公里', '3公里', '5公里']
 const mapPoiCategory = ref<MapPoiCategory>('全部')
@@ -261,7 +261,7 @@ watch(courtPage, () => {
 const mgSearch = ref('')
 const mgSort = ref<'distance' | 'time' | 'spots'>('distance')
 const mgDate = ref<string>(BOOKING_DATES[0]!.iso)
-const mgRole = ref<'全部' | '京网陪练' | '同龄球友' | '本地球友'>('全部')
+const mgRole = ref<'全部' | '同龄球友' | '本地球友'>('全部')
 const mgCutr = ref<'全部' | CutrBand>('全部')
 const mgVenueType = ref<'全部' | '室内' | '室外' | '风雨棚' | '学练馆'>('全部')
 const mgActivityType = ref<'全部' | '拉球' | '比赛' | '发球机' | '人工训练'>('全部')
@@ -347,9 +347,11 @@ function resetMgFilters() {
   mgScopeTab.value = '全部'
 }
 
+const communityGames = computed(() => state.matchmakingGames.filter(g => g.matchRole !== '京网陪练' && g.id !== 'mg-coach-1'))
 const filteredGames = computed(() => {
   const q = mgSearch.value.trim().toLowerCase()
-  const list = state.matchmakingGames.filter((g) => {
+  const list = communityGames.value.filter((g) => {
+    if (['mg-4', 'mg-6'].includes(g.id) && !(g.joinedByMe && mgScopeTab.value === '我报名的')) return false
     const okQ = !q || g.title.toLowerCase().includes(q) || g.venueName.toLowerCase().includes(q) || g.hostName.toLowerCase().includes(q)
     const okDate = mgDate.value === '全部' || g.date === mgDate.value
     const okRole = mgRole.value === '全部' || (g.matchRole ?? '本地球友') === mgRole.value
@@ -624,6 +626,7 @@ function submitNewGame() {
       </MapResultsLayout>
     </div>
 
+
     <!-- 同城约球完整工作台 -->
     <div v-if="subView === 'matchmaking'" class="card card-pad filter-workbench">
       <div class="dd-filter-top" style="padding-bottom: 14px; border-bottom: 1px solid var(--line)">
@@ -631,17 +634,17 @@ function submitNewGame() {
           <strong style="font-size: 19px">🤝 同城约球大厅</strong>
           <div class="search-bar" style="width: 220px; height: 40px">
             <span>🔍</span>
-            <input v-model="mgSearch" type="text" placeholder="搜陪练/球友/球场…" />
+            <input v-model="mgSearch" type="text" placeholder="搜球局、球友或场馆…" />
           </div>
         </div>
         <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
           
           <button class="btn-orange" @click="showPublishModal = true">＋ 发布约球</button>
           <button class="btn-ghost" @click="mgScopeTab = mgScopeTab === '我报名的' ? '全部' : '我报名的'">
-            我的约球（{{ state.matchmakingGames.filter((g) => g.joinedByMe).length }}）
+            我的约球（{{ communityGames.filter((g) => g.joinedByMe).length }}）
           </button>
           <button class="btn-ghost" @click="resetMgFilters">重置筛选</button>
-          <span class="dd-count-pill">共 {{ filteredGames.length }} 场匹配</span>
+          <span class="dd-count-pill">匹配 {{ filteredGames.length }} 项</span>
         </div>
       </div>
 
@@ -671,7 +674,6 @@ function submitNewGame() {
           <span class="dd-field-label">匹配对象</span>
           <select v-model="mgRole" class="dd-select" :class="{ active: mgRole !== '全部' }">
             <option value="全部">全部对象</option>
-            <option value="京网陪练">🎯 京网陪练</option>
             <option value="同龄球友">👦 同龄球友</option>
             <option value="本地球友">🤝 本地球友</option>
           </select>
@@ -755,10 +757,10 @@ function submitNewGame() {
         </label>
       </div>
 
-      <!-- 地图视图：同屏展示京网陪练、同龄球友、本地球友 -->
+      <!-- 地图视图：展示同龄球友和本地球友的球局 -->
       <div class="mb-16">
         <div
-          v-if="filteredGames.length === 0"
+          v-if="!filteredGames.length"
           class="flex-between mb-12"
           style="padding: 9px 14px; background: #fff9f2; border: 1px solid #f5d8b8; font-size: 13px; color: #7a4b15"
         >

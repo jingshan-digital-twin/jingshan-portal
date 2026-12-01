@@ -11,7 +11,7 @@ const portal = usePortalStore()
 const dialog = ref<HTMLDialogElement>()
 const query = ref('')
 const channels: [string, ModuleId, string, string?][] = [
-  ['预订球场', 2, '订场 硬地 红土 室内'], ['同城约球', 2, '球友 陪练', 'matchmaking'],
+  ['预订球场', 2, '订场 硬地 红土 室内'], ['同城约球', 2, '球友', 'matchmaking'],
   ['赛事比分', 2, '赛况 比赛', 'scores'], ['旅游线路', 3, '游览 行程'],
   ['美食餐厅', 4, '吃饭 菜单 订座'], ['住宿', 5, '酒店 公寓 民宿 购房补贴'],
   ['交通出行', 6, '打车 公交 充电 停车 限行'], ['特色商品', 7, '商城 购物 特产'],
@@ -23,6 +23,7 @@ const entries = computed(() => [
   ...channels.map(([name, id, terms, tab]) => ({
     name, group: '服务', terms, open: () => portal.switchModule(id, tab ? { tab } : undefined),
   })),
+  { name: '私人陪练', group: '服务', terms: '京网陪练 网球陪练 教练 俱乐部 NTRP', open: () => portal.switchModule(9, { view: 'partners' }) },
   ...portal.state.courts.map(v => ({ name: v.name, group: '球场', terms: v.address + v.surfaces.join(' '), open: () => portal.openVenueDetail(v.id) })),
   ...HOTEL_PROFILES.map(h => ({ name: h.name, group: '酒店', terms: h.address + h.category, open: () => portal.openHotelDetail(h.id) })),
   ...restaurants.map(r => ({ name: r.name, group: '美食', terms: r.dishes.join(' '), open: () => portal.openPhoto(restaurantDetail(r)) })),

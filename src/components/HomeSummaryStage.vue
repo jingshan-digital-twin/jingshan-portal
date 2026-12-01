@@ -37,7 +37,7 @@ const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
   10: ['☀️ 晴 19°C 空气优', '全城急救医疗点', '24h热线保障'],
   11: [`${state.posts.length}条精选口碑`, `${state.complaints.length}条办结记录`, '12345自动分办'],
   12: ['政务/文旅/支付', '网球记数据同步', '一键免登录直连'],
-  13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 金网积分`, `${activeOrdersCount.value} 笔有效订单`],
+  13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 京网积分`, `${activeOrdersCount.value} 笔有效订单`],
 }))
 
 const filteredHotCourts = computed(() => {
@@ -186,7 +186,7 @@ function openRestaurantDetail(r: (typeof hotRestaurants)[number]) {
     photo: r.photo,
     rating: r.rating,
     subtitle: `${r.badge} ｜ ${r.dist}`,
-    intro: `${r.name}为「京山网球」官方认证联盟餐饮，招牌推荐：${r.summary}。出示订场/参赛电子票根进店扫码即享专属折扣并累计金网积分。`,
+    intro: `${r.name}为「京山网球」官方认证联盟餐饮，招牌推荐：${r.summary}。出示订场/参赛电子票根进店扫码即享专属折扣并累计京网积分。`,
     openHours: '10:30 – 21:30',
     priceInfo: `人均 ¥${r.avg} · 票根专享优惠`,
     priceNum: r.avg,

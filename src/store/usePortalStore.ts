@@ -1,3 +1,4 @@
+import practicePartners from '../mock/practicePartners.json'
 import { accountPlayers } from './playerRoster'
 import { eligibility } from './playerProfiles'
 import { computed, reactive, watch } from 'vue'
@@ -17,7 +18,7 @@ import {
   formatHourRange,
   INITIAL_BOOKED_COACH_KEYS,
   INITIAL_BOOKED_COURT_KEYS,
-  INITIAL_GROUP_CLASSES,
+  getUpcomingGroupClasses,
   INITIAL_MATCHMAKING_GAMES,
   INITIAL_PRIVATE_COACHES,
 } from '../mock/schedules'
@@ -111,7 +112,7 @@ const INITIAL_MERCHANT_RATINGS: MerchantRatingItem[] = [
   },
   {
     id: 'mr-coach-1',
-    name: '陈浩 · 金网教练',
+    name: '陈浩 · 京网教练',
     category: '教练',
     starLevel: 5,
     rating: 5.0,
@@ -119,7 +120,7 @@ const INITIAL_MERCHANT_RATINGS: MerchantRatingItem[] = [
     complaintCount: 0,
     reviewCount: 326,
     status: '五星标杆',
-    badge: '金网5.0 · 私教/陪练',
+    badge: '京网5.0 · 私教/陪练',
     recentReview: '网前截击与二发调整针对性强，课程节奏紧凑。',
     experienced: true,
   },
@@ -338,10 +339,24 @@ interface PersistedState {
   bookedCoachKeys: string[]
 }
 
+function parseSavedSnapshot(raw: string): Partial<PersistedState> {
+  const snapshot = JSON.parse(raw) as Partial<PersistedState>
+  // Migrate system labels from earlier versions while preserving player posts and reviews.
+  const rename = (text: string) => text.replace(/金网(?=\s*5\.0|教练|积分|精英)/g, '京网')
+  for (const course of snapshot.groupClasses ?? []) course.coachName = rename(course.coachName)
+  for (const order of snapshot.orders ?? []) {
+    order.title = rename(order.title)
+    order.subtitle = rename(order.subtitle)
+  }
+  for (const log of snapshot.pointLogs ?? []) log.title = rename(log.title)
+  for (const merchant of snapshot.merchantRatings ?? []) merchant.name = rename(merchant.name)
+  return snapshot
+}
+
 function loadSaved(): Partial<PersistedState> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as Partial<PersistedState>) : {}
+    return raw ? parseSavedSnapshot(raw) : {}
   } catch {
     return {}
   }
@@ -358,6 +373,14 @@ function hydratePointLogs(savedLogs?: PointLogItem[]): PointLogItem[] {
 const saved = loadSaved()
 const initialPointLogs = hydratePointLogs(saved.pointLogs)
 const initialSessionEarned = initialPointLogs.reduce((sum, item) => sum + (item.delta > 0 ? item.delta : 0), 0)
+
+function restoreMatchmakingGames(games: MatchmakingGame[]) {
+  return games.map(game => {
+    const sample = INITIAL_MATCHMAKING_GAMES.find(item => item.id === game.id)
+    if (sample && !game.joinedByMe && game.date < BOOKING_DATES[0]!.iso) return { ...game, date: sample.date }
+    return game
+  })
+}
 
 const state = reactive({
   accountId: sessionStorage.getItem('jingshan_account_id') ?? PORTAL_ACCOUNTS.find(a => a.origin === sessionStorage.getItem('jingshan_active_origin'))?.id ?? PORTAL_ACCOUNTS[0]!.id,
@@ -386,8 +409,8 @@ const state = reactive({
   liveMatches: structuredClone(ENRICHED_MATCHES) as LiveMatch[],
   courts: structuredClone(INITIAL_COURTS) as CourtVenue[],
   bookedCourtKeys: (saved.bookedCourtKeys ?? [...INITIAL_BOOKED_COURT_KEYS]) as string[],
-  matchmakingGames: (saved.matchmakingGames ?? structuredClone(INITIAL_MATCHMAKING_GAMES)) as MatchmakingGame[],
-  groupClasses: (saved.groupClasses ?? structuredClone(INITIAL_GROUP_CLASSES)) as GroupClassItem[],
+  matchmakingGames: restoreMatchmakingGames(saved.matchmakingGames ?? structuredClone(INITIAL_MATCHMAKING_GAMES)),
+  groupClasses: getUpcomingGroupClasses(saved.groupClasses),
   privateCoaches: structuredClone(INITIAL_PRIVATE_COACHES) as PrivateCoach[],
   bookedCoachKeys: (saved.bookedCoachKeys ?? [...INITIAL_BOOKED_COACH_KEYS]) as string[],
   orders: (saved.orders ?? structuredClone(INITIAL_ORDERS)) as PortalOrder[],
@@ -470,8 +493,8 @@ function applySavedSnapshot(next: Partial<PersistedState>) {
   if (typeof next.claimedHomeSubsidy === 'boolean') state.claimedHomeSubsidy = next.claimedHomeSubsidy
   if (typeof next.dismissedEventModal === 'boolean') state.dismissedEventModal = next.dismissedEventModal
   if (Array.isArray(next.bookedCourtKeys)) state.bookedCourtKeys = next.bookedCourtKeys
-  if (Array.isArray(next.matchmakingGames)) state.matchmakingGames = next.matchmakingGames
-  if (Array.isArray(next.groupClasses)) state.groupClasses = next.groupClasses
+  if (Array.isArray(next.matchmakingGames)) state.matchmakingGames = restoreMatchmakingGames(next.matchmakingGames)
+  if (Array.isArray(next.groupClasses)) state.groupClasses = getUpcomingGroupClasses(next.groupClasses)
   if (Array.isArray(next.bookedCoachKeys)) state.bookedCoachKeys = next.bookedCoachKeys
 }
 
@@ -526,6 +549,7 @@ function parseDetailFromUrl(): DetailPagePayload | null {
     if (!raw) return null
     if (raw === 'cinema') return { kind: 'cinema' }
     const [kind, id, ...options] = raw.split(':')
+    if (kind === 'practice-game' && practicePartners.some(p => p.name === id)) return { kind, name: id! }
     if (kind === 'news' && id && /^\d+$/.test(id)) return { kind, articleId: id }
     if (kind === 'map-point' && id && options[0]) {
       return { kind, source: id, id: decodeURIComponent(options[0]) }
@@ -559,6 +583,7 @@ function parseDetailFromUrl(): DetailPagePayload | null {
 }
 
 function encodeDetailParam(payload: DetailPagePayload): string {
+  if (payload.kind === 'practice-game') return `practice-game:${payload.name}`
   if (payload.kind === 'news') return `news:${payload.articleId}`
   if (payload.kind === 'map-point') return `map-point:${payload.source}:${encodeURIComponent(payload.id)}`
   if (payload.kind === 'tournament') return `tournament:${payload.eventId}:${payload.groupId}`
@@ -638,7 +663,7 @@ export function usePortalStore() {
 
   const memberTier = computed(() => {
     if (state.points >= 1500) return { code: 'Lv.4', name: '冠军黑金会员', discount: 0.8 }
-    if (state.points >= 1000) return { code: 'Lv.3', name: '金网精英会员', discount: 0.85 }
+    if (state.points >= 1000) return { code: 'Lv.3', name: '京网精英会员', discount: 0.85 }
     if (state.points >= 500) return { code: 'Lv.2', name: '城市球友会员', discount: 0.92 }
     return { code: 'Lv.1', name: '挥拍新星会员', discount: 0.98 }
   })
@@ -909,7 +934,7 @@ export function usePortalStore() {
       liked: true,
     })
     recordPoints(10, `发布赛事热评：${m.eventName}`, '互动')
-    showToast('复盘热评发布成功！获得 +10 金网积分')
+    showToast('复盘热评发布成功！获得 +10 京网积分')
   }
 
   function rateMatchPlayer(matchId: string, side: 'A' | 'B', star: number) {
@@ -1095,6 +1120,13 @@ export function usePortalStore() {
     const g = state.matchmakingGames.find((x) => x.id === gameId)
     if (!g) return
     if (g.joinedByMe) {
+      const order = state.orders.find(o => o.status !== '已取消' && (o.matchmakingGameId === g.id ||
+        (!o.matchmakingGameId && o.category === '场地' && o.title === '约球：' + g.title)))
+      if (order) {
+        order.status = '已取消'
+        order.cancellable = false
+        recordPoints(-30, order.title, '约球取消')
+      }
       g.joinedByMe = false
       g.currentPlayers = Math.max(1, g.currentPlayers - 1)
       showToast(`已取消报名「${g.title}」`)
@@ -1108,6 +1140,7 @@ export function usePortalStore() {
     const order: PortalOrder = {
       id: `ORD-${Date.now().toString().slice(-6)}`,
       category: '场地',
+      matchmakingGameId: g.id,
       title: `约球：${g.title}`,
       subtitle: `${g.venueName} · CUTR ${g.cutrBand} · ${g.format}`,
       time: `${dateLabel} ${g.startTime}-${g.endTime}`,
@@ -1299,6 +1332,14 @@ export function usePortalStore() {
   }
 
   async function cancelOrder(orderId: string) {
+    const booking = state.orders.find(o => o.id === orderId)
+    if (booking?.matchmakingGameId && booking.status !== '已取消') {
+      const game = state.matchmakingGames.find(g => g.id === booking.matchmakingGameId)
+      if (game?.joinedByMe) {
+        joinMatchmakingGame(game.id)
+        return
+      }
+    }
     await apiRequest(`/orders/${orderId}/cancel`, { method: 'POST' }, () => ({ ok: true }))
     const target = state.orders.find((o) => o.id === orderId)
     if (target) {
@@ -1380,7 +1421,7 @@ export function usePortalStore() {
       await apiRequest('/feedback/review', { method: 'POST', body: JSON.stringify(post) }, () => post)
       state.posts.unshift(post)
       recordPoints(20, `商户星级点评：${payload.target || payload.category}`, '点评')
-      showToast('商户点评发布成功！动态星级已同步更新，获得 +20 金网积分')
+      showToast('商户点评发布成功！动态星级已同步更新，获得 +20 京网积分')
     } else {
       const tagRouteMap: Record<string, { dept: string; sla: string }> = {
         '价格争议': { dept: '市市场监管局', sla: '24小时内' },
@@ -1535,7 +1576,7 @@ export function usePortalStore() {
       fields: packageOrder.fields,
       amount: packageOrder.amount,
       successTitle: '三天两晚套餐下单成功',
-      successMessage: '已同步至个人中心，获赠 180 金网积分。',
+      successMessage: '已同步至个人中心，获赠 180 京网积分。',
     }, async () => {
       const order = await prepareTournamentPackage(packageOrder)
       recordTournamentPackage(order)
@@ -1688,7 +1729,7 @@ export function usePortalStore() {
       if (e.key === STORAGE_KEY && e.newValue) {
         try {
           if (e.newValue !== localStorage.getItem(STORAGE_KEY)) return
-          applySavedSnapshot(JSON.parse(e.newValue) as Partial<PersistedState>)
+          applySavedSnapshot(parseSavedSnapshot(e.newValue))
           lastSyncedSnapshot = JSON.stringify(getPersistSnapshot())
         } catch {
           // ignore invalid storage payload

@@ -30,11 +30,13 @@ watch(() => props.selectedId, async (id) => {
   const container = list.value
   const selected = container?.querySelector<HTMLElement>('[aria-pressed="true"]')
   if (!container || !selected) return
-  if (selected.offsetTop < container.scrollTop) {
-    container.scrollTop = selected.offsetTop
-  } else if (selected.offsetTop + selected.offsetHeight > container.scrollTop + container.clientHeight) {
-    container.scrollTop = selected.offsetTop + selected.offsetHeight - container.clientHeight
-  }
+  // Compare the row and the scroll viewport in the same coordinate system.
+  const row = selected.closest('.map-result-row')!.getBoundingClientRect()
+  const viewport = container.getBoundingClientRect()
+  const top = viewport.top + container.clientTop
+  const bottom = top + container.clientHeight
+  if (row.bottom <= top) container.scrollTop += row.top - top
+  else if (row.top >= bottom) container.scrollTop += row.bottom - bottom
 }, { immediate: true })
 </script>
 

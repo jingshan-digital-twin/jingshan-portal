@@ -95,31 +95,6 @@ export const INITIAL_BOOKED_COURT_KEYS: string[] = [
 
 export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   {
-    id: 'mg-coach-1',
-    title: '京网陪练 · 陈浩（金网5.0）中青赛赛间1对1加练',
-    hostName: '陈浩（京网认证陪练）',
-    hostOrigin: '京山',
-    matchRole: '京网陪练',
-    ageGroup: '青少年/成人均适配',
-    venueId: 'venue-international',
-    venueName: '京山国际网球中心 · 2号硬地场',
-    region: '温泉街道',
-    distanceKm: 0.4,
-    date: '2026-11-27',
-    startTime: '15:00',
-    endTime: '16:30',
-    cutrBand: '3.50-3.99',
-    venueType: '室外',
-    activityType: '人工训练',
-    gender: '不限',
-    format: '单打',
-    amenities: ['免费停车', '有充电桩', '有休息区', '好停车'],
-    feePerPerson: 168,
-    maxPlayers: 2,
-    currentPlayers: 1,
-    note: '省青年队退役认证陪练，针对青少年参赛选手赛间手感保持、发接发与底线多拍稳定加练（含场地费）。',
-  },
-  {
     id: 'mg-youth-1',
     title: '中青赛 U14/U16 同龄球友赛间热身对拉局',
     hostName: '李子涵（武汉参赛选手）',
@@ -130,7 +105,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山国际网球中心 · 4号硬地场',
     region: '温泉街道',
     distanceKm: 0.5,
-    date: '2026-11-27',
+    date: BOOKING_DATES[0]!.iso,
     startTime: '16:00',
     endTime: '17:30',
     cutrBand: '3.50-3.99',
@@ -155,7 +130,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山文峰公园网球场 · 4号场',
     region: '新市街道',
     distanceKm: 0.9,
-    date: '2026-11-27',
+    date: BOOKING_DATES[0]!.iso,
     startTime: '19:00',
     endTime: '21:00',
     cutrBand: '3.50-3.99',
@@ -179,7 +154,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山国际网球中心 · 3号红土场',
     region: '温泉街道',
     distanceKm: 2.1,
-    date: '2026-11-27',
+    date: BOOKING_DATES[0]!.iso,
     startTime: '16:00',
     endTime: '18:00',
     cutrBand: '4.00-4.49',
@@ -204,7 +179,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山网球训练基地 · 室内2号棚',
     region: '温泉街道',
     distanceKm: 2.6,
-    date: '2026-11-27',
+    date: BOOKING_DATES[0]!.iso,
     startTime: '14:00',
     endTime: '16:00',
     cutrBand: '2.50-2.99',
@@ -219,30 +194,6 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     note: '全天候风雨棚不怕晒不怕雨，自带便携智能发球机，轮流练正反手！',
   },
   {
-    id: 'mg-4',
-    title: '永兴学练馆周末室内空调人工喂球特训',
-    hostName: '陈教练带队（京网陪练）',
-    hostOrigin: '京山',
-    matchRole: '京网陪练',
-    venueId: 'venue-yongxing',
-    venueName: '永兴室内网球与匹克球馆 · 1号馆',
-    region: '永兴街道',
-    distanceKm: 3.4,
-    date: '2026-11-28',
-    startTime: '09:00',
-    endTime: '11:00',
-    cutrBand: '3.00-3.49',
-    venueType: '学练馆',
-    activityType: '人工训练',
-    gender: '不限',
-    format: '双打',
-    amenities: ['有空调', '免费停车', '有休息区', '好停车'],
-    feePerPerson: 68,
-    maxPlayers: 4,
-    currentPlayers: 2,
-    note: '针对双打网前截击与接发球站位，室内空调场体验极佳。',
-  },
-  {
     id: 'mg-5',
     title: '周六早鸟硬地双打友谊赛（本地球友局）',
     hostName: '京山老王（本地球友）',
@@ -252,7 +203,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山国际网球中心 · 2号硬地场',
     region: '温泉街道',
     distanceKm: 2.1,
-    date: '2026-11-28',
+    date: BOOKING_DATES[1]!.iso,
     startTime: '08:00',
     endTime: '10:00',
     cutrBand: '3.50-3.99',
@@ -267,30 +218,6 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     note: '早上空气清新，欢迎外地来京山看中青赛的球友一起挥拍、以球会友！',
   },
   {
-    id: 'mg-6',
-    title: '周日高水平5.0+硬地单打拉练',
-    hostName: '张指导（京网陪练）',
-    hostOrigin: '武汉',
-    matchRole: '京网陪练',
-    venueId: 'venue-training-base',
-    venueName: '京山网球训练基地 · 室内1号场',
-    region: '温泉街道',
-    distanceKm: 2.6,
-    date: '2026-11-29',
-    startTime: '15:00',
-    endTime: '17:00',
-    cutrBand: '5.00-5.49',
-    venueType: '室内',
-    activityType: '拉球',
-    gender: '男',
-    format: '单打',
-    amenities: ['有空调', '免费停车', '有充电桩', '有休息区'],
-    feePerPerson: 60,
-    maxPlayers: 2,
-    currentPlayers: 1,
-    note: '高强度底线深球对拉 + 两盘抢十实战。',
-  },
-  {
     id: 'mg-7',
     title: '周一晚间新手友好慢球互拉（2.0-2.5）',
     hostName: '小周（本地球友）',
@@ -300,7 +227,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
     venueName: '京山老年大学惠民网球场 · 1号场',
     region: '新市街道',
     distanceKm: 1.5,
-    date: '2026-11-30',
+    date: BOOKING_DATES[3]!.iso,
     startTime: '18:00',
     endTime: '20:00',
     cutrBand: '2.00-2.49',
@@ -316,10 +243,10 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
 ]
 
-export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
+const weeklyGroupClasses: (Omit<GroupClassItem, 'date'> & { weekday: number })[] = [
   {
     id: 'gc-1',
-    date: '2026-11-27',
+    weekday: 1,
     startTime: '09:30',
     endTime: '11:00',
     title: '零基础成人正反手挥拍入门小班（4-6人）',
@@ -335,13 +262,13 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-2',
-    date: '2026-11-27',
+    weekday: 2,
     startTime: '14:30',
     endTime: '16:00',
     title: '底线多球节奏与上旋稳定性强化课',
     category: '多球强化',
     level: 'CUTR 2.0-3.0',
-    coachName: '陈浩（金网5.0认证）',
+    coachName: '陈浩（京网5.0认证）',
     venueName: '京山国际网球中心 · 4号硬地场',
     price: 128,
     memberPrice: 108,
@@ -351,7 +278,7 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-3',
-    date: '2026-11-27',
+    weekday: 3,
     startTime: '19:00',
     endTime: '20:30',
     title: '实战双打网前抢网与发球上网战术班',
@@ -367,7 +294,7 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-4',
-    date: '2026-11-28',
+    weekday: 4,
     startTime: '09:00',
     endTime: '10:30',
     title: '青少年 U10/U12 红土滑步与多球启蒙营',
@@ -383,13 +310,13 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-5',
-    date: '2026-11-28',
+    weekday: 5,
     startTime: '15:00',
     endTime: '16:30',
     title: '一发提速与二发上旋稳定性专项突破',
     category: '发球专项',
     level: 'CUTR 3.0-4.0',
-    coachName: '陈浩（金网5.0认证）',
+    coachName: '陈浩（京网5.0认证）',
     venueName: '京山国际网球中心 · 3号硬地场',
     price: 138,
     memberPrice: 118,
@@ -399,7 +326,7 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-6',
-    date: '2026-11-29',
+    weekday: 6,
     startTime: '10:00',
     endTime: '11:30',
     title: '周末球友双打轮转与接发球破发实战课',
@@ -415,7 +342,7 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
   {
     id: 'gc-7',
-    date: '2026-11-30',
+    weekday: 0,
     startTime: '19:00',
     endTime: '20:30',
     title: '下班解压网球燃脂有氧多球课',
@@ -431,12 +358,32 @@ export const INITIAL_GROUP_CLASSES: GroupClassItem[] = [
   },
 ]
 
+export function getUpcomingGroupClasses(saved: GroupClassItem[] = [], dates = BOOKING_DATES): GroupClassItem[] {
+  const firstDay = dates[0]!.iso
+  const recurringId = /^(gc-\d+)(?:-\d{4}-\d{2}-\d{2})?$/
+  const sessions = new Map<string, GroupClassItem>()
+  for (const item of saved) {
+    const series = recurringId.exec(item.id)?.[1]
+    if (series && item.date < firstDay && !item.bookedByMe) continue
+    sessions.set(series ? series + '-' + item.date : item.id, item)
+  }
+  for (const day of dates) {
+    const weekday = new Date(day.iso + 'T12:00:00').getDay()
+    for (const { weekday: scheduledDay, ...course } of weeklyGroupClasses) {
+      if (scheduledDay !== weekday) continue
+      const id = course.id + '-' + day.iso
+      if (!sessions.has(id)) sessions.set(id, { ...course, id, date: day.iso })
+    }
+  }
+  return [...sessions.values()].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+}
+
 export const INITIAL_PRIVATE_COACHES: PrivateCoach[] = [
   {
     id: 'coach-chen',
     name: '陈浩',
-    title: '金网 5.0 认证陪练 & 私教',
-    tier: '金网5.0',
+    title: '京网 5.0 认证陪练 & 私教',
+    tier: '京网5.0',
     specialty: '网前截击',
     photo: '/images/coach_1.jpg',
     rating: 5.0,
@@ -483,8 +430,8 @@ export const INITIAL_PRIVATE_COACHES: PrivateCoach[] = [
   {
     id: 'coach-wang',
     name: '王锐',
-    title: '金网 5.0 实战对抗与比赛指导',
-    tier: '金网5.0',
+    title: '京网 5.0 实战对抗与比赛指导',
+    tier: '京网5.0',
     specialty: '比赛实战',
     photo: '/images/coach_2.jpg',
     rating: 4.9,

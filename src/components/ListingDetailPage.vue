@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PracticePartners from '../modules/play/PracticePartners.vue'
+import { practiceVenues } from '../modules/play/practiceVenues'
+import practicePartners from '../mock/practicePartners.json'
+import { practiceGameTitle } from '../modules/play/practiceGameTitle'
 import StayDateCalendar from '../modules/stay/StayDateCalendar.vue'
 import PlaceContactInfo from './PlaceContactInfo.vue'
 import PlacePhotoAlbum from './PlacePhotoAlbum.vue'
@@ -92,6 +96,15 @@ const activeMatchmakingGame = computed(() => {
   if (!id) return null
   return state.matchmakingGames.find((g) => g.id === id) ?? null
 })
+const practiceCoach = computed(() => {
+  const route = detail.value
+  return route?.kind === 'practice-game' ? practicePartners.find(p => p.name === route.name) : undefined
+})
+const practiceVenue = computed(() => practiceCoach.value && practiceVenues[practiceCoach.value.club])
+const isGameDetail = computed(() => Boolean(practiceCoach.value || activeMatchmakingGame.value))
+const relatedPracticePartner = computed(() => activeMatchmakingGame.value?.activityType === '发球机'
+  ? practicePartners.find(partner => partner.skills.split('·').includes('多球陪练'))
+  : undefined)
 const activeMatchmakingDateLabel = computed(() => {
   const g = activeMatchmakingGame.value
   if (!g) return ''
@@ -408,6 +421,7 @@ watch(venueDate, () => {
 
 // ===== Unified Airbnb View Model =====
 const displayTitle = computed(() => {
+  if (practiceCoach.value) return practiceGameTitle(practiceCoach.value)
   if (hotel.value) return hotel.value.name
   if (product.value) return product.value.name
   if (venue.value) return venue.value.name
@@ -441,6 +455,7 @@ const displayReviewCount = computed(() => {
 })
 
 const displayAddress = computed(() => {
+  if (practiceCoach.value) return practiceVenue.value?.address ?? practiceCoach.value.club
   if (hotel.value) return hotel.value.address
   if (venue.value) return venue.value.address
   if (detail.value?.kind === 'cinema') return '湖北省荆门市京山市新市街道京源大道88号文峰广场4F'
@@ -453,11 +468,15 @@ const contactVenue = computed(() => {
   const venueName = place.value?.address?.split(' · ')[0]?.trim()
   return venueName ? state.courts.find(c => c.name.split('（')[0] === venueName) : undefined
 })
-const contactAddress = computed(() => hotel.value?.address || contactVenue.value?.address || place.value?.address ||
+const contactAddress = computed(() => (practiceCoach.value ? (practiceVenue.value?.address ?? practiceCoach.value.club + '（集合地点电话确认）') : '') || hotel.value?.address || contactVenue.value?.address || place.value?.address ||
   (detail.value?.kind === 'cinema' ? displayAddress.value : ''))
-const contactPhone = computed(() => hotel.value?.phone || place.value?.phone || contactVenue.value?.phone)
+const contactPhone = computed(() => practiceCoach.value?.phone || hotel.value?.phone || place.value?.phone || contactVenue.value?.phone)
 
 const displayCoords = computed(() => {
+  if (practiceVenue.value) {
+    const [lat, lng] = practiceVenue.value.coords
+    return { lat, lng }
+  }
   if (hotel.value) return { lat: hotel.value.lat, lng: hotel.value.lng }
   if (contactVenue.value) return { lat: contactVenue.value.lat, lng: contactVenue.value.lng }
   if (detail.value?.kind === 'cinema') return { lat: 31.0195, lng: 113.1162 }
@@ -466,6 +485,7 @@ const displayCoords = computed(() => {
 })
 
 const locationTitle = computed(() => {
+  if (practiceCoach.value) return practiceVenue.value?.landmark ?? practiceCoach.value.club
   const game = activeMatchmakingGame.value
   if (!game) return displayTitle.value
   return state.courts.find(court => court.id === game.venueId)?.name ?? game.venueName
@@ -485,7 +505,7 @@ const scenicSpot = computed(() => {
 })
 const hasNearbyMap = computed(() => Boolean(venue.value || hotel.value || scenicSpot.value))
 const detailLocationIcon = computed(() => {
-  if (activeMatchmakingGame.value) return MAP_ICONS.court
+  if (isGameDetail.value) return MAP_ICONS.court
   switch (detail.value?.kind) {
     case 'hotel': return MAP_ICONS.hotel
     case 'venue': return MAP_ICONS.court
@@ -506,6 +526,7 @@ const displayIntro = computed(() => {
 })
 
 const galleryPhotos = computed(() => {
+  if (practiceCoach.value) return ['/images/hero.jpg']
   if (hotel.value) return placeAlbum(hotel.value.name, hotel.value.photo)
   if (venue.value) return placeAlbum(venue.value.name, venue.value.photo)
   if (detail.value?.kind === 'cinema') return placeAlbum('京山国际影城（IMAX厅）', '/images/illustrations/cinema.webp')
@@ -520,13 +541,20 @@ const galleryPhotos = computed(() => {
 })
 
 const featureHighlights = computed<{ icon: string; title: string; desc?: string }[]>(() => {
+  const coach = practiceCoach.value
+  if (coach) return [
+    { icon: '🎾', title: coach.club, desc: practiceVenue.value?.courts ?? '集合地点电话确认' },
+    { icon: '🕒', title: '陪练时间', desc: '联系教练商定时段与时长' },
+    { icon: '👤', title: '陪练教练', desc: [coach.name, coach.role].join(' · ') },
+    { icon: '📋', title: '参加要求', desc: '预约时与教练确认年龄和水平要求' },
+  ]
   if (place.value?.facts) return place.value.facts
   const game = activeMatchmakingGame.value
   if (game) return [
-    { icon: '🎾', title: game.venueName, desc: [game.region, game.venueType, game.format].join(' · ') },
+    { icon: '🎾', title: game.venueName, desc: [game.region, game.venueType, game.activityType, game.format].join(' · ') },
     { icon: '🕒', title: '约球时间', desc: game.date + '　' + game.startTime + '–' + game.endTime },
     { icon: '👤', title: '发起人', desc: game.hostName + ' · ' + game.hostOrigin },
-    { icon: '📋', title: '参加要求', desc: 'CUTR ' + game.cutrBand + ' · 性别：' + game.gender },
+    { icon: '📋', title: '参加要求', desc: [game.ageGroup, 'CUTR ' + game.cutrBand, game.gender === '不限' ? '性别不限' : game.gender + '球友'].filter(Boolean).join(' · ') },
   ]
   if (hotel.value) {
     return [
@@ -548,7 +576,7 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
       { icon: '🎬', title: 'IMAX 巨幕 & 杜比激光厅', desc: `今日热映 ${CINEMA_MOVIES.length} 部院线大片，在线实时选座出票` },
       { icon: '🎾', title: '距文峰公园球场仅 500m', desc: '打完夜场球步行 6 分钟直达文峰广场 4 楼放松观影' },
       { icon: '🅿️', title: '凭影票免费停车 3 小时', desc: '文峰广场地下车库直达电梯，停车充电一体便利' },
-      { icon: '🎫', title: '京山网球会员特惠票价', desc: '在线购票立享会员专享价，并累计 +30 金网积分' },
+      { icon: '🎫', title: '京山网球会员特惠票价', desc: '在线购票立享会员专享价，并累计 +30 京网积分' },
     ]
   }
   const tags = place.value?.tags ?? []
@@ -567,6 +595,11 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
 
 // Amenities / Params list (2-column grid)
 const amenitiesList = computed<{ icon: string; label: string }[]>(() => {
+  if (practiceCoach.value) {
+    const services = practiceCoach.value.skills.split('·').filter(Boolean)
+    if (practiceVenue.value) services.unshift(practiceVenue.value.courts)
+    return services.map(label => ({ icon: '✓', label }))
+  }
   if (activeMatchmakingGame.value) return activeMatchmakingGame.value.amenities.map(label => ({ icon: '✓', label }))
   if (hotel.value) {
     return hotel.value.facilities.map((f) => ({ icon: '✓', label: f }))
@@ -776,11 +809,12 @@ function submitLocalReview() {
   state.points += 20
   newReviewText.value = ''
   showReviewForm.value = false
-  showToast('评价发布成功！获赠 +20 金网积分')
+  showToast('评价发布成功！获赠 +20 京网积分')
 }
 
 // Price headline for sticky nav & right card
 const headlinePriceText = computed(() => {
+  if (practiceCoach.value) return { main: '电话约球', sub: '' }
   if (hasBookableProjects.value) return { main: '¥' + placeTotal.value, sub: '合计' }
   if (hotel.value && selectedRoom.value) {
     if (!roomQuantity.value) return { main: `¥${selectedRoom.value.eventPrice}`, sub: selectedRoom.value.leaseUnit ?? ' / 晚' }
@@ -804,6 +838,7 @@ const headlinePriceText = computed(() => {
 })
 
 const optionsTabLabel = computed(() => {
+  if (practiceCoach.value) return '约球信息'
   if (activeMatchmakingGame.value) return '球局报名'
   if (hotel.value) return '选择房型'
   if (venue.value) return '选场预约'
@@ -879,13 +914,13 @@ function triggerPrimaryNav() {
           <button
             type="button"
             class="dp-anchor-tab"
-            v-if="displayCoords || packageStops?.length"
+            v-if="practiceCoach || displayCoords || packageStops?.length"
             :class="{ active: activeAnchor === 'dp-location' }"
             @click="scrollToSection('dp-location')"
           >
             {{ hasNearbyMap ? '周边业态' : '位置' }}
           </button>
-          <button v-if="!activeMatchmakingGame"
+          <button v-if="!isGameDetail"
             type="button"
             class="dp-anchor-tab"
             :class="{ active: activeAnchor === 'dp-reviews' }"
@@ -893,7 +928,7 @@ function triggerPrimaryNav() {
           >
             评价
           </button>
-          <button v-if="!activeMatchmakingGame"
+          <button v-if="!isGameDetail"
             type="button"
             class="dp-anchor-tab"
             :class="{ active: activeAnchor === 'dp-policies' }"
@@ -907,10 +942,10 @@ function triggerPrimaryNav() {
           <div class="dp-sticky-price">
             <strong>{{ headlinePriceText.main }}</strong>
             <span>{{ headlinePriceText.sub }}</span>
-            <div v-if="!activeMatchmakingGame" class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
+            <div v-if="!isGameDetail" class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
           </div>
-          <button type="button" class="dp-cta-pill" @click="scrollToSection(activeMatchmakingGame ? 'dp-options' : 'dp-booking')">
-            立即预订
+          <button type="button" class="dp-cta-pill" @click="scrollToSection(isGameDetail ? 'dp-options' : 'dp-booking')">
+            {{ practiceCoach ? '电话约球' : '立即预订' }}
           </button>
         </div>
       </div>
@@ -974,7 +1009,7 @@ function triggerPrimaryNav() {
               <p v-if="place.openHours" class="dp-tour-hours">{{ place.actionKind === 'package' ? '出发时间' : '开放时间' }}　{{ place.openHours }}</p>
               <p class="dp-tour-subtitle">{{ displaySubtitle }}</p>
             </template>
-            <div v-if="isTourDetail || (!activeMatchmakingGame && !place?.facts)" class="dp-rating-strip">
+            <div v-if="isTourDetail || (!isGameDetail && !place?.facts)" class="dp-rating-strip">
               <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
                 <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
                 <span>· {{ displayReviewCount }} 条评价</span>
@@ -985,11 +1020,16 @@ function triggerPrimaryNav() {
 
           <section v-if="!venue && displayIntro" id="dp-about" class="dp-section-block">
             <h2 class="dp-h2" style="margin-bottom: 14px">简介</h2>
-            <p class="dp-about-text">{{ displayIntro }}</p>
+            <PracticePartners v-if="practiceCoach" :partner="practiceCoach" />
+            <p v-else class="dp-about-text">{{ displayIntro }}</p>
+            <template v-if="relatedPracticePartner">
+              <h3 style="margin: 22px 0 12px">可联系的多球陪练</h3>
+              <PracticePartners :partner="relatedPracticePartner" />
+            </template>
           </section>
 
           <div v-if="!isTourDetail" class="dp-section-block">
-            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': activeMatchmakingGame, 'dp-rehab-facts': place?.actionKind === 'rehab' && place.facts }">
+            <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': isGameDetail, 'dp-rehab-facts': place?.actionKind === 'rehab' && place.facts }">
               <div v-for="hl in featureHighlights" :key="hl.title" class="dp-highlight-row">
                 <div class="dp-hl-icon">{{ hl.icon }}</div>
                 <div>
@@ -1001,7 +1041,7 @@ function triggerPrimaryNav() {
           </div>
 
           <!-- Primary Domain Options Block (#dp-options) -->
-          <section v-if="!activeMatchmakingGame" id="dp-options" class="dp-section-block">
+          <section v-if="!isGameDetail" id="dp-options" class="dp-section-block">
             <!-- A. HOTEL: 选择房型 -->
             <template v-if="hotel">
               <h2 class="dp-h2" style="margin-bottom: 18px">选择房型</h2>
@@ -1289,19 +1329,19 @@ function triggerPrimaryNav() {
         <!-- ===== RIGHT STICKY BOOKING / ACTION COLUMN ===== -->
         <aside class="dp-right-col">
           <!-- Top Promo Pill Card (matches Airbnb travel credit card) -->
-          <div v-if="!isTourDetail && !activeMatchmakingGame && !place?.facts" class="dp-promo-pill-card">
+          <div v-if="!isTourDetail && !isGameDetail && !place?.facts" class="dp-promo-pill-card">
             <span style="font-size: 20px">🎫</span>
             <span>凭电子票根 <strong>{{ state.ticketStubCode }}</strong> 享联盟优待并累计积分</span>
           </div>
 
           <!-- Main Elevated Sticky Action Card -->
-          <div :id="activeMatchmakingGame ? 'dp-options' : 'dp-booking'" class="dp-booking-card">
+          <div :id="isGameDetail ? 'dp-options' : 'dp-booking'" class="dp-booking-card">
             <div class="dp-bc-header">
               <div>
                 <strong class="dp-bc-price">{{ headlinePriceText.main }}</strong>
                 <span class="dp-bc-unit">{{ headlinePriceText.sub }}</span>
               </div>
-              <span v-if="!activeMatchmakingGame" class="dp-bc-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</span>
+              <span v-if="!isGameDetail" class="dp-bc-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</span>
             </div>
 
             <!-- HOTEL Right Card Form -->
@@ -1429,38 +1469,29 @@ function triggerPrimaryNav() {
             </template>
 
             <!-- MATCHMAKING ACTIVITY Right Card Form -->
+            <template v-else-if="practiceCoach">
+              <div class="game-booking-summary">
+                <dl><dt>陪练教练</dt><dd>{{ practiceCoach.name }}</dd>
+                  <dt>参考场馆</dt><dd>{{ practiceCoach.club }}</dd>
+                  <dt>可约人数</dt><dd>请向教练确认</dd>
+                  <dt>开球时间</dt><dd>电话商定</dd>
+                  <dt>陪练费用</dt><dd>电话询价</dd></dl>
+              </div>
+              <a class="dp-bc-cta practice-call" :href="'tel:' + practiceCoach.phone">电话预约陪练</a>
+            </template>
             <template v-else-if="place && activeMatchmakingGame">
-              <div class="dp-unified-box">
-                <div class="dp-ub-row-2">
-                  <div class="dp-ub-cell">
-                    <label>活动时间</label>
-                    <div class="dp-ub-static">
-                      {{ activeMatchmakingDateLabel }}
-                    </div>
-                  </div>
-                  <div class="dp-ub-cell">
-                    <label>报名进度</label>
-                    <div class="dp-ub-static" style="color: var(--primary)">
-                      已报 {{ activeMatchmakingGame.currentPlayers }}/{{ activeMatchmakingGame.maxPlayers }} 人
-                    </div>
-                  </div>
+              <div class="game-booking-summary">
+                <div class="game-quota" aria-live="polite">
+                  <strong>{{ activeMatchmakingGame.joinedByMe ? '已预约' : activeMatchmakingGame.currentPlayers >= activeMatchmakingGame.maxPlayers ? '已满员' : '可预约' }}</strong>
+                  <span>剩余 <b>{{ Math.max(0, activeMatchmakingGame.maxPlayers - activeMatchmakingGame.currentPlayers) }}</b> 位</span>
                 </div>
-                <div class="dp-ub-row-2">
-                  <div class="dp-ub-cell">
-                    <label>水平要求</label>
-                    <div class="dp-ub-static">CUTR {{ activeMatchmakingGame.cutrBand }}</div>
-                  </div>
-                  <div class="dp-ub-cell">
-                    <label>赛制与环境</label>
-                    <div class="dp-ub-static">{{ activeMatchmakingGame.venueType }} · {{ activeMatchmakingGame.format }}</div>
-                  </div>
-                </div>
-                <div class="dp-ub-cell dp-ub-full">
-                  <label>发起人与要求</label>
-                  <div class="dp-ub-static">
-                    {{ activeMatchmakingGame.hostName }}（{{ activeMatchmakingGame.hostOrigin }}）· 性别：{{ activeMatchmakingGame.gender }}
-                  </div>
-                </div>
+                <progress :value="activeMatchmakingGame.currentPlayers" :max="activeMatchmakingGame.maxPlayers" aria-label="球局报名进度" />
+                <dl>
+                  <dt>报名人数</dt><dd>{{ activeMatchmakingGame.currentPlayers }} / {{ activeMatchmakingGame.maxPlayers }} 人</dd>
+                  <dt>开球时间</dt><dd>{{ activeMatchmakingDateLabel }}</dd>
+                  <dt>集合场地</dt><dd>{{ activeMatchmakingGame.venueName }}</dd>
+                  <dt>每人费用</dt><dd>{{ activeMatchmakingGame.feePerPerson ? '¥' + activeMatchmakingGame.feePerPerson : '免费' }}</dd>
+                </dl>
               </div>
 
               <button
@@ -1471,13 +1502,13 @@ function triggerPrimaryNav() {
               >
                 {{
                   activeMatchmakingGame.joinedByMe
-                    ? '已报名（点击取消报名）'
+                    ? '取消预约'
                     : activeMatchmakingGame.currentPlayers >= activeMatchmakingGame.maxPlayers
                       ? '本场球局已满员'
-                      : `立即预约加入（¥${activeMatchmakingGame.feePerPerson}/人）`
+                      : `立即预约`
                 }}
               </button>
-              <div style="display: grid; margin-top: 10px">
+              <div v-if="activeMatchmakingGame.joinedByMe" style="display: grid; margin-top: 10px">
                 <button
                   type="button"
                   class="btn-ghost"
@@ -1486,7 +1517,7 @@ function triggerPrimaryNav() {
                   🎫 电子票根
                 </button>
               </div>
-              <div class="dp-bc-note">报名成功获赠 +30 金网积分 · 支持开场前取消</div>
+              <div class="dp-bc-note">报名成功后可在「我的约球」查看</div>
             </template>
 
             <!-- PLACE Right Card Form -->
@@ -1545,7 +1576,7 @@ function triggerPrimaryNav() {
       </template>
 
       <!-- 6. Full-Width Location & Transit Section (#dp-location) -->
-      <section v-if="!product && (displayCoords || packageStops?.length)" id="dp-location" class="dp-full-section">
+      <section v-if="!product && (practiceCoach || displayCoords || packageStops?.length)" id="dp-location" class="dp-full-section">
         <h2 class="dp-h2" style="margin-bottom: 10px">{{ hasNearbyMap ? '周边业态' : '位置' }}</h2>
         <VenueNearbyMap
           v-if="hasNearbyMap"
@@ -1555,6 +1586,7 @@ function triggerPrimaryNav() {
           :hotel="hotel"
           @book="scrollToSection('dp-options')"
         />
+        <p v-else-if="practiceCoach && !displayCoords" class="dp-about-text">{{ practiceCoach.club }} · 联系教练确认集合地点。</p>
         <DetailLocationMap
           v-else
           class="dp-location-pin-map"
@@ -1570,7 +1602,7 @@ function triggerPrimaryNav() {
       </section>
 
       <!-- 7. Full-Width Reviews Summary, 7-Column Breakdown, Mention Chips & 2-Column Grid (#dp-reviews) -->
-      <section v-if="!activeMatchmakingGame" id="dp-reviews" class="dp-full-section">
+      <section v-if="!isGameDetail" id="dp-reviews" class="dp-full-section">
         <div class="flex-between" style="margin-bottom: 24px">
           <h2 class="dp-h2" style="font-size: 24px">
             <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价
@@ -1711,7 +1743,7 @@ function triggerPrimaryNav() {
       </section>
 
       <!-- 8. Full-Width Things to Know / Policies (#dp-policies) -->
-      <section v-if="!activeMatchmakingGame" id="dp-policies" class="dp-full-section">
+      <section v-if="!isGameDetail" id="dp-policies" class="dp-full-section">
         <h2 class="dp-h2" style="margin-bottom: 22px">{{ product ? '配送与服务' : '预订须知与服务保障' }}</h2>
         <div class="dp-policies-grid">
           <div class="dp-policy-col">
@@ -1752,6 +1784,14 @@ function triggerPrimaryNav() {
 </template>
 
 <style scoped>
+.game-booking-summary { margin: 16px 0; }
+.game-quota { display: flex; align-items: baseline; justify-content: space-between; color: var(--primary-dark); }
+.game-quota b { font-size: 23px; }
+.game-booking-summary progress { display: block; width: 100%; height: 6px; margin: 6px 0 14px; accent-color: var(--primary); }
+.game-booking-summary dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; font-size: 14px; }
+.game-booking-summary dt { color: var(--ink-2); }
+.game-booking-summary dd { margin: 0; text-align: right; }
+
 .detail-album { margin-bottom: 24px; }
 .hotel-date-field :deep(.date-trigger) { width: 100%; justify-content: space-between; border: 0; border-radius: 0; padding: 10px 14px; }
 
@@ -1795,6 +1835,7 @@ label.dp-hot-item-card { display: block; cursor: pointer; }
 
 .booking-quantity { cursor: text; }
 .booking-quantity:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.practice-call { display:block; text-decoration:none; text-align:center; }
 .dp-bc-cta:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .dp-highlights-compact {

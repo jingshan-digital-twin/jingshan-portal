@@ -83,7 +83,7 @@ async function reserveRestaurant() {
 
 function redeemStubAtMerchant() {
   state.points += 60
-  showToast(`电子票根 ${state.ticketStubCode} 核销成功！已享网球联盟 85 折，并获得 +60 金网积分`)
+  showToast(`电子票根 ${state.ticketStubCode} 核销成功！已享网球联盟 85 折，并获得 +60 京网积分`)
   close()
 }
 </script>

@@ -165,7 +165,7 @@ export interface PrivateCoach {
   id: string
   name: string
   title: string
-  tier: '省网校国家级' | '金网5.0' | 'CTA高级'
+  tier: '省网校国家级' | '京网5.0' | 'CTA高级'
   specialty: '零基础启蒙' | '发球提速' | '网前截击' | '比赛实战' | '青少年'
   photo: string
   rating: number
@@ -264,6 +264,7 @@ export interface CinemaMovie {
 }
 
 export interface PortalOrder {
+  matchmakingGameId?: string
   id: string
   category: '场地' | '住宿' | '门票' | '课程' | '商品'
   title: string
@@ -415,6 +416,7 @@ export interface TourSpotVisitSelection {
 }
 
 export type DetailPagePayload =
+  | { kind: 'practice-game'; name: string }
   | { kind: 'news'; articleId: string }
   | { kind: 'map-point'; source: string; id: string }
   | { kind: 'tournament'; eventId: string; groupId: string }

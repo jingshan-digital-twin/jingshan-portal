@@ -25,7 +25,7 @@ const MEMBER_TIERS = [
   },
   {
     code: 'Lv.3',
-    name: '金网精英',
+    name: '京网精英',
     minPoints: 1000,
     discount: '85折',
     perks: ['订场 85 折', '热门赛事优先报名', '合作酒店 85 折', '景区快速通道'],

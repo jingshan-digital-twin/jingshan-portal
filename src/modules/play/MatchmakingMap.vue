@@ -24,12 +24,11 @@ let map: L.Map | undefined
 let markerLayer: L.LayerGroup | undefined
 
 function roleIcon(role?: MatchmakingGame['matchRole']) {
-  if (role === '京网陪练') return '🎯'
   if (role === '同龄球友') return '👦'
   return '🤝'
 }
 
-const items = computed(() => props.games.map((g) => {
+const gamesList = computed(() => props.games.map((g) => {
   const dLabel = BOOKING_DATES.find((d) => d.iso === g.date)?.shortDate ?? g.date
   const role = g.matchRole ?? '本地球友'
   return {
@@ -40,7 +39,7 @@ const items = computed(() => props.games.map((g) => {
     title: g.title,
     description: `时间：${dLabel}  ${g.startTime}–${g.endTime}`,
     location: `场馆：${g.venueName.split(' · ')[0]}`,
-    highlight: g.joinedByMe ? '已预约' : `¥${g.feePerPerson}/人`,
+    highlight: g.joinedByMe ? '已预约' : g.feePerPerson ? `¥${g.feePerPerson}/人` : '免费',
   }
 }))
 
@@ -49,6 +48,8 @@ function selectItem(id: string) {
   if (marker) {
     centerPortalMarker(marker)
     marker.openPopup()
+    selectedId.value = id
+
   }
 }
 
@@ -83,12 +84,12 @@ function redrawMarkers() {
       highlight: `${g.format} · 余 ${Math.max(0, g.maxPlayers - g.currentPlayers)} 位 · ¥${g.feePerPerson}/人`,
       actions: [
         { label: '查看详情', run: () => emit('gameDetail', g) },
-        {
-          label: g.joinedByMe ? '取消预约' : '一键预约并支付',
+        ...(g.joinedByMe || g.currentPlayers < g.maxPlayers ? [{
+          label: g.joinedByMe ? '取消预约' : '立即预约',
           run: () => emit('join', g.id),
-        },
+        }] : []),
       ],
-    }, role === '京网陪练' ? 520 : 420)
+    }, 420)
     marker.on('popupopen', () => { selectedId.value = g.id })
     marker.on('popupclose', () => {
       if (selectedId.value === g.id) selectedId.value = undefined
@@ -122,7 +123,7 @@ onUnmounted(() => map?.remove())
 <template>
   <MapResultsLayout
     class="matchmaking-results"
-    :items="items"
+    :items="gamesList"
     :selected-id="selectedId"
     list-label="同城约球匹配结果"
     empty-text="当前条件下暂无匹配约球对象"
@@ -131,7 +132,6 @@ onUnmounted(() => map?.remove())
     <div class="mg-map-area">
       <div ref="canvas" class="mg-map-canvas" aria-label="同城约球匹配地图" />
       <div class="portal-map-legend" aria-label="约球地图图例">
-        <span>🎯 京网陪练</span>
         <span>👦 同龄球友</span>
         <span>🤝 本地球友</span>
       </div>
@@ -141,6 +141,7 @@ onUnmounted(() => map?.remove())
 </template>
 
 <style scoped>
+.mg-map-area :deep(.portal-map-popup-body p) { white-space: pre-line; }
 .mg-map-area { position: relative; min-width: 0; isolation: isolate; }
 .mg-map-canvas { width: 100%; height: var(--results-map-height); background: #e8f1ed; }
 </style>
