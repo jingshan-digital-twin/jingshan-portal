@@ -52,7 +52,7 @@ const visibleNews = computed(() => {
 const hotRestaurants = [
   {
     name: '桥米公馆 · 京山非遗特色鄂菜',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/qiaomi-restaurant.webp',
     badge: '票根85折',
     dist: '距国际网球中心 600m',
     rating: 4.9,
@@ -64,7 +64,7 @@ const hotRestaurants = [
   },
   {
     name: '绿林山水农家土菜馆',
-    photo: '/images/scenic.jpg',
+    photo: '/images/storefronts/lvlin-farmhouse.webp',
     badge: '满100减25',
     dist: '绿林山景区入口 200m',
     rating: 4.8,
@@ -76,7 +76,7 @@ const hotRestaurants = [
   },
   {
     name: '文峰河畔老字号碳火烧烤 & 轻食街',
-    photo: '/images/night_market.jpg',
+    photo: '/images/storefronts/wenfeng-barbecue.webp',
     badge: '票根赠米茶',
     dist: '距文峰公园球场 300m',
     rating: 4.9,
@@ -204,10 +204,12 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             @click="openVenueDetail(venue.id)"
           >
             <img :src="venue.photo" :alt="venue.name" />
-            <span class="badge-tl"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
           </div>
           <div class="card-pad">
-            <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; line-height: 1.3; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name.split('（')[0] }}</strong>
+            <div class="listing-title-row">
+              <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; line-height: 1.3; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name.split('（')[0] }}</strong>
+              <span class="listing-badge"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
+            </div>
             <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 12px">
               {{ venue.openHours }} · {{ venue.priceDesc }}
             </div>
@@ -311,11 +313,13 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
             @click="openRouteDetail(route)"
           >
             <img :src="route.photo" :alt="route.title" />
-            <span class="badge-tl">{{ route.scope }} · {{ route.duration }}</span>
           </div>
           <div class="card-pad">
-            <strong style="font-size: 16.5px; display: block; margin-bottom: 14px">{{ route.title }}</strong>
-            <div class="flex-between">
+            <div class="listing-title-row">
+              <strong style="font-size: 16.5px; display: block; margin-bottom: 14px">{{ route.title }}</strong>
+              <span class="listing-badge">{{ route.scope }} · {{ route.duration }}</span>
+            </div>
+            <div class="card-price-actions">
               <span class="price" style="font-size: 20px">¥{{ route.price }}<small>/人起</small></span>
               <div class="flex-row" style="gap: 8px">
                 <button
@@ -400,7 +404,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
 .event-news a:hover strong,
 .event-news a:focus-visible strong {
   color: var(--primary);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .event-news time {
   white-space: nowrap;

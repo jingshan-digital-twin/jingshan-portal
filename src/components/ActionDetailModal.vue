@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PlacePhotoAlbum from './PlacePhotoAlbum.vue'
+import { dishAlbum } from '../mock/dishPhotos'
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import { onUnmounted, ref, watch } from 'vue'
 import { requestReservation } from '../store/reservationFlow'
 import { usePortalStore } from '../store/usePortalStore'
@@ -153,6 +156,7 @@ function redeemStubAtMerchant() {
           <tbody>
             <tr v-for="d in state.actionModal.dishes" :key="d.name">
               <td>
+                <PlacePhotoAlbum v-if="dishAlbum(d.name).length" compact :title="d.name" :photos="dishAlbum(d.name)" />
                 <strong>{{ d.name }}</strong>
                 <span v-if="d.tag" class="tag orange" style="margin-left: 8px">{{ d.tag }}</span>
               </td>
@@ -178,15 +182,15 @@ function redeemStubAtMerchant() {
       <div class="card-pad flex-between" style="background: #103b66; color: #fff">
         <div>
           <strong style="font-size: 18px">🗺️ 一键导航 · {{ state.actionModal.placeName }}</strong>
-          <div style="font-size: 13.5px; color: rgba(255, 255, 255, 0.88); margin-top: 3px">
-            距离 {{ state.actionModal.distance }} ｜ 预计通行 {{ state.actionModal.driveMin }}
+          <div v-if="state.actionModal.distance || state.actionModal.driveMin" style="font-size: 13.5px; color: rgba(255, 255, 255, 0.88); margin-top: 3px">
+            {{ [state.actionModal.distance, state.actionModal.driveMin].filter(Boolean).join(' · ') }}
           </div>
         </div>
         <button class="btn-ghost" @click="close">✕ 关闭</button>
       </div>
       <div class="card-pad" style="display: flex; flex-direction: column; gap: 13px">
         <div style="background: #f5f9f7; border: 1px solid var(--line); border-radius: 0; padding: 12px 14px; font-size: 14px; color: var(--ink-2)">
-          <div><strong>📍 详细地址：</strong>{{ state.actionModal.address }}</div>
+          <PlaceContactInfo :address="state.actionModal.address" :phone="state.actionModal.phone" />
         </div>
         <div class="grid-2" style="gap: 12px">
           <a
@@ -254,11 +258,13 @@ function redeemStubAtMerchant() {
     <div v-else-if="state.actionModal.type === 'audio'" class="modal-box" style="width: 600px">
       <div class="photo-box" style="height: 210px">
         <img :src="state.actionModal.photo" :alt="state.actionModal.spotName" />
-        <span class="badge-tl">🎧 官方语音导览 · 建议游玩 {{ state.actionModal.duration }}</span>
       </div>
       <div class="card-pad">
         <div class="flex-between" style="margin-bottom: 10px">
-          <strong style="font-size: 18px">{{ state.actionModal.spotName }}</strong>
+          <div class="listing-title-row">
+            <strong style="font-size: 18px">{{ state.actionModal.spotName }}</strong>
+            <span class="listing-badge">🎧 官方语音导览 · 建议游玩 {{ state.actionModal.duration }}</span>
+          </div>
           <button class="btn-ghost" @click="close">✕ 关闭</button>
         </div>
         <p style="font-size: 14.5px; color: var(--ink-2); line-height: 1.8; background: #f5faf8; padding: 13px 15px; border-radius: 0; margin-bottom: 14px">

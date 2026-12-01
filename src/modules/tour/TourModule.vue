@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlacePhotoAlbum from '../../components/PlacePhotoAlbum.vue'
+import { placeAlbum } from '../../mock/photoAlbums'
 import StarText from '../../components/StarText.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -266,18 +268,20 @@ const visibleTrails = computed(() =>
           <article v-for="item in postHighlights" :key="item.id" class="card rt-spot-card">
             <div class="photo-box rt-spot-photo" @click="openSpotDetail(item.spot)">
               <img :src="item.spot.photo" :alt="item.spot.name" />
-              <span class="badge-tl">{{ item.channelTag }}</span>
             </div>
             <div class="rt-spot-body">
               <div class="flex-between" style="gap: 8px; align-items: flex-start">
-                <strong class="rt-spot-title" @click="openSpotDetail(item.spot)">
+                <div class="listing-title-row">
+                  <strong class="rt-spot-title" @click="openSpotDetail(item.spot)">
                   {{ item.id === 'spot-xianling' ? '钟祥明显陵 · 莫愁湖' : item.spot.name.split('（')[0] }}
                 </strong>
+                  <span class="listing-badge">{{ item.channelTag }}</span>
+                </div>
                 <span class="rating-pill"><span class="gold-star">★</span> {{ item.spot.rating }}</span>
               </div>
               <div class="rt-spot-meta">{{ item.spot.distance }} · {{ item.spot.driveMin.split('（')[0] }}</div>
             </div>
-            <div class="rt-spot-foot">
+            <div class="rt-spot-foot card-price-actions">
               <div class="rt-spot-price">
                 <strong>¥{{ item.spot.stubPrice }}</strong>
                 <span>{{ item.spot.priceUnit.split('（')[0] }}</span>
@@ -337,16 +341,16 @@ const visibleTrails = computed(() =>
             :key="bundle.id"
             class="card rt-bundle-card"
           >
-            <div class="photo-box rt-bundle-photo">
-              <img :src="bundle.photo" :alt="bundle.title" />
-              <span class="badge-tl rt-bundle-badge">{{ bundle.badge }}</span>
-            </div>
+            <PlacePhotoAlbum class="bundle-album" compact :title="bundle.title" :photos="placeAlbum(bundle.title, bundle.photo)" />
 
             <div class="rt-bundle-body">
               <!-- 1. 标题与核心交通 -->
               <div class="rt-bundle-head">
                 <div class="flex-row" style="gap: 8px">
-                  <h3>{{ bundle.title }}</h3>
+                  <div class="listing-title-row">
+                    <h3>{{ bundle.title }}</h3>
+                    <span class="listing-badge">{{ bundle.badge }}</span>
+                  </div>
                   <span v-if="isBundleBooked(bundle)" class="tag green">已预订</span>
                 </div>
                 <div class="flex-row" style="gap: 6px">
@@ -405,7 +409,7 @@ const visibleTrails = computed(() =>
               </div>
 
               <!-- 4. 结算与一键下单 -->
-              <div class="rt-bundle-foot">
+              <div class="rt-bundle-foot card-price-actions">
                 <div class="rt-total-group">
                   <span class="rt-total-meta">{{ bundleDateLabel }} · {{ bundlePeople }}人{{ bundleIncludeHotel[bundle.id] ? ` ${getRoomCount(bundle.id)}间` : '' }}</span>
                   <strong class="rt-total-price">¥{{ calcBundlePricing(bundle).total }}</strong>
@@ -482,27 +486,27 @@ const visibleTrails = computed(() =>
               @click="openSpotDetail(spot)"
             >
               <img :src="spot.photo" :alt="spot.name" />
-              <span class="badge-tl">{{ spot.category }}</span>
             </div>
 
             <div class="card-pad" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
               <div>
                 <div class="flex-between" style="margin-bottom: 5px">
-                  <strong style="font-size: 17px; cursor: pointer" @click="openSpotDetail(spot)">{{ spot.name }}</strong>
+                  <div class="listing-title-row">
+                    <strong style="font-size: 17px; cursor: pointer" @click="openSpotDetail(spot)">{{ spot.name }}</strong>
+                    <span class="listing-badge">{{ spot.category }}</span>
+                  </div>
                   <span class="rating-pill"><span class="gold-star">★</span> {{ spot.rating }}</span>
                 </div>
-                <div style="font-size: 13px; color: var(--ink-3)">
-                  📍 {{ spot.distance }} · 🕒 {{ spot.openHours }}
+                <div class="spot-details-row">
+                  <span>📍 {{ spot.distance }} · 🕒 {{ spot.openHours }}</span>
+                  <span class="spot-listing-price">
+                    <strong>{{ spot.stubPrice === 0 ? '免费' : `¥${spot.stubPrice}` }}</strong>
+                    <small>{{ spot.stubPrice === 0 ? '预约' : spot.priceUnit }}</small>
+                  </span>
                 </div>
               </div>
 
-              <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
-                <div>
-                  <strong style="font-size: 20px; color: var(--accent)">
-                    {{ spot.stubPrice === 0 ? '免费' : `¥${spot.stubPrice}` }}
-                  </strong>
-                  <small style="font-size: 12.5px; color: var(--ink-3); margin-left: 3px">{{ spot.stubPrice === 0 ? '预约' : spot.priceUnit }}</small>
-                </div>
+              <div class="spot-booking-footer card-price-actions">
                 <div class="flex-row" style="gap: 6px">
                   <button
                     class="btn-ghost"
@@ -515,7 +519,7 @@ const visibleTrails = computed(() =>
                   <button
                     class="btn-ghost"
                     style="padding: 6px 10px; font-size: 13px"
-                    title="导航前往"
+                    title="导航"
                     @click="
                       openNavigation({
                         placeName: spot.name,
@@ -595,18 +599,20 @@ const visibleTrails = computed(() =>
         >
           <div class="photo-box" style="height: 164px" @click="openPackageDetail(pkg)">
             <img :src="pkg.photo" :alt="pkg.title" />
-            <span class="badge-tl">{{ pkg.scope }} · {{ pkg.duration }}</span>
           </div>
           <div class="card-pad" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
             <div>
               <div class="flex-between" style="margin-bottom: 6px">
-                <strong style="font-size: 17px; cursor: pointer" @click="openPackageDetail(pkg)">{{ pkg.title }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 17px; cursor: pointer" @click="openPackageDetail(pkg)">{{ pkg.title }}</strong>
+                  <span class="listing-badge">{{ pkg.scope }} · {{ pkg.duration }}</span>
+                </div>
                 <span class="rating-pill"><span class="gold-star">★</span> {{ pkg.rating }}</span>
               </div>
               <div style="font-size: 13.5px; color: var(--ink-2)">{{ pkg.subtitle }}</div>
             </div>
 
-            <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">
+            <div class="card-price-actions" style="padding-top: 10px; border-top: 1px dashed var(--line)">
               <div>
                 <span v-if="isBookingQuantity(pkgPeople)" class="price" style="font-size: 21px">¥{{ pkg.price * pkgPeople }}<small>/{{ pkgPeople }}人</small></span>
                 <span v-else class="price" style="font-size: 21px">¥{{ pkg.price }}<small>/人</small></span>
@@ -720,14 +726,14 @@ const visibleTrails = computed(() =>
             :key="trail.id"
             style="display: grid; grid-template-columns: 136px 1fr; gap: 14px; background: #fafdfc; border: 1px solid #d9e8e1; padding: 12px"
           >
-            <div class="photo-box" style="height: 126px">
-              <img :src="trail.photo" :alt="trail.name" />
-              <span class="badge-tl" style="font-size: 11.5px; padding: 2px 7px">{{ trail.mode }}</span>
-            </div>
+            <PlacePhotoAlbum class="trail-album" compact :title="trail.name" :photos="placeAlbum(trail.name, trail.photo)" />
             <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 6px">
               <div>
                 <div class="flex-between" style="margin-bottom: 4px">
-                  <strong style="font-size: 15.5px">{{ trail.name }}</strong>
+                  <div class="listing-title-row">
+                    <strong style="font-size: 15.5px">{{ trail.name }}</strong>
+                    <span class="listing-badge">{{ trail.mode }}</span>
+                  </div>
                   <span class="tag blue">{{ trail.distanceKm }}</span>
                 </div>
                 <div style="font-size: 13px; color: var(--primary); font-weight: 700; margin-bottom: 4px">
@@ -763,6 +769,17 @@ const visibleTrails = computed(() =>
 </template>
 
 <style scoped>
+.spot-details-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--ink-3); }
+.spot-listing-price { margin-inline-start: auto; white-space: nowrap; }
+.spot-listing-price strong { font-size: 20px; color: var(--accent); }
+.spot-listing-price small { font-size: 12.5px; }
+.spot-booking-footer {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.trail-album :deep(.preview) { width: 100%; height: 126px; }
+.bundle-album :deep(.preview) { width: 100%; height: 100%; min-height: 220px; }
 .rt-stage {
   display: flex;
   flex-direction: column;
@@ -850,9 +867,6 @@ const visibleTrails = computed(() =>
   color: var(--ink-3);
 }
 .rt-spot-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 10px 14px;
   border-top: 1px dashed var(--line);
   background: #fafdfc;
@@ -891,9 +905,6 @@ const visibleTrails = computed(() =>
   height: 100%;
   min-height: 220px;
   cursor: default;
-}
-.rt-bundle-badge {
-  background: #e85525;
 }
 .rt-bundle-body {
   padding: 16px 20px;
@@ -1047,13 +1058,8 @@ const visibleTrails = computed(() =>
 }
 
 .rt-bundle-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   padding-top: 10px;
   border-top: 1px dashed var(--line);
-  flex-wrap: wrap;
 }
 .rt-total-group {
   display: flex;

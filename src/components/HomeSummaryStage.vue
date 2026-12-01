@@ -18,7 +18,7 @@ const {
   openCinemaDetail,
   openBookingModal,
   openActionModal,
-  reserveParkingOrCharger,
+  navigateToParkingLot,
   claimHomeSubsidy,
 } = usePortalStore()
 
@@ -82,7 +82,7 @@ const overviewThemes = [
 const hotRestaurants = [
   {
     name: '桥米公馆 · 京山非遗特色鄂菜',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/qiaomi-restaurant.webp',
     badge: '🏅 票根85折',
     dist: '距国际网球中心 600m',
     rating: 4.9,
@@ -95,7 +95,7 @@ const hotRestaurants = [
   },
   {
     name: '绿林山水农家土菜馆',
-    photo: '/images/scenic.jpg',
+    photo: '/images/storefronts/lvlin-farmhouse.webp',
     badge: '🏅 满100减25',
     dist: '绿林山景区入口 200m',
     rating: 4.8,
@@ -108,7 +108,7 @@ const hotRestaurants = [
   },
   {
     name: '文峰河畔老字号碳火烧烤 & 轻食街',
-    photo: '/images/night_market.jpg',
+    photo: '/images/storefronts/wenfeng-barbecue.webp',
     badge: '🌙 票根赠米茶',
     dist: '距文峰公园球场 300m',
     rating: 4.9,
@@ -362,14 +362,16 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="t in overviewThemes" :key="t.title" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 152px" @click="openModuleInNewWindow(t.target)">
               <img :src="t.photo" :alt="t.title" />
-              <span class="badge-tl">{{ t.badge }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16px; display: block; margin-bottom: 5px">{{ t.title }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16px; display: block; margin-bottom: 5px">{{ t.title }}</strong>
+                  <span class="listing-badge">{{ t.badge }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)">{{ t.desc }}</div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 20px">{{ t.price }}<small>{{ t.extra }}</small></span>
                 <button class="home-more-link" @click="openModuleInNewWindow(t.target)">查看详情 ↗</button>
               </div>
@@ -415,11 +417,13 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="venue in filteredHotCourts" :key="venue.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 162px" @click="openVenueDetail(venue.id)">
               <img :src="venue.photo" :alt="venue.name" />
-              <span class="badge-tl"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openVenueDetail(venue.id)">{{ venue.name }}</strong>
+                  <span class="listing-badge"><span class="gold-star">★</span> {{ venue.rating }} · {{ venue.region }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)">{{ venue.openHours }} · {{ venue.priceDesc }}</div>
               </div>
               <div class="home-slot-preview">
@@ -463,14 +467,16 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
               @click="openTourRouteDetail(route)"
             >
               <img :src="route.photo" :alt="route.title" />
-              <span class="badge-tl">{{ route.scope }} · {{ route.duration }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; cursor: pointer" @click="openTourRouteDetail(route)">{{ route.title }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; cursor: pointer" @click="openTourRouteDetail(route)">{{ route.title }}</strong>
+                  <span class="listing-badge">{{ route.scope }} · {{ route.duration }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)">{{ route.desc }}</div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 20px">¥{{ route.price }}<small>/人起</small></span>
                 <button
                   class="btn-primary"
@@ -500,14 +506,16 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="r in hotRestaurants" :key="r.name" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 196px" @click="openRestaurantDetail(r)">
               <img :src="r.photo" :alt="r.name" />
-              <span class="badge-tl">{{ r.badge }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; cursor: pointer" @click="openRestaurantDetail(r)">{{ r.name }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16.5px; display: block; margin-bottom: 6px; cursor: pointer" @click="openRestaurantDetail(r)">{{ r.name }}</strong>
+                  <span class="listing-badge">{{ r.badge }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ r.rating }} · {{ r.dist }}</div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 20px">¥{{ r.avg }}<small>/人均</small></span>
                 <button class="btn-primary" @click="openRestaurantDetail(r)">看详情与菜单</button>
               </div>
@@ -529,18 +537,20 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="hotel in hotHotels" :key="hotel.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 192px" @click="openHotelDetail(hotel.id)">
               <img :src="hotel.photo" :alt="hotel.name" />
-              <span class="badge-tl">{{ hotel.badge }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openHotelDetail(hotel.id)">{{ hotel.name }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openHotelDetail(hotel.id)">{{ hotel.name }}</strong>
+                  <span class="listing-badge">{{ hotel.badge }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 10px">{{ hotel.distanceToCourt }}</div>
                 <div class="summary-room-strip">
                   <span>{{ hotel.rooms[0]?.name }}</span>
                   <strong style="color: var(--primary)">余{{ hotel.rooms[0]?.remaining }}间</strong>
                 </div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 20px">
                   ¥{{ hotel.rooms[0]?.eventPrice }}<small>{{ hotel.rooms[0]?.leaseUnit }}起</small>
                 </span>
@@ -577,15 +587,15 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
                 />
               </div>
               <div style="font-size: 13px; color: var(--ink-2); margin-top: 6px">
-                当前空闲率 {{ Math.round((lot.remain / lot.total) * 100) }}% · 锁位保留 30 分钟
+                当前空闲率 {{ Math.round((lot.remain / lot.total) * 100) }}%
               </div>
             </div>
             <button
-              :class="lot.reserved ? 'btn-ghost' : 'btn-primary'"
+              class="btn-primary"
               style="width: 100%; padding: 10px 12px; margin-top: 14px"
-              @click="reserveParkingOrCharger(lot.id)"
+              @click="navigateToParkingLot(lot.id)"
             >
-              {{ lot.reserved ? '✅ 已锁位（保留30分钟）' : lot.isCharger ? '一键预约充电桩' : '免费提前锁车位' }}
+              导航
             </button>
           </div>
         </div>
@@ -602,16 +612,18 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="item in hotProducts" :key="item.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 186px" @click="openProductDetail(item.id)">
               <img :src="item.photo" :alt="item.name" />
-              <span class="badge-tl">{{ item.badge }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 15.5px; display: block; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer" @click="openProductDetail(item.id)">
+                <div class="listing-title-row">
+                  <strong style="font-size: 15.5px; display: block; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer" @click="openProductDetail(item.id)">
                   {{ item.name }}
                 </strong>
+                  <span class="listing-badge">{{ item.badge }}</span>
+                </div>
                 <div style="font-size: 13px; color: var(--ink-2)"><span class="gold-star">★</span> {{ item.rating }} · 已售 {{ item.sold }}</div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 19px">¥{{ item.memberPrice }}<small>会员价</small></span>
                 <button class="btn-primary" style="padding: 6px 12px; font-size: 13px" @click="openProductDetail(item.id)">看详情</button>
               </div>
@@ -635,14 +647,16 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
               @click="openEntDetail(ent)"
             >
               <img :src="ent.photo" :alt="ent.name" />
-              <span class="badge-tl">{{ ent.cat }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openEntDetail(ent)">{{ ent.name }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16.5px; display: block; margin-bottom: 5px; cursor: pointer" @click="openEntDetail(ent)">{{ ent.name }}</strong>
+                  <span class="listing-badge">{{ ent.cat }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ ent.rating }} · {{ ent.dist }}</div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 19px">{{ ent.price }}</span>
                 <button
                   class="btn-primary"
@@ -662,11 +676,13 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div class="card summary-fill-card" style="border: 1.5px solid #0d7278">
             <div class="photo-box" style="height: 226px" @click="openCurrentFullPage">
               <img src="/images/coach_2.jpg" alt="湖北省网球学校" />
-              <span class="badge-tl" style="background: #0d7278">🎓 湖北省网球学校</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 18px; display: block; margin-bottom: 8px">湖北省网球学校 · 招生咨询 & 青少年 7 天营</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 18px; display: block; margin-bottom: 8px">湖北省网球学校 · 招生咨询 & 青少年 7 天营</strong>
+                  <span class="listing-badge">🎓 湖北省网球学校</span>
+                </div>
                 <div style="font-size: 14px; color: var(--ink-2); margin-bottom: 10px">
                   面向全国招收小学至高中网球特长生与冬夏令营学员，国家级教练团队保障。
                 </div>
@@ -675,7 +691,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
                   <span class="tag blue">含营地食宿与评测</span>
                 </div>
               </div>
-              <div class="flex-between">
+              <div class="card-price-actions">
                 <span class="price" style="font-size: 21px">¥2,480<small>/期</small></span>
                 <button
                   class="btn-primary"
@@ -797,11 +813,13 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div v-for="post in state.posts.slice(0, 3)" :key="post.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 196px" @click="openCurrentFullPage">
               <img :src="post.photo" :alt="post.title" />
-              <span class="badge-tl">{{ post.category }}</span>
             </div>
             <div class="summary-card-body">
               <div>
-                <strong style="font-size: 16px; display: block; margin-bottom: 6px">{{ post.title }}</strong>
+                <div class="listing-title-row">
+                  <strong style="font-size: 16px; display: block; margin-bottom: 6px">{{ post.title }}</strong>
+                  <span class="listing-badge">{{ post.category }}</span>
+                </div>
                 <div style="font-size: 13.5px; color: var(--ink-2)"><span class="gold-star">★</span> {{ post.rating.toFixed(1) }} · {{ post.origin }}球友「{{ post.author }}」</div>
               </div>
               <div class="flex-between" style="padding-top: 10px; border-top: 1px dashed var(--line)">

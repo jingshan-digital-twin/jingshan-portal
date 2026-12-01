@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import { computed, ref } from 'vue'
 import { HOTEL_PROFILES } from '../mock/details'
 import { BOOKING_DATES } from '../mock/schedules'
@@ -54,27 +55,24 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
       <div style="display: grid; grid-template-columns: 280px 1fr; background: #0d3629; color: #fff">
         <div class="photo-box" style="height: 220px; cursor: default">
           <img :src="hotel.photo" :alt="hotel.name" />
-          <span class="badge-tl">{{ hotel.badge }}</span>
           <span class="badge-bl"><span class="gold-star">★</span> {{ hotel.rating }}</span>
         </div>
         <div class="card-pad" style="display: flex; flex-direction: column; justify-content: space-between">
           <div>
             <div class="flex-between" style="margin-bottom: 8px">
-              <strong style="font-size: 20px">{{ hotel.name }}</strong>
+              <div class="listing-title-row">
+                <strong style="font-size: 20px">{{ hotel.name }}</strong>
+                <span class="listing-badge">{{ hotel.badge }}</span>
+              </div>
               <button class="btn-ghost" @click="close">✕ 关闭</button>
             </div>
             <div style="font-size: 13.5px; color: rgba(255, 255, 255, 0.88); line-height: 1.75">
-              📍 地址：{{ hotel.address }}<br />
-              📞 {{ hotel.phone }} ｜ 🎾 {{ hotel.distanceToCourt }}
+              <PlaceContactInfo :address="hotel.address" :phone="hotel.phone" :on-navigate="() => hotel && openNavigation({ placeName: hotel.name, phone: hotel.phone, address: hotel.address, lng: hotel.lng, lat: hotel.lat, distance: hotel.distanceToCourt, driveMin: '约 5 分钟', tip: '导航已关联停车场入口，支持赛期摆渡车接送' })" />
+              🎾 {{ hotel.distanceToCourt }}
             </div>
           </div>
           <div class="flex-row" style="margin-top: 10px">
-            <button
-              class="btn-orange"
-              @click="openNavigation({ placeName: hotel.name, address: hotel.address, lng: hotel.lng, lat: hotel.lat, distance: hotel.distanceToCourt, driveMin: '约 5 分钟', tip: '导航已关联停车场入口，支持赛期摆渡车接送' })"
-            >
-              🧭 导航前往
-            </button>
+            
             <button class="btn-ghost" @click="toggleFavorite(hotel.name)">
               {{ state.favorites.includes(hotel.name) ? '❤️ 已收藏' : '🤍 收藏' }}
             </button>

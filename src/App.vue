@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import ParkingDetailDialog from './components/ParkingDetailDialog.vue'
 import PlayerWizard from './components/PlayerWizard.vue'
 import NewsDetailPage from './components/NewsDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
@@ -122,6 +123,7 @@ onMounted(() => {
       </div>
     </footer>
 
+    <ParkingDetailDialog v-if="state.parkingDetailId" :lot-id="state.parkingDetailId" />
     <ActionDetailModal />
     <ArrivalGuideModal />
     <EventPopupModal />

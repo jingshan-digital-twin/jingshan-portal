@@ -19,6 +19,10 @@ function parsePriceNum(priceText: string): number {
   return m ? Number(m[1]) : 0
 }
 
+function cardPrice(price: string) {
+  return price.match(/¥[\d,.]+(?:起|\/\d+h)?|免费/)?.[0] ?? price
+}
+
 function resetEntFilters() {
   entKeyword.value = ''
   entCategory.value = '全部'
@@ -172,16 +176,18 @@ watch(visibleItems, () => {
           @click="openEntDetail(e)"
         >
           <img :src="e.photo" :alt="e.name" />
-          <span class="badge-tl" :style="e.id === 'ent-6' ? 'background: #6f42c1' : ''">{{ e.cat }} · {{ e.dist }}</span>
         </div>
         <div class="card-pad">
           <div class="flex-between" style="margin-bottom: 6px">
-            <strong
+            <div class="listing-title-row">
+              <strong
               style="font-size: 17.5px; cursor: pointer"
               @click="openEntDetail(e)"
             >
               {{ e.name }}
             </strong>
+              <span class="listing-badge">{{ e.cat }} · {{ e.dist }}</span>
+            </div>
             <span class="rating-pill"><span class="gold-star">★</span> {{ e.rating }}</span>
           </div>
 
@@ -197,8 +203,8 @@ watch(visibleItems, () => {
             <strong>🎬 今日热映：</strong>{{ CINEMA_MOVIES.map((m) => `《${m.title}》`).join(' / ') }}
           </div>
 
-          <div class="flex-between" style="margin-top: 14px">
-            <span class="price" style="font-size: 20px">{{ e.price }}</span>
+          <div class="ent-booking-actions">
+            <span class="price" style="font-size: 20px">{{ cardPrice(e.price) }}</span>
             <div class="flex-row" style="gap: 8px">
               <button
                 v-if="e.id === 'ent-6'"
@@ -244,3 +250,12 @@ watch(visibleItems, () => {
     />
   </section>
 </template>
+
+<style scoped>
+.ent-booking-actions {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  margin-top: 10px;
+}
+</style>

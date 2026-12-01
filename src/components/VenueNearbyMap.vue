@@ -1,23 +1,45 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { getRankedVenuePois, VENUE_POI_FILTERS, type MapPoiCategory } from '../mock/venuePois'
-import type { CourtVenue } from '../types/portal'
+import { formatDistanceMeters, getRankedVenuePois, haversineMeters, nearbyPoiSummary, radiusOptionToMeters, type NearbyPoi, VENUE_POI_FILTERS, type MapPoiCategory } from '../mock/venuePois'
+import type { CourtVenue, HotelProfile } from '../types/portal'
+import type { TourSpot } from '../mock/tourData'
+import { usePortalStore } from '../store/usePortalStore'
+import { MAP_ICONS } from './portalMap'
 import MapResultsLayout from './MapResultsLayout.vue'
 import ServiceCircleMap from './ServiceCircleMap.vue'
 
-const props = defineProps<{ venue: CourtVenue }>()
+const props = defineProps<{ venue?: CourtVenue | null; hotel?: HotelProfile | null; spot?: TourSpot }>()
+const { state } = usePortalStore()
 const emit = defineEmits<{ book: [] }>()
 const ranges = ['1公里', '3公里', '5公里'] as const
 const radius = ref<(typeof ranges)[number]>('1公里')
 const category = ref<MapPoiCategory>('全部')
 const selectedName = ref<string>()
 const map = ref<InstanceType<typeof ServiceCircleMap>>()
-const venues = computed(() => [props.venue])
-const items = computed(() => getRankedVenuePois(props.venue, radius.value, category.value).map(poi => ({
+const venues = computed(() => props.venue ? [props.venue] : [])
+const originLabel = computed(() => props.hotel ? '酒店' : props.spot ? '景区' : '球场')
+const nearbyPois = computed<NearbyPoi[]>(() => {
+  const origin = props.hotel ?? props.spot ?? props.venue
+  if (!origin) return []
+  const businesses = getRankedVenuePois(origin, radius.value, category.value)
+  if (category.value !== '全部' && category.value !== '停车场') return businesses
+  const parking = state.parkingLots.filter(lot => !lot.isCharger).map(lot => {
+    const distanceMeters = haversineMeters(origin.lat, origin.lng, lot.lat, lot.lng)
+    return {
+      name: lot.name, address: lot.address, lat: lot.lat, lng: lot.lng,
+      parkingId: lot.id, category: '停车场' as const, badgeIcon: MAP_ICONS.parking,
+      distanceMeters, distanceText: formatDistanceMeters(distanceMeters),
+      priceOrMeta: `剩余 ${lot.remain} / ${lot.total} 个车位`,
+    }
+  }).filter(lot => lot.distanceMeters <= radiusOptionToMeters(radius.value))
+    .sort((a, b) => a.distanceMeters - b.distanceMeters)
+  return [...businesses, ...parking]
+})
+const items = computed(() => nearbyPois.value.map(poi => ({
   id: poi.name,
   title: poi.name,
-  description: `${poi.category} · 距球场 ${poi.distanceText}`,
-  highlight: `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`,
+  description: `${poi.category} · 距${originLabel.value} ${poi.distanceText}`,
+  highlight: nearbyPoiSummary(poi),
 })))
 
 function locate(name: string) {
@@ -45,10 +67,10 @@ watch([radius, category], () => { selectedName.value = undefined })
       </select>
     </label>
   </div>
-  <MapResultsLayout :items="items" :selected-id="selectedName" list-label="球场周边设施"
+  <MapResultsLayout :items="items" :selected-id="selectedName" :list-label="`${originLabel}周边设施`"
     :empty-text="`${radius}内暂无${category === '全部' ? '周边' : category}设施`" @select="locate">
     <ServiceCircleMap ref="map" mode="courts" hide-poi-detail-action
-      :venues="venues" :selected-venue="venue" :radius="radius" :poi-category="category"
+      :nearby-pois="nearbyPois" :venues="venues" :selected-venue="venue" :selected-hotel="hotel" :selected-spot="spot" :radius="radius" :poi-category="category"
       :selected-poi-name="selectedName" @select-poi="selectedName = $event" @book-venue="emit('book')" />
   </MapResultsLayout>
 </template>

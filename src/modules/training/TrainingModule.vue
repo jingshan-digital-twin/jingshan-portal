@@ -591,7 +591,7 @@ function openClubDetail(club: TennisClub) {
                   <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="cls.title" @click="openGroupClassDetail(cls)">{{ cls.title }}</strong>
                   <div class="tr-card-meta tr-clamp-1">👨‍🏫 {{ cls.coachName }} ｜ 📍 {{ cls.venueName }}</div>
                 </div>
-                <div class="tr-card-foot">
+                <div class="tr-card-foot card-price-actions">
                   <span class="price tr-price">¥{{ cls.memberPrice }}<small>会员价</small></span>
                   <button
                     class="btn-primary tr-btn-sm"
@@ -639,7 +639,7 @@ function openClubDetail(club: TennisClub) {
                 <div class="tr-card-meta tr-clamp-1">📍 {{ coach.venueName }} · 可约 {{ coach.availableHours.length }} 个时段</div>
               </div>
             </div>
-            <div class="tr-card-foot">
+            <div class="tr-card-foot card-price-actions">
               <span class="price tr-price">¥{{ coach.memberPrice }}<small>/小时</small></span>
               <button class="btn-primary tr-btn-sm" @click="openCoachDetail(coach)">
                 详情与预订
@@ -701,11 +701,13 @@ function openClubDetail(club: TennisClub) {
                 @click="openCampDetail(item)"
               >
                 <img :src="item.photo" :alt="item.title" />
-                <span class="badge-tl">{{ item.category }} · {{ item.duration }}</span>
               </div>
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
-                  <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="item.title" @click="openCampDetail(item)">{{ item.title }}</strong>
+                  <div class="listing-title-row">
+                    <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="item.title" @click="openCampDetail(item)">{{ item.title }}</strong>
+                    <span class="listing-badge">{{ item.category }} · {{ item.duration }}</span>
+                  </div>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ item.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
@@ -714,7 +716,7 @@ function openClubDetail(club: TennisClub) {
               </div>
             </div>
 
-            <div class="tr-photo-foot">
+            <div class="tr-photo-foot card-price-actions">
               <span class="price tr-price">¥{{ item.price }}<small>{{ item.priceUnit }}</small></span>
               <div class="flex-row" style="gap: 6px; flex-wrap: wrap; justify-content: flex-end">
                 <button type="button" class="btn-ghost tr-btn-sm" @click="openCampDetail(item)">详情</button>
@@ -756,11 +758,13 @@ function openClubDetail(club: TennisClub) {
         <div class="card" style="border: 1.5px solid #0d7278">
           <div class="photo-box" style="height: 112px; cursor: pointer" @click="openSchoolDetail">
             <img src="/images/coach_2.jpg" alt="湖北省网球学校" />
-            <span class="badge-tl" style="background: #0d7278">🎓 湖北省网球学校 · 官方招生通道</span>
           </div>
           <div style="padding: 12px 15px">
             <div class="flex-between" style="margin-bottom: 8px">
-              <strong style="font-size: 16px; cursor: pointer" @click="openSchoolDetail">湖北省网球学校 · 招生与探校咨询</strong>
+              <div class="listing-title-row">
+                <strong style="font-size: 16px; cursor: pointer" @click="openSchoolDetail">湖北省网球学校 · 招生与探校咨询</strong>
+                <span class="listing-badge">🎓 湖北省网球学校 · 官方招生通道</span>
+              </div>
               <span class="rating-pill"><span class="gold-star">★</span> 5.0</span>
             </div>
 
@@ -870,7 +874,7 @@ function openClubDetail(club: TennisClub) {
               </div>
             </div>
 
-            <div class="flex-between" style="padding-top: 8px; border-top: 1px dashed var(--line)">
+            <div class="card-price-actions" style="padding-top: 8px; border-top: 1px dashed var(--line)">
               <strong style="font-size: 17px; color: var(--accent)">{{ t.fee === 0 ? '免费' : `¥${t.fee}` }}</strong>
               <button class="btn-primary tr-btn-sm" @click="openTournamentDetail(t)">
                 详情与报名
@@ -898,11 +902,13 @@ function openClubDetail(club: TennisClub) {
             <div>
               <div class="photo-box tr-photo" @click="openClubDetail(club)">
                 <img :src="club.photo" :alt="club.name" />
-                <span class="badge-tl"><StarText :text="club.badge" /></span>
               </div>
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
-                  <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="club.name" @click="openClubDetail(club)">{{ club.name }}</strong>
+                  <div class="listing-title-row">
+                    <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="club.name" @click="openClubDetail(club)">{{ club.name }}</strong>
+                    <span class="listing-badge"><StarText :text="club.badge" /></span>
+                  </div>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ club.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
@@ -911,14 +917,14 @@ function openClubDetail(club: TennisClub) {
               </div>
             </div>
 
-            <div class="tr-photo-foot">
+            <div class="tr-photo-foot card-price-actions">
               <span class="price tr-price">
                 ¥{{ Math.min(...club.courses.map((c) => c.memberPrice)) }}<small>起</small>
               </span>
               <div class="flex-row" style="gap: 6px">
                 <button
                   class="btn-ghost tr-btn-sm"
-                  @click="openNavigation({ placeName: club.name, address: club.address, lng: club.lng, lat: club.lat, distance: '城区直达', driveMin: '约 6 分钟', tip: `电话 ${club.phone}` })"
+                  @click="openNavigation({ placeName: club.name, address: club.address, phone: club.phone, lng: club.lng, lat: club.lat, distance: '城区直达', driveMin: '约 6 分钟', tip: '' })"
                 >
                   🧭 导航
                 </button>
@@ -950,11 +956,13 @@ function openClubDetail(club: TennisClub) {
             <div>
               <div class="photo-box tr-photo" @click="openPhoto(rehabDetail(center))">
                 <img :src="center.photo" :alt="center.name" />
-                <span class="badge-tl"><StarText :text="center.badge" /></span>
               </div>
               <div class="tr-photo-body">
                 <div class="flex-between" style="align-items: flex-start; gap: 6px">
-                  <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="center.name" @click="openPhoto(rehabDetail(center))">{{ center.name }}</strong>
+                  <div class="listing-title-row">
+                    <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="center.name" @click="openPhoto(rehabDetail(center))">{{ center.name }}</strong>
+                    <span class="listing-badge"><StarText :text="center.badge" /></span>
+                  </div>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div class="tr-card-meta tr-clamp-1">
@@ -963,7 +971,7 @@ function openClubDetail(club: TennisClub) {
               </div>
             </div>
 
-            <div class="tr-photo-foot">
+            <div class="tr-photo-foot card-price-actions">
               <span class="price tr-price">
                 ¥{{ Math.min(...center.services.map((s) => s.price)) }}<small>/次起</small>
               </span>
@@ -1087,18 +1095,10 @@ function openClubDetail(club: TennisClub) {
 .tr-photo-foot {
   padding: 9px 13px;
   border-top: 1px dashed var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 .tr-card-foot {
   padding-top: 8px;
   border-top: 1px dashed var(--line);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 .tr-card-title {
   display: block;

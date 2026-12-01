@@ -63,7 +63,10 @@ function submitPayment() {
     <div class="modal-box" style="width: 860px; max-height: 90vh; display: flex; flex-direction: column">
       <div class="card-pad flex-between" style="background: #0d3629; color: #fff">
         <div>
-          <strong style="font-size: 19px">🛍️ {{ product.name }}</strong>
+          <div class="listing-title-row">
+            <strong style="font-size: 19px">🛍️ {{ product.name }}</strong>
+            <span class="listing-badge">{{ product.badge }}</span>
+          </div>
           <div style="font-size: 13.5px; color: var(--lime); margin-top: 3px">
             {{ product.originPlace }} ｜ {{ product.shipping }} ｜ 已售 {{ product.sold }} 件
           </div>
@@ -76,7 +79,6 @@ function submitPayment() {
         <div style="display: flex; flex-direction: column; gap: 14px">
           <div class="photo-box" style="height: 230px; border-radius: 0; cursor: default">
             <img :src="product.photo" :alt="product.name" />
-            <span class="badge-tl">{{ product.badge }}</span>
           </div>
 
           <div class="flex-row">

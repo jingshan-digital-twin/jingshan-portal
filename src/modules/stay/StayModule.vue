@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
-import MultiSelectDropdown from '../../components/MultiSelectDropdown.vue'
+import { computed, defineAsyncComponent, nextTick, reactive, ref, toRefs, watch } from 'vue'
+import { recommendationStars } from './hotelRecommendation'
+import StayDateCalendar from './StayDateCalendar.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import { NEARBY_BUSINESS_POIS, haversineMeters, formatDistanceMeters } from '../../mock/venuePois'
 import { HOTEL_PROFILES } from '../../mock/details'
 import { BOOKING_DATES } from '../../mock/schedules'
 import { usePortalStore } from '../../store/usePortalStore'
@@ -16,7 +18,18 @@ const typeLabels: Record<HotelProfile['category'], string> = {
   赛事优惠: '赛事合作酒店',
   民宿: '温泉民宿',
 }
-const facilityOptions = ['免费停车', '快充充电桩', '免费赛场摆渡车', '天然私汤入户', '独立厨房/洗衣机']
+const filterSections = ['星级价格', '房型', '酒店设施'] as const
+type FilterSection = typeof filterSections[number]
+const facilityPatterns = {
+  '免费停车': /免费停车|免费地下车库/,
+  'Wi-Fi': /wi-?fi/i,
+  '洗衣设施': /洗衣/,
+  '充电设施': /充电/,
+  '健身房': /健身房/,
+  '独立厨房': /独立厨房/,
+  '接送站服务': /接站|接送站|高铁专线接送/,
+}
+const roomPatterns = { '大床房': /大床/, '双床房': /双床/, '家庭亲子房': /亲子|家庭/, '三人房': /三人/, '套房': /套房/ }
 const isNightlyRoom = (room: HotelRoom) => room.leaseUnit !== '/周' && room.leaseUnit !== '/月'
 const hotelOffers = HOTEL_PROFILES.map((hotel) => ({
   hotel,
@@ -25,33 +38,65 @@ const hotelOffers = HOTEL_PROFILES.map((hotel) => ({
 const maxNightlyPrice = Math.max(100, ...hotelOffers.flatMap(({ rooms }) => rooms.map((room) => room.eventPrice)))
 const priceLimit = Math.ceil(maxNightlyPrice / 100) * 100
 
+function defaultConditions() {
+  return {
+    stars: 0, minRating: 0, minPrice: 0, maxPrice: priceLimit,
+    roomStyle: undefined as keyof typeof roomPatterns | undefined,
+    stayType: '' as HotelProfile['category'] | '', breakfast: '' as '' | 'included' | 'excluded',
+    minArea: 0, neededRooms: 1, freeCancellation: false,
+    stayFacilities: [] as (keyof typeof facilityPatterns)[],
+  }
+}
+const filters = reactive(defaultConditions())
+const { stars, minRating, minPrice, maxPrice, roomStyle, stayType, breakfast, minArea,
+  neededRooms, freeCancellation, stayFacilities } = toRefs(filters)
+
+function toggleSection(section: FilterSection | 'location') {
+  panel.value = panel.value === section ? null : section
+}
+
 const keywordInput = ref('')
 const stayKeyword = ref('')
 const stayPage = ref(1)
 const checkInDate = ref(BOOKING_DATES[0]!.iso)
 const checkOutDate = ref(BOOKING_DATES[2]!.iso)
-const minPrice = ref(0)
-const maxPrice = ref(priceLimit)
-const stayType = ref<HotelProfile['category'] | ''>('')
-const minRating = ref(0)
-const minReviews = ref(0)
-const breakfast = ref<'' | 'included' | 'excluded'>('')
-const stayFacilities = ref<string[]>([])
 const staySort = ref<'default' | 'price' | 'rating' | 'reviews'>('default')
+type Landmark = { name: string; address: string; lat: number; lng: number }
+type LocationChoice = Landmark | { name: string; address: string; district: true }
+const groups = ['网球场馆', '景区', '热门商圈', '行政区划'] as const
+const group = ref<(typeof groups)[number]>('网球场馆')
+const businessAreas = ['中百广场', '文峰广场', '轻机大道商业广场'].flatMap(name => {
+  const point = NEARBY_BUSINESS_POIS.find(item => item.address.includes(name))
+  return point ? [{ name, address: point.address.replace(/\d+楼$/, ''), lat: point.lat, lng: point.lng }] : []
+})
+const districtNames = [...new Set(HOTEL_PROFILES.flatMap(hotel =>
+  hotel.address.match(/京山市(.+?(?:街道|镇|乡))/)?.[1] ?? []))]
+const landmarks = computed<LocationChoice[]>(() => {
+  if (group.value === '行政区划') return districtNames.map(name => ({
+    name, district: true, address: HOTEL_PROFILES.filter(hotel => hotel.address.includes(name)).length + ' 家住宿',
+  }))
+  if (group.value === '热门商圈') return businessAreas
+  if (group.value === '网球场馆') return state.courts
+  return NEARBY_BUSINESS_POIS.filter(point => point.category === '景区')
+})
+function locationText(text: string) {
+  return text.replace(/\s*(?:（[^（）]*）|\([^()]*\))/g, '').trim()
+}
+function locationLabel(point: LocationChoice, km: number) {
+  return 'district' in point ? point.name : locationText(point.name) + ' · ' + km + '公里内'
+}
+const panel = ref<'location' | FilterSection | null>(null)
+const origin = ref<LocationChoice>()
+const radius = ref(3)
 const promoCollapsed = ref(false)
 const promoHintDismissed = ref(false)
 const promoCloseButton = ref<HTMLButtonElement>()
 const promoReminderButton = ref<HTMLButtonElement>()
-const checkOutOptions = computed(() => BOOKING_DATES.filter((day) => day.iso > checkInDate.value))
 const nightsCount = computed(() => (Date.parse(checkOutDate.value) - Date.parse(checkInDate.value)) / 86400000)
 const priceTrack = computed(() => ({
   left: `${minPrice.value / priceLimit * 100}%`,
   right: `${100 - maxPrice.value / priceLimit * 100}%`,
 }))
-
-watch(checkOutOptions, (options) => {
-  if (checkOutDate.value <= checkInDate.value) checkOutDate.value = options[0]!.iso
-}, { flush: 'sync' })
 
 function updatePrice(event: Event, bound: 'min' | 'max') {
   const input = event.target as HTMLInputElement
@@ -70,18 +115,38 @@ function searchStays() {
 }
 
 function resetStayFilters() {
+  origin.value = undefined
+  radius.value = 3
+  panel.value = null
   keywordInput.value = ''
   stayKeyword.value = ''
-  minPrice.value = 0
-  maxPrice.value = priceLimit
-  stayType.value = ''
-  minRating.value = 0
-  minReviews.value = 0
-  breakfast.value = ''
-  stayFacilities.value = []
+  Object.assign(filters, defaultConditions())
   staySort.value = 'default'
   stayPage.value = 1
 }
+
+function clearConditions(section?: FilterSection) {
+  if (!section || section === '星级价格') {
+    stars.value = minRating.value = minPrice.value = 0
+    maxPrice.value = priceLimit
+  }
+  if (!section || section === '房型') {
+    stayType.value = breakfast.value = ''
+    roomStyle.value = undefined
+    minArea.value = 0
+    neededRooms.value = 1
+    freeCancellation.value = false
+  }
+  if (!section || section === '酒店设施') stayFacilities.value = []
+}
+function countsFor(filters: ReturnType<typeof defaultConditions>) {
+  return {
+  星级价格: [filters.stars, filters.minRating, filters.minPrice !== 0 || filters.maxPrice !== priceLimit].filter(Boolean).length,
+  房型: [filters.stayType, filters.breakfast, filters.roomStyle, filters.minArea, filters.neededRooms > 1, filters.freeCancellation].filter(Boolean).length,
+  酒店设施: filters.stayFacilities.length,
+  }
+}
+const filterCounts = computed(() => countsFor(filters))
 
 function includesBreakfast(room: HotelRoom) {
   return room.breakfast.startsWith('含') && room.breakfast.includes('早')
@@ -89,21 +154,30 @@ function includesBreakfast(room: HotelRoom) {
 
 const filteredHotels = computed(() => {
   const list = hotelOffers.flatMap(({ hotel, rooms }) => {
-    if (stayType.value && hotel.category !== stayType.value) return []
-    if (hotel.rating < minRating.value || hotel.reviewCount < minReviews.value) return []
-    if (!stayFacilities.value.every((facility) =>
-      hotel.facilities.includes(facility) || (facility === '免费停车' && hotel.facilities.includes('免费地下车库')),
+    if (origin.value && 'district' in origin.value && !hotel.address.includes(origin.value.name)) return []
+    const meters = origin.value && 'lat' in origin.value ? haversineMeters(origin.value.lat, origin.value.lng, hotel.lat, hotel.lng) : undefined
+    if (meters !== undefined && meters > radius.value * 1000) return []
+    if (filters.stayType && hotel.category !== filters.stayType) return []
+    if (filters.stars && recommendationStars(hotel.rating) !== filters.stars) return []
+    if (hotel.rating < filters.minRating) return []
+    if (!filters.stayFacilities.every((facility) =>
+      hotel.facilities.some(item => facilityPatterns[facility].test(item)),
     )) return []
 
     const query = stayKeyword.value
     const matchesHotel = [hotel.name, hotel.address, typeLabels[hotel.category]].some((text) => text.toLowerCase().includes(query))
     const matchesLongStay = hotel.rooms.some((offer) => !isNightlyRoom(offer) && offer.name.toLowerCase().includes(query))
-    const eligibleRooms = rooms.filter((room) => !breakfast.value || includesBreakfast(room) === (breakfast.value === 'included'))
-    const room = matchesHotel || matchesLongStay
-      ? eligibleRooms[0]
-      : eligibleRooms.find((offer) => offer.name.toLowerCase().includes(query))
-    if (!room || room.eventPrice < minPrice.value || room.eventPrice > maxPrice.value) return []
-    return [{ hotel, room }]
+    const room = rooms.find(offer =>
+      offer.remaining >= filters.neededRooms &&
+      offer.eventPrice >= filters.minPrice && offer.eventPrice <= filters.maxPrice &&
+      (!filters.roomStyle || roomPatterns[filters.roomStyle].test(offer.name + ' ' + offer.bed)) &&
+      parseFloat(offer.area) >= filters.minArea &&
+      (!filters.breakfast || includesBreakfast(offer) === (filters.breakfast === 'included')) &&
+      (!filters.freeCancellation || /免费取消|免费退/.test(offer.cancelRule)) &&
+      (matchesHotel || matchesLongStay || offer.name.toLowerCase().includes(query))
+    )
+    if (!room) return []
+    return [{ hotel, room, location: origin.value && meters !== undefined ? `距${locationText(origin.value.name)} ${formatDistanceMeters(meters)}` : hotel.distanceToCourt }]
   })
 
   return list.sort((a, b) => {
@@ -114,6 +188,10 @@ const filteredHotels = computed(() => {
   })
 })
 
+function setStayDates(arrival: string, departure: string) {
+  checkInDate.value = arrival
+  checkOutDate.value = departure
+}
 const visibleCards = computed(() => {
   const start = (stayPage.value - 1) * PAGE_SIZE
   return filteredHotels.value.slice(start, start + PAGE_SIZE)
@@ -137,7 +215,7 @@ function openStayDetail(hotelId: string, roomId: string) {
 function navigateToHotel(hotel: HotelProfile) {
   openNavigation({
     placeName: hotel.name,
-    address: hotel.address,
+    address: hotel.address, phone: hotel.phone,
     lng: hotel.lng,
     lat: hotel.lat,
     distance: hotel.distanceToCourt,
@@ -161,30 +239,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
 
 <template>
   <section>
-    <form class="card card-pad filter-workbench stay-search mb-16" aria-label="搜索住宿" @submit.prevent="searchStays">
-      <div class="stay-destination">
-        <span>目的地</span>
-        <strong>京山市</strong>
-      </div>
-      <label class="dd-field">
-        <span class="dd-field-label">入住日期</span>
-        <select v-model="checkInDate" class="dd-select">
-          <option v-for="day in BOOKING_DATES.slice(0, -1)" :key="day.iso" :value="day.iso">{{ day.shortDate }}（{{ day.weekday }}）</option>
-        </select>
-      </label>
-      <label class="dd-field">
-        <span class="dd-field-label">离店日期</span>
-        <select v-model="checkOutDate" class="dd-select">
-          <option v-for="day in checkOutOptions" :key="day.iso" :value="day.iso">{{ day.shortDate }}（{{ day.weekday }}）</option>
-        </select>
-      </label>
-      <span class="tag green stay-nights">{{ nightsCount }} 晚</span>
-      <label class="dd-field">
-        <span class="dd-field-label">关键词</span>
-        <input v-model="keywordInput" class="stay-keyword" type="search" placeholder="酒店、商圈、地址或房型" />
-      </label>
-      <button type="submit" class="btn-primary stay-search-btn">搜索住宿</button>
-    </form>
+
 
     <div class="promo-banner stay-promo mb-16" :class="{ 'stay-promo-collapsed': promoCollapsed }">
       <div id="stay-promo-content" class="stay-promo-content" :inert="promoCollapsed">
@@ -217,61 +272,106 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
     </div>
 
     <div class="stay-layout">
-      <aside class="stay-sidebar" aria-label="住宿筛选">
-        
-
-        <div class="card stay-filter-panel">
-          <div class="stay-filter-heading">
-            <h2>热门筛选</h2>
-            <button type="button" class="stay-reset" @click="resetStayFilters">重置</button>
+      <div class="stay-controls" aria-label="住宿筛选" @keydown.esc="panel = null">
+        <form class="stay-search" aria-label="搜索住宿" @submit.prevent="searchStays">
+          <StayDateCalendar :arrival="checkInDate" :departure="checkOutDate" :today="BOOKING_DATES[0]!.iso"
+            @select="setStayDates" />
+          <div class="stay-filter-tools">
+            <button type="button" class="filter-chip" :aria-expanded="panel === 'location'" :class="{ chosen: origin }" @click="toggleSection('location')">
+              <span>{{ origin ? locationLabel(origin, radius) : '位置距离' }}</span>
+            </button>
+            <button v-for="section in filterSections" :key="section" type="button" class="filter-chip"
+              :aria-expanded="panel === section" :class="{ chosen: filterCounts[section] }"
+              @click="toggleSection(section)">
+              <span>{{ section }}{{ filterCounts[section] ? ' · ' + filterCounts[section] : '' }}</span>
+            </button>
+            <button type="button" class="stay-reset" @click="resetStayFilters">重置筛选</button>
           </div>
+          <div class="stay-query">
+            <input v-model="keywordInput" class="stay-keyword" type="search" aria-label="住宿关键词" placeholder="搜索酒店、商圈、地址或房型" />
+            <button type="submit" class="stay-search-btn"><span class="search-icon" aria-hidden="true"></span>搜索住宿</button>
+          </div>
+        </form>
+        <div v-if="panel === 'location'" class="location-panel">
+          <div v-if="group !== '行政区划'" class="range-row"><strong>直线距离</strong>
+            <button v-for="km in [0.5, 1, 3, 5, 10]" :key="km" class="range-option" :aria-pressed="km === radius" @click="radius = km">{{ km === 0.5 ? '500 米' : km + ' 公里' }}内</button>
+          </div>
+          <div class="landmark-browser">
+            <div class="landmark-groups">
+              <button v-for="name in groups" :key="name" :aria-pressed="group === name" @click="group = name">{{ name }}</button>
+            </div>
+            <div class="landmark-list" :key="group">
+              <button v-for="point in landmarks" :key="point.name" :aria-pressed="origin?.name === point.name" @click="origin = point">
+                <span><strong>{{ locationText(point.name) }}</strong><small>{{ locationText(point.address) }}</small></span>
+                <b v-if="origin?.name === point.name" aria-hidden="true">✓</b>
+              </button>
+            </div>
+          </div>
+          <div class="location-footer">
+            <span>{{ origin ? locationLabel(origin, radius) : '请选择位置' }}</span>
+            <button class="btn-ghost" @click="origin = undefined; radius = 3">清空</button>
+          </div>
+        </div>
+        <div v-if="panel && panel !== 'location'" class="stay-filter-panel">
+          <div class="condition-content">
+            <template v-if="panel === '星级价格'">
           <fieldset class="stay-price-filter">
-            <legend>每晚起价</legend>
+            <legend>每晚房价</legend>
             <div class="stay-price-values">
               <span>¥{{ minPrice }}</span><span>¥{{ maxPrice }}</span>
             </div>
             <div class="stay-price-slider">
               <span class="stay-price-track" :style="priceTrack" />
-              <input type="range" aria-label="最低每晚起价" min="0" :max="priceLimit" :value="minPrice" :class="{ 'at-limit': minPrice === priceLimit }" @input="updatePrice($event, 'min')" />
-              <input type="range" aria-label="最高每晚起价" min="0" :max="priceLimit" :value="maxPrice" @input="updatePrice($event, 'max')" />
+              <input type="range" aria-label="最低每晚房价" min="0" :max="priceLimit" :value="minPrice" :class="{ 'at-limit': minPrice === priceLimit }" @input="updatePrice($event, 'min')" />
+              <input type="range" aria-label="最高每晚房价" min="0" :max="priceLimit" :value="maxPrice" @input="updatePrice($event, 'max')" />
             </div>
           </fieldset>
 
-          <label class="dd-field">
-            <span class="dd-field-label">住宿类型</span>
-            <select v-model="stayType" class="dd-select">
-              <option value="">全部住宿</option>
-              <option v-for="(label, value) in typeLabels" :key="value" :value="value">{{ label }}</option>
-            </select>
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">住客评分</span>
-            <select v-model.number="minRating" class="dd-select">
-              <option :value="0">不限评分</option>
-              <option :value="4.8">4.8 分及以上</option>
-              <option :value="4.9">4.9 分及以上</option>
-            </select>
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">点评数</span>
-            <select v-model.number="minReviews" class="dd-select">
-              <option :value="0">不限点评数</option>
-              <option :value="200">200 条及以上</option>
-              <option :value="400">400 条及以上</option>
-              <option :value="800">800 条及以上</option>
-            </select>
-          </label>
-          <label class="dd-field">
-            <span class="dd-field-label">早餐</span>
-            <select v-model="breakfast" class="dd-select">
-              <option value="">不限早餐</option>
-              <option value="included">含早餐</option>
-              <option value="excluded">不含早餐</option>
-            </select>
-          </label>
-          <MultiSelectDropdown v-model="stayFacilities" label="设施配套" :options="facilityOptions" />
+              <fieldset class="condition-row"><legend>住客评分</legend><div>
+                <button type="button" :aria-pressed="minRating === 0" @click="minRating = 0">不限</button>
+                <button type="button" v-for="score in [4.8,4.9]" :key="score" :aria-pressed="minRating === score" @click="minRating = score"> {{ score }} 分及以上</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>京网推荐星级</legend><div>
+                <button v-for="value in [0,4,5]" :key="value" :aria-pressed="stars === value" @click="stars = value">{{ value ? value + '星推荐' : '不限' }}</button>
+              </div></fieldset>
+            </template>
+            <template v-else-if="panel === '房型'">
+              <fieldset class="condition-row"><legend>住宿类型</legend><div>
+                <button type="button" :aria-pressed="stayType === ''" @click="stayType = ''">不限</button>
+                <button type="button" v-for="(label, value) in typeLabels" :key="value" :aria-pressed="stayType === value" @click="stayType = value">{{ label }}</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>房型</legend><div>
+                <button type="button" :aria-pressed="roomStyle === undefined" @click="roomStyle = undefined">不限</button>
+                <button type="button" v-for="(_, name) in roomPatterns" :key="name" :aria-pressed="roomStyle === name" @click="roomStyle = name">{{ name }}</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>房间面积</legend><div>
+                <button type="button" :aria-pressed="minArea === 0" @click="minArea = 0">不限</button>
+                <button type="button" v-for="size in [35,45,60]" :key="size" :aria-pressed="minArea === size" @click="minArea = size">{{ size }}㎡及以上</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>早餐</legend><div>
+                <button type="button" :aria-pressed="breakfast === ''" @click="breakfast = ''">不限</button>
+                <button type="button" :aria-pressed="breakfast === 'included'" @click="breakfast = 'included'">含早餐</button>
+                <button type="button" :aria-pressed="breakfast === 'excluded'" @click="breakfast = 'excluded'">不含早餐</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>同房型可订数量</legend><div>
+                <button type="button" v-for="qty in [1,2,3,5]" :key="qty" :aria-pressed="neededRooms === qty" @click="neededRooms = qty">{{ qty }} 间及以上</button>
+              </div></fieldset>
+              <fieldset class="condition-row"><legend>取消政策</legend><div>
+                <button type="button" :aria-pressed="freeCancellation === false" @click="freeCancellation = false">不限</button>
+                <button type="button" :aria-pressed="freeCancellation === true" @click="freeCancellation = true">支持免费取消</button>
+              </div></fieldset>
+            </template>
+            <template v-else-if="panel === '酒店设施'">
+              <fieldset class="condition-row"><legend>常用设施与服务（可多选）</legend><div>
+                <label v-for="(_, name) in facilityPatterns" :key="name"><input type="checkbox" v-model="stayFacilities" :value="name" />{{ name }}</label>
+              </div></fieldset>
+            </template>
+          </div>
+          <div class="location-footer"><span aria-live="polite">已选 {{ filterCounts[panel] }} 项条件</span>
+            <button class="btn-ghost" @click="clearConditions(panel)">清空本组</button>
+          </div>
         </div>
-      </aside>
+      </div>
 
       <div class="stay-results">
         <div class="stay-results-heading">
@@ -321,19 +421,30 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
 <style scoped>
 .stay-search {
   display: grid;
-  grid-template-columns: minmax(105px, 0.65fr) repeat(2, minmax(150px, 1fr)) auto minmax(190px, 1.6fr) auto;
-  align-items: end;
-  gap: 12px;
-  border-radius: 0;
+  grid-template-columns: minmax(205px, .85fr) minmax(465px, 1.8fr) minmax(215px, 1fr);
+  align-items: center;
+  gap: clamp(14px, 2vw, 30px);
+  padding: 16px 20px;
 }
-
-.stay-destination { display: grid; gap: 3px; padding: 0 4px 5px; }
-.stay-destination span { color: var(--ink-2); font-size: 13px; font-weight: 800; }
-.stay-destination strong { font-size: 18px; color: var(--ink); }
-.stay-nights { margin-bottom: 8px; border-radius: 20px; }
-.stay-keyword { height: 42px; padding: 0 12px; border: 1.5px solid #cbdcd5; border-radius: 6px; color: var(--ink); font-size: 14px; background: #ffffff; }
-.stay-keyword:focus { border-color: var(--primary); outline: none; }
-.stay-search-btn { height: 42px; padding: 0 20px; border-radius: 6px; }
+.stay-search :deep(.date-trigger) { height: 48px; justify-content: space-between; line-height: 1.2; }
+.stay-search :deep(.date-trigger b) { border-radius: 6px; background: #e1f1e8; padding: 4px 8px; white-space: nowrap; }
+.stay-filter-tools { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)) auto; gap: 8px; align-items: center; }
+.stay-filter-tools .filter-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-width: 0; height: 48px; padding-inline: 12px; border-radius: 10px;
+}
+.stay-filter-tools .filter-chip span { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stay-filter-tools .filter-chip::after { content: ''; width: 6px; height: 6px; flex: none; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.stay-filter-tools .filter-chip[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+.stay-search .stay-reset { padding: 8px 4px; color: var(--ink-2); cursor: pointer; }
+.stay-query { height: 48px; min-width: 0; display: flex; align-items: stretch; padding: 3px; border: 1px solid #cbdcd5; border-radius: 11px; background: #fafcfb; }
+.stay-query:focus-within { border-color: var(--primary); }
+.stay-keyword { flex: 1; min-width: 0; border: 0; padding: 0 10px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none; }
+.stay-search-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; flex: none; padding-inline: 14px; border: 0; border-radius: 8px; background: #096849; color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.stay-search-btn:hover { background: #07553d; }
+.stay-search-btn:focus-visible { outline: 2px solid #096849; outline-offset: 3px; }
+.search-icon { position: relative; width: 13px; height: 13px; margin: 0 2px 2px 0; border: 1.7px solid currentColor; border-radius: 50%; }
+.search-icon::after { content: ''; position: absolute; right: -5px; bottom: -2px; width: 6px; height: 2px; background: currentColor; transform: rotate(45deg); border-radius: 2px; }
 
 .stay-promo {
   display: grid;
@@ -442,16 +553,50 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
   .stay-promo-info { animation: none; }
 }
 
-.stay-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 20px; }
-.stay-sidebar { display: grid; gap: 12px; }
-
-
-
-.stay-filter-panel { display: grid; gap: 15px; padding: 15px; border-radius: 8px; overflow: visible; }
-.stay-filter-heading, .stay-price-values, .stay-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.stay-filter-heading h2 { font-size: 17px; }
-.stay-reset { border: 0; background: transparent; color: var(--primary-dark); font-size: 13px; cursor: pointer; }
-.stay-reset:hover { text-decoration: underline; }
+.stay-layout { display: grid; gap: 12px; }
+.stay-controls { border: 1px solid var(--line); background: white; border-radius: 14px; min-width: 0; }
+.range-row, .location-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.filter-chip, .range-option, .landmark-browser button { cursor: pointer; color: var(--ink); }
+.filter-chip, .range-option { font: inherit; font-size: 14px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.filter-chip span { margin-left: 5px; }
+.filter-chip[aria-expanded=true], .filter-chip[aria-pressed=true], .filter-chip.chosen, .range-option[aria-pressed=true] { background: #eaf7f1; color: #086642; border-color: #86bfa9; }
+.stay-reset { margin-left: auto; border: 0; background: transparent; font-size: 13px; }
+.range-row, .location-footer, .stay-filter-panel { border-top: 1px solid var(--line); }
+.range-row strong { font-size: 14px; margin-right: 6px; }
+.range-option { background: #f5f8f7; border-color: transparent; }
+.landmark-browser { display: grid; grid-template-columns: clamp(95px, 16%, 165px) 1fr; border-top: 1px solid var(--line); }
+.landmark-groups { background: #f5f8f7; }
+.landmark-browser button { display: flex; width: 100%; text-align: left; border: 0; background: transparent; padding: 12px 16px; font-size: 14px; }
+.landmark-groups button[aria-pressed=true] { background: white; box-shadow: inset 3px 0 var(--primary); color: var(--primary-dark); font-weight: 700; }
+.landmark-list { max-height: 255px; overflow: auto; }
+.landmark-list button { justify-content: space-between; align-items: center; border-bottom: 1px solid #eff3f1; }
+.landmark-list button:hover, .landmark-list button[aria-pressed=true] { background: #f1faf5; color: var(--primary-dark); }
+.landmark-list small { display: block; margin-top: 3px; color: var(--ink-3); }
+.location-footer { justify-content: flex-end; }
+.location-footer span { margin-right: auto; font-size: 13px; color: var(--ink-2); }
+.condition-content { padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); align-items: start; gap: 20px; }
+.condition-content .stay-price-filter { max-width: 460px; }
+.condition-row { border: 0; margin: 0; padding: 0; min-width: 0; }
+.condition-row legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.condition-row div { display: flex; flex-wrap: wrap; gap: 6px; }
+.condition-row button,.condition-row label { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; background: white; color: var(--ink); font-size: 13px; cursor: pointer; }
+.condition-row button[aria-pressed=true],.condition-row label:has(:checked) { background: #eaf7f1; color: var(--primary-dark); border-color: #86bfa9; }
+.condition-row input { accent-color: var(--primary); }
+.stay-filter-panel .location-footer { grid-column: 1 / -1; }
+.stay-price-values, .stay-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 1080px) {
+  .stay-search { grid-template-columns: minmax(205px,.7fr) minmax(465px,1.3fr); padding: 12px; gap: 10px; }
+  .stay-query { grid-column: 1 / -1; }
+  .range-row, .location-footer { padding: 10px; }
+  .filter-chip, .range-option { padding: 6px 9px; }
+  .stay-results { min-width: 0; }
+}
+@media (max-width: 760px) {
+  .stay-search { grid-template-columns: minmax(0,1fr); }
+  .stay-filter-tools { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+  .stay-filter-tools .filter-chip { padding: 6px; height: 40px; gap: 3px; }
+  .stay-reset { grid-column: 1 / -1; justify-self: end; }
+}
 .stay-price-filter { min-width: 0; padding: 0 1px 9px; border: 0; border-bottom: 1px solid var(--line); }
 .stay-price-filter legend { color: var(--ink-2); font-size: 13px; font-weight: 800; }
 .stay-price-values { margin: 4px 0; color: var(--primary-dark); font-size: 13px; font-weight: 700; }

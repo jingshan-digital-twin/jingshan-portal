@@ -338,36 +338,6 @@
   max-width: none;
 }
 
-.portal-map-popup-symbol {
-  display: grid;
-  height: 44px;
-  place-items: center;
-  background: linear-gradient(135deg, #e7f6ef 0%, #d4eee2 100%);
-  font-size: 22px;
-}
-
-.portal-map-popup[data-tone='food'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #fff1eb 0%, #ffe0d2 100%);
-}
-.portal-map-popup[data-tone='hotel'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #edf4ff 0%, #dbeafe 100%);
-}
-.portal-map-popup[data-tone='scenic'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #ecfdf3 0%, #d1fae5 100%);
-}
-.portal-map-popup[data-tone='entertainment'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #f5f0ff 0%, #e9ddff 100%);
-}
-.portal-map-popup[data-tone='family'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #fff8eb 0%, #fde8c4 100%);
-}
-.portal-map-popup[data-tone='parking'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #eef4ff 0%, #dbeafe 100%);
-}
-.portal-map-popup[data-tone='charger'] .portal-map-popup-symbol {
-  background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
-}
-
 .portal-map-popup-body {
   padding: 11px 13px 12px;
 }
@@ -517,3 +487,62 @@
   background: #ffd150;
   color: #312713;
 }
+
+/* 出行地图：底色与列表一致，标签在点位上只展示空余数量。 */
+.parking-map .portal-map-pin-wrap[data-tone='parking'] {
+  --pin-accent: #345eab;
+  --facility-tint: #e9f0ff;
+}
+.parking-map .portal-map-pin-wrap[data-tone='charger'] {
+  --pin-accent: #08734f;
+  --facility-tint: #e0f5ea;
+}
+.parking-map .portal-map-pin {
+  min-width: 0;
+  height: 30px;
+  padding: 2px 8px 2px 3px;
+  gap: 5px;
+  border: 1px solid #c9d5d1;
+  border-radius: 9px;
+  box-shadow: 0 2px 6px #153a2b29;
+  font: 700 13px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #193d32;
+}
+.parking-map .portal-map-pin::after {
+  border-width: 0 1px 1px 0;
+  border-color: inherit;
+}
+.parking-map .portal-map-pin .portal-map-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--facility-tint);
+  color: var(--pin-accent);
+  font-size: 0;
+}
+.parking-map [data-tone='parking'] .portal-map-icon::before {
+  content: 'P';
+  font: 750 15px/1 system-ui, sans-serif;
+}
+.parking-map [data-tone='charger'] .portal-map-icon::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: url('../assets/charging-station.svg') center / contain no-repeat;
+}
+.parking-map .portal-map-marker:is(.is-selected, .is-focused) .portal-map-pin {
+  color: white;
+  border-color: var(--pin-accent);
+  box-shadow: 0 2px 9px #153a2b38;
+}
+.parking-map .portal-map-toolbar {
+  padding: 4px;
+  border-radius: 12px;
+  box-shadow: 0 2px 9px #153a2b1f;
+}
+
+.portal-map-popup-body:first-child .portal-map-popup-title { padding-right: 20px; }
+.parking-map .portal-map-popup-body p { white-space: pre-line; }

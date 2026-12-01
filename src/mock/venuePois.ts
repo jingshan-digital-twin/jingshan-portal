@@ -7,6 +7,7 @@ export const VENUE_POI_FILTERS = [
   { value: '住宿', label: '住宿', icon: MAP_ICONS.hotel },
   { value: '景区', label: '景区', icon: MAP_ICONS.scenic },
   { value: '娱乐', label: '娱乐', icon: MAP_ICONS.entertainment },
+  { value: '停车场', label: '停车场', icon: MAP_ICONS.parking },
   { value: '亲子', label: '亲子', icon: MAP_ICONS.family },
 ] as const
 
@@ -33,6 +34,16 @@ export interface MapPoi {
 export interface RankedMapPoi extends MapPoi {
   distanceMeters: number
   distanceText: string
+}
+
+type ParkingPoi = Pick<RankedMapPoi, 'name' | 'address' | 'lat' | 'lng' | 'badgeIcon' | 'distanceText' | 'distanceMeters' | 'priceOrMeta'> & {
+  category: '停车场'
+  parkingId: string
+}
+export type NearbyPoi = RankedMapPoi | ParkingPoi
+
+export function nearbyPoiSummary(poi: NearbyPoi) {
+  return 'parkingId' in poi ? poi.priceOrMeta : `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`
 }
 
 export function radiusOptionToMeters(radius?: RadiusOption): number {
@@ -253,6 +264,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '京山网球运动酒店',
+    photo: '/images/illustrations/twin-room.webp',
     category: '住宿',
     lat: 31.0188,
     lng: 113.1188,
@@ -335,6 +347,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '惠亭湖国家湿地公园',
+    photo: '/images/illustrations/wetland.webp',
     category: '景区',
     lat: 31.0245,
     lng: 113.0895,
@@ -375,6 +388,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '文峰山森林公园观景台',
+    photo: '/images/illustrations/forest.webp',
     category: '景区',
     lat: 31.0018,
     lng: 113.1052,
@@ -402,6 +416,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   // ===== 娱乐 =====
   {
     name: '京山国际影城（IMAX厅）',
+    photo: '/images/illustrations/cinema.webp',
     category: '娱乐',
     lat: 31.0202,
     lng: 113.1082,
@@ -444,6 +459,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '文峰星光量贩KTV旗舰店',
+    photo: '/images/illustrations/karaoke.webp',
     category: '娱乐',
     lat: 31.0196,
     lng: 113.1112,
@@ -457,6 +473,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '惠亭湖畔中医理疗足浴馆',
+    photo: '/images/illustrations/footbath.webp',
     category: '娱乐',
     lat: 31.0218,
     lng: 113.0772,
@@ -509,6 +526,7 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
   {
     name: '京山童趣网球主题亲子园',
+    photo: '/images/illustrations/playground.webp',
     category: '亲子',
     lat: 31.0252,
     lng: 113.0928,
@@ -583,14 +601,16 @@ export const VENUE_POI_SORT_OPTIONS = ['星级评分推荐', '评分最高', '�
 export type VenuePoiSort = (typeof VENUE_POI_SORT_OPTIONS)[number]
 
 export function getRankedVenuePois(
-  venue: Pick<CourtVenue, 'lat' | 'lng'> | null | undefined,
+  venue: (Pick<CourtVenue, 'lat' | 'lng'> & { name?: string }) | null | undefined,
   radius: RadiusOption,
   category: MapPoiCategory = '全部',
   sort: VenuePoiSort = '星级评分推荐',
 ): RankedMapPoi[] {
   if (!venue) return []
   const maxMeters = radiusOptionToMeters(radius)
+  const originName = venue.name?.split('（')[0]
   return NEARBY_BUSINESS_POIS
+    .filter(poi => poi.name !== originName)
     .map((poi) => {
       const distanceMeters = haversineMeters(venue.lat, venue.lng, poi.lat, poi.lng)
       return {

@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { BOOKING_DATES } from '../mock/schedules'
 import { ref } from 'vue'
 import { usePortalStore } from '../store/usePortalStore'
 
 const {
   state,
-  reserveParkingOrCharger,
   openNavigation,
   createQuickOrder,
   switchModule,
@@ -165,10 +163,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
                 <div class="summary-bar-fill" :style="{ width: `${Math.round((lot.remain / lot.total) * 100)}%` }" />
               </div>
               <div class="lot-booking">
-                <span v-if="lot.reservedSlot" style="font-size: 13px; color: var(--primary); font-weight: 800">
-                  ✔ 已免费锁位：{{ lot.reservedSlot }}
-                </span>
-                <span v-else style="font-size: 12.5px; color: var(--ink-3)">凭参赛/订场电子票根享免费停放 3 小时</span>
+                <span style="font-size: 12.5px; color: var(--ink-3)">凭参赛/订场电子票根享免费停放 3 小时</span>
                 <div class="lot-actions">
                   <button
                     type="button"
@@ -188,14 +183,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
                   >
                     🧭 一键避堵导航
                   </button>
-                  <button
-                    type="button"
-                    :class="lot.reserved ? 'btn-ghost' : 'btn-primary'"
-                    style="padding: 6px 14px; font-size: 13px"
-                    @click="reserveParkingOrCharger(lot.id, BOOKING_DATES[0]!.shortDate, '14:00-16:00')"
-                  >
-                    {{ lot.reserved ? '已锁位' : lot.isCharger ? '预约充电' : '免费锁位' }}
-                  </button>
+
                 </div>
               </div>
             </div>

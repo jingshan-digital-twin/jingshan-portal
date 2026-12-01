@@ -20,7 +20,7 @@ const restaurants = [
     lat: 31.0226,
     driveMin: '步行约 7 分钟',
     openHours: '10:30 – 21:30（午市/晚市全天候供餐）',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/qiaomi-restaurant.webp',
     badge: '🏅 网球联盟商家 · 票根85折',
     dist: '距国际网球中心 600m',
     rating: 4.9,
@@ -30,9 +30,7 @@ const restaurants = [
       '京山最具代表性的非遗桥米主题鄂菜旗舰馆，紧邻国际网球中心。严选孙桥镇核心产区当年新磨“国宝京山桥米”配明火砂锅现焖，同时面向打球游客推出低脂高蛋白运动轻食菜品，出示京山网球订场/参赛电子票根立享全单85折。',
     tags: ['网球联盟85折', '非遗国宝桥米', '明厨亮灶A级食安', '免费停车2小时', '有大桌包厢'],
     highlights: [
-      '球友专属礼遇：出示「京山网球」订场电子票根直享85折，消费自动累计 +60 金网积分',
-      '每桌现焖一锅孙桥头茬新桥米，锅底金黄香脆的锅巴浇上龙骨藕汤是全店灵魂吃法',
-      '步行距国际网球中心仅7分钟，支持提前致电预留包厢及球队聚餐加座',
+      '凭订场票根打85折，积60分',
     ],
     hotItems: [
       { name: '国宝京山桥米锅巴', price: '票根价 ¥41', tag: '必点No.1 · 原价¥48', desc: '金黄酥脆的桥米手工锅巴淋秘制肉末鲜汁，咔嚓作响米香四溢。' },
@@ -55,7 +53,7 @@ const restaurants = [
     lat: 31.3402,
     driveMin: '景区入口步行 3 分钟',
     openHours: '09:30 – 20:30',
-    photo: '/images/scenic.jpg',
+    photo: '/images/storefronts/lvlin-farmhouse.webp',
     badge: '🏅 网球联盟商家 · 票根满100减25',
     dist: '绿林山景区入口 200m',
     rating: 4.8,
@@ -89,7 +87,7 @@ const restaurants = [
     lat: 31.0172,
     driveMin: '步行约 4 分钟',
     openHours: '17:00 – 次日 02:00',
-    photo: '/images/night_market.jpg',
+    photo: '/images/storefronts/wenfeng-barbecue.webp',
     badge: '🌙 夜经济联盟 · 票根赠饮品',
     dist: '距文峰公园球场 300m',
     rating: 4.9,
@@ -123,7 +121,7 @@ const restaurants = [
     lat: 31.0294,
     driveMin: '驾车约 6 分钟',
     openHours: '11:00 – 21:30',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/xiquan-fish.webp',
     badge: '🎫 票根85折 · 温泉鱼头招牌',
     dist: '距国际网球中心 2.1km',
     rating: 4.7,
@@ -150,7 +148,7 @@ const restaurants = [
     lat: 31.0206,
     driveMin: '步行约 4 分钟',
     openHours: '10:30 – 21:00',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/qiaomi-claypot.webp',
     badge: '🎫 票根85折 · 快出餐',
     dist: '距文峰公园球场 300m',
     rating: 4.6,
@@ -177,7 +175,7 @@ const restaurants = [
     lat: 31.0301,
     driveMin: '驾车约 16 分钟',
     openHours: '11:00 – 20:30',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/laowan-lakeside.webp',
     badge: '🐔 柴火土鸡 · 湖边院子',
     dist: '距国际网球中心 9.4km',
     rating: 4.8,
@@ -204,7 +202,7 @@ const restaurants = [
     lat: 31.0408,
     driveMin: '驾车约 20 分钟',
     openHours: '11:30 – 21:00',
-    photo: '/images/cuisine.jpg',
+    photo: '/images/storefronts/taizishan-courtyard.webp',
     badge: '🔥 柴火焖鹅 · 山野时蔬',
     dist: '距国际网球中心 13km',
     rating: 4.7,
@@ -231,7 +229,7 @@ const restaurants = [
     lat: 31.0219,
     driveMin: '驾车约 13 分钟',
     openHours: '17:00 – 次日 01:00',
-    photo: '/images/night_market.jpg',
+    photo: '/images/storefronts/laozhang-grill.webp',
     badge: '🌙 深夜食堂 · 炭火烤鱼',
     dist: '距国际网球中心 8km',
     rating: 4.6,
@@ -258,7 +256,7 @@ const restaurants = [
     lat: 31.0261,
     driveMin: '步行约 9 分钟',
     openHours: '18:00 – 23:30',
-    photo: '/images/night_market.jpg',
+    photo: '/images/storefronts/wenquan-crayfish.webp',
     badge: '🦐 油焖大虾 · 冰镇米茶',
     dist: '距国际网球中心 700m',
     rating: 4.5,
@@ -368,13 +366,13 @@ function openShopDetail(shop: (typeof restaurants)[number]) {
         <article v-for="shop in pagedShops" :key="shop.name" class="card food-card">
           <div class="food-card-media">
             <img class="food-card-photo" :src="shop.photo" alt="" />
-            <span v-if="shop.cat === '联盟85折'" class="badge-tl">票根85折</span>
           </div>
           <div class="food-card-content">
-            <h2 class="food-card-heading">
+            <h2 class="food-card-heading listing-title-row">
               <button type="button" class="food-card-title" @click="openShopDetail(shop)">
                 {{ shop.name }}
               </button>
+              <span v-if="shop.cat === '联盟85折'" class="listing-badge">票根85折</span>
             </h2>
             <div class="food-card-meta">
               <span class="rating-pill"><span class="gold-star" aria-hidden="true">★</span> {{ shop.rating }} 分</span>

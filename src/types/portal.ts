@@ -460,7 +460,7 @@ export type ActionModalPayload =
   | { type: 'video'; title: string; duration: string }
   | { type: 'livecam'; venueName: string; photo: string; viewers: number }
   | { type: 'menu'; shopName: string; dishes: MenuDish[]; dist: string; address: string; lng: number; lat: number }
-  | { type: 'nav'; placeName: string; address: string; lng: number; lat: number; distance: string; driveMin: string; tip: string }
+  | { type: 'nav'; placeName: string; phone?: string; address: string; lng: number; lat: number; distance: string; driveMin: string; tip: string }
   | { type: 'stub'; code: string }
   | { type: 'audio'; spotName: string; duration: string; script: string; photo: string }
   | { type: 'inquiry'; title: string; subtitle: string; submitLabel: string }

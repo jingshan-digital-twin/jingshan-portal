@@ -153,11 +153,6 @@ function createPopupCard(content: MapPopupContent) {
     photo.src = content.photo
     photo.alt = ''
     card.append(photo)
-  } else {
-    const header = document.createElement('div')
-    header.className = 'portal-map-popup-cover portal-map-popup-symbol'
-    header.append(createMapIcon(content.icon))
-    card.append(header)
   }
 
   const body = document.createElement('div')
@@ -287,9 +282,7 @@ export function addMapBadgeLabel(
   }).addTo(layers)
 }
 
-export function mapNavigationActions(title: string, description: string, lat: number, lng: number): PopupAction[] {
-  return [
-    { label: '高德导航', href: `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(title)}` },
-    { label: '百度导航', secondary: true, href: `https://api.map.baidu.com/marker?location=${lat},${lng}&title=${encodeURIComponent(title)}&content=${encodeURIComponent(description)}&output=html` },
-  ]
+export function mapNavigationActions(title: string, lat: number, lng: number): PopupAction[] {
+  const href = `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(title)}`
+  return [{ label: '导航', href }]
 }

@@ -808,11 +808,13 @@ function submitNewGame() {
             <div>
               <button type="button" :aria-label="'查看' + center.name" @click="openPhoto(rehabDetail(center))" class="photo-box service-photo" style="height: 138px">
                 <img :src="center.photo" :alt="center.name" />
-                <span class="badge-tl">{{ center.badge }}</span>
               </button>
               <div class="card-pad" style="padding: 13px 14px">
                 <div class="flex-between" style="margin-bottom: 5px; gap: 6px">
-                  <button type="button" class="service-title" @click="openPhoto(rehabDetail(center))">{{ center.name.split('（')[0] }}</button>
+                  <div class="listing-title-row">
+                    <button type="button" class="service-title" @click="openPhoto(rehabDetail(center))">{{ center.name.split('（')[0] }}</button>
+                    <span class="listing-badge">{{ center.badge }}</span>
+                  </div>
                   <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
                 </div>
                 <div class="rehab-location">
@@ -822,7 +824,7 @@ function submitNewGame() {
               </div>
             </div>
 
-            <div class="flex-between" style="padding: 11px 14px; border-top: 1px dashed var(--line); background: #fafdfc">
+            <div class="card-price-actions" style="padding: 11px 14px; border-top: 1px dashed var(--line); background: #fafdfc">
               <strong style="font-size: 18px; color: var(--accent)">
                 ¥{{ center.minPrice }}
                 <small style="font-size: 12px; color: var(--ink-3); font-weight: 600">起</small>
@@ -832,7 +834,7 @@ function submitNewGame() {
                   type="button"
                   class="btn-ghost"
                   style="padding: 6px 10px; font-size: 12.5px"
-                  @click="openNavigation({ placeName: center.name, address: center.address, lng: center.lng, lat: center.lat, distance: center.distance, driveMin: '以地图路线为准', tip: center.doctorInfo })"
+                  @click="openNavigation({ placeName: center.name, address: center.address, phone: center.phone, lng: center.lng, lat: center.lat, distance: center.distance, driveMin: '以地图路线为准', tip: center.doctorInfo })"
                 >
                   导航
                 </button>
@@ -862,12 +864,14 @@ function submitNewGame() {
           >
             <button type="button" :aria-label="'查看' + camp.title" @click="openPhoto(campDetail(camp))" class="photo-box service-photo" style="height: 100%; min-height: 168px">
               <img :src="camp.photo" :alt="camp.title" />
-              <span class="badge-tl" style="font-size: 11.5px">{{ camp.badge }}</span>
             </button>
             <div class="card-pad" style="padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px">
               <div>
                 <div class="flex-between" style="margin-bottom: 4px; gap: 6px">
-                  <button type="button" class="service-title" @click="openPhoto(campDetail(camp))">{{ camp.title }}</button>
+                  <div class="listing-title-row">
+                    <button type="button" class="service-title" @click="openPhoto(campDetail(camp))">{{ camp.title }}</button>
+                    <span class="listing-badge">{{ camp.badge }}</span>
+                  </div>
                   <span class="tag orange" style="flex-shrink: 0">余 {{ camp.remaining }} 名</span>
                 </div>
                 <div style="font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px">
@@ -875,7 +879,7 @@ function submitNewGame() {
                   <div>📍 {{ camp.venue }}</div>
                 </div>
               </div>
-              <div class="flex-between" style="padding-top: 8px; border-top: 1px dashed var(--line)">
+              <div class="card-price-actions" style="padding-top: 8px; border-top: 1px dashed var(--line)">
                 <strong style="font-size: 18px; color: var(--accent)">
                   ¥{{ camp.price }}<small style="font-size: 12px; color: var(--ink-3); font-weight: 600">{{ camp.priceUnit }}</small>
                 </strong>
@@ -992,7 +996,7 @@ function submitNewGame() {
 .service-photo, .service-title { border: 0; padding: 0; background: transparent; cursor: pointer; }
 .service-photo { display: block; width: 100%; }
 .service-title { color: inherit; font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; }
-.service-title:hover { text-decoration: underline; }
+.service-title:hover { text-decoration: none; }
 
 .play-court-results {
   display: flex;

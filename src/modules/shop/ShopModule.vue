@@ -327,11 +327,6 @@ watch(visibleStores, () => {
           </div>
           <span class="shop-mk-sep" />
           <div class="shop-mk">
-            <span>本次累计</span>
-            <strong class="primary">+{{ state.sessionPointsEarned }} 分</strong>
-          </div>
-          <span class="shop-mk-sep" />
-          <div class="shop-mk">
             <span>已购商品</span>
             <strong>{{ productOrdersCount }} 单</strong>
           </div>
@@ -409,24 +404,26 @@ watch(visibleStores, () => {
               @click="openProduct(item.id)"
             >
               <img :src="item.photo" :alt="item.name" />
-              <span class="badge-tl shop-goods-badge">{{ item.badge }}</span>
             </div>
             <div class="shop-goods-body">
               <div>
-                <strong
+                <div class="listing-title-row">
+                  <strong
                   class="shop-goods-title"
                   :title="item.name"
                   @click="openProduct(item.id)"
                 >
                   {{ item.name }}
                 </strong>
+                  <span class="listing-badge">{{ item.badge }}</span>
+                </div>
                 <div class="shop-goods-meta">
                   <span style="color: #b47400; font-weight: 800"><span class="gold-star">★</span> {{ item.rating }}</span>
                   <span class="shop-pts-chip">+40分</span>
                 </div>
               </div>
 
-              <div class="shop-goods-foot">
+              <div class="shop-goods-foot card-price-actions">
                 <span class="price shop-goods-price">¥{{ item.memberPrice }}</span>
                 <div class="flex-row" style="gap: 4px">
                   <button class="btn-ghost shop-goods-btn" @click="openProduct(item.id)">
@@ -525,12 +522,14 @@ watch(visibleStores, () => {
           >
             <div class="photo-box" style="height: 158px" @click="openStoreDetail(store)">
               <img :src="store.photo" :alt="store.name" />
-              <span class="badge-tl">{{ store.category }}</span>
             </div>
             <div class="card-pad" style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px">
               <div>
                 <div class="flex-between" style="align-items: flex-start; gap: 8px; margin-bottom: 6px">
-                  <strong style="font-size: 16.5px; cursor: pointer" @click="openStoreDetail(store)">{{ store.name }}</strong>
+                  <div class="listing-title-row">
+                    <strong style="font-size: 16.5px; cursor: pointer" @click="openStoreDetail(store)">{{ store.name }}</strong>
+                    <span class="listing-badge">{{ store.category }}</span>
+                  </div>
                   <span class="rating-pill"><span class="gold-star">★</span> {{ store.rating }}</span>
                 </div>
                 <div style="font-size: 13.5px; color: var(--ink-2); margin-bottom: 8px; line-height: 1.6">
@@ -555,7 +554,7 @@ watch(visibleStores, () => {
                       })
                     "
                   >
-                    🧭 导航到店
+                    🧭 导航
                   </button>
                   <button
                     type="button"
@@ -659,10 +658,6 @@ watch(visibleStores, () => {
 .shop-goods-photo {
   height: 132px;
 }
-.shop-goods-badge {
-  font-size: 11px;
-  padding: 3px 7px;
-}
 .shop-goods-body {
   flex: 1;
   padding: 10px 11px;
@@ -690,10 +685,6 @@ watch(visibleStores, () => {
   color: var(--ink-3);
 }
 .shop-goods-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
   padding-top: 8px;
   border-top: 1px dashed var(--line);
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import StarText from './StarText.vue'
 import { usePortalStore } from '../store/usePortalStore'
 import type { LightboxReview } from '../types/portal'
@@ -15,6 +16,7 @@ function jumpNav() {
   const payload = {
     placeName: lb.title,
     address: lb.address ?? lb.subtitle,
+    phone: lb.phone,
     lng: lb.lng,
     lat: lb.lat,
     distance: '实时测距',
@@ -40,8 +42,8 @@ function jumpNav() {
             z-index: 2;
           "
         />
-        <span class="badge-tl" style="z-index: 5">📸 {{ state.lightbox.category ?? '设施实景详情' }}</span>
-        <span class="badge-bl" style="z-index: 5"><span class="gold-star">★</span> {{ state.lightbox.rating.toFixed(1) }} 分 · 官方实景认证</span>
+        <span class="badge-tl" style="z-index: 5">📸 {{ state.lightbox.category ?? '设施详情' }}</span>
+        <span class="badge-bl" style="z-index: 5"><span class="gold-star">★</span> {{ state.lightbox.rating.toFixed(1) }} 分</span>
         <button
           type="button"
           style="
@@ -75,12 +77,12 @@ function jumpNav() {
             </div>
             <div class="flex-row" style="flex-shrink: 0">
               <button
-                v-if="state.lightbox.lng !== undefined && state.lightbox.lat !== undefined"
+                v-if="!state.lightbox.address && state.lightbox.lng !== undefined && state.lightbox.lat !== undefined"
                 type="button"
                 class="btn-primary"
                 @click="jumpNav"
               >
-                🧭 导航前往
+                🧭 导航
               </button>
               <button type="button" class="btn-ghost" @click="state.lightbox = null">✕ 关闭</button>
             </div>
@@ -102,7 +104,7 @@ function jumpNav() {
             <span v-if="state.lightbox.priceInfo"><strong>💰 费用参考：</strong><span style="color: var(--accent); font-weight: 800">{{ state.lightbox.priceInfo }}</span></span>
           </div>
           <div v-if="state.lightbox.address" class="flex-between">
-            <span><strong>📍 地址：</strong>{{ state.lightbox.address }}</span>
+            <PlaceContactInfo :address="state.lightbox.address" :phone="state.lightbox.phone" :on-navigate="state.lightbox.lat != null && state.lightbox.lng != null ? jumpNav : undefined" />
           </div>
         </div>
 

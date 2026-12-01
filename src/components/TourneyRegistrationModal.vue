@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import PlayerWizard from './PlayerWizard.vue'
 import { divisionAgeRule, eligibility, playerAge, type PlayerProfile } from '../store/playerProfiles'
 import StarText from './StarText.vue'
@@ -51,7 +52,6 @@ const {
   openPhoto,
   openNavigation,
   openDetailPage,
-  reserveParkingOrCharger,
   switchModule,
 } = usePortalStore()
 
@@ -414,7 +414,7 @@ function renderActiveOverlays() {
     description: court.address,
     highlight: event.value?.dateText ?? '赛场锚点',
     photo: court.photo,
-    actions: mapNavigationActions(venueShortName.value, court.address, court.lat, court.lng).slice(0, 1),
+    actions: mapNavigationActions(venueShortName.value, court.lat, court.lng),
   }, 850)
 
   const fitPoints: L.LatLngTuple[] = [center]
@@ -434,7 +434,7 @@ function renderActiveOverlays() {
         highlight: `¥${room.eventPrice}/晚 · 余 ${totalRemain} 间`,
         actions: [
           { label: '详情与选房', run: () => viewHotel(entry) },
-          ...mapNavigationActions(hotel.name, hotel.address, hotel.lat, hotel.lng).slice(0, 1),
+          ...mapNavigationActions(hotel.name, hotel.lat, hotel.lng),
         ],
       }, hotel.rating >= 4.9 ? 420 : 320)
 
@@ -463,7 +463,7 @@ function renderActiveOverlays() {
         highlight: `${entry.starLevel}星 · ★${entry.rating.toFixed(1)} · ${entry.priceText}`,
         actions: [
           { label: '查看', run: () => viewFood(entry) },
-          ...mapNavigationActions(entry.name, entry.address, entry.lat, entry.lng).slice(0, 1),
+          ...mapNavigationActions(entry.name, entry.lat, entry.lng),
         ],
       }, entry.starLevel === 5 ? 420 : 320)
 
@@ -492,7 +492,7 @@ function renderActiveOverlays() {
         tone,
         description: `${lot.note} · ${lot.address}`,
         highlight: `${remainLabel} · 距赛场 ${distanceLabel}`,
-        actions: mapNavigationActions(lot.name, lot.address, lot.lat, lot.lng).slice(0, 1),
+        actions: mapNavigationActions(lot.name, lot.lat, lot.lng),
       }, 400)
 
       itemMarkers.set(id, {
@@ -516,7 +516,7 @@ function renderActiveOverlays() {
         tone: 'charger',
         description: `${s.route} · ${s.schedule}`,
         highlight: s.badge,
-        actions: mapNavigationActions(s.stopName, s.address, s.lat, s.lng).slice(0, 1),
+        actions: mapNavigationActions(s.stopName, s.lat, s.lng),
       }, 440)
 
       itemMarkers.set(s.id, {
@@ -708,6 +708,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
         <div class="trm-event-strip">
           <span class="trm-event-meta">{{ event.dateText }} · {{ event.venue }}</span>
         </div>
+        <PlaceContactInfo v-if="venue" :address="venue.address" :phone="venue.phone" :on-navigate="() => { if (venue) { close(); openNavigation({ placeName: venue.name, address: venue.address, phone: venue.phone, lat: venue.lat, lng: venue.lng, distance: '', driveMin: '', tip: '' }) } }" />
 
         <div class="grid-2 tourney-fields">
           <label class="dd-field">
@@ -978,14 +979,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
                     <span class="trm-addr-short">{{ entry.lot.address }}</span>
                     <div class="trm-btn-group">
                       <button type="button" class="trm-mini-btn" @click.stop="focusMapItem(entry.id)">定位</button>
-                      <button
-                        type="button"
-                        class="trm-mini-btn"
-                        :class="{ 'is-done': entry.lot.reserved }"
-                        @click.stop="reserveParkingOrCharger(entry.lot.id, stay.checkIn.slice(5), '全天')"
-                      >
-                        {{ entry.lot.reserved ? '已锁位' : entry.lot.isCharger ? '约充电' : '锁车位' }}
-                      </button>
+
                       <button
                         type="button"
                         class="btn-primary trm-cta-btn"

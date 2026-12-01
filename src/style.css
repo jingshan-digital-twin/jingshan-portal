@@ -1173,6 +1173,16 @@ button {
 .mb-18 {
   margin-bottom: 20px;
 }
+.card-price-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+}
+.card-price-actions > :first-child { text-align: right; }
+.card-price-actions > .flex-row { justify-content: flex-end; }
+
 .flex-between {
   display: flex;
   justify-content: space-between;
@@ -1321,21 +1331,32 @@ button {
 .photo-box:hover img {
   transform: scale(1.04);
 }
+.listing-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.listing-title-row > :first-child { min-width: 0; max-width: 100%; }
+.listing-badge, .badge-tl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid #c4e4d7;
+  border-radius: 6px;
+  background: #eaf7f0;
+  color: #22684d;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+}
 .badge-tl {
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(10, 29, 23, 0.78);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: var(--radius-xs);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .badge-bl {
   position: absolute;
@@ -1709,7 +1730,7 @@ button {
 }
 .subpage-crumb-link:hover {
   color: var(--primary);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .subpage-crumb-sep {
   opacity: 0.55;
@@ -1825,7 +1846,7 @@ button {
   white-space: nowrap;
 }
 .home-more-link:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 .home-live-strip {
   background: linear-gradient(135deg, #082b20, #0e4a37);
@@ -2927,7 +2948,7 @@ button {
 }
 .dp-crumb-link:hover {
   color: var(--primary);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .dp-crumb-cur {
   color: var(--ink);
@@ -2978,8 +2999,7 @@ button {
   color: var(--ink);
   font-size: 15px;
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
   transition: background 0.15s ease;
 }
 .dp-inline-action:hover {
@@ -3079,7 +3099,7 @@ button {
   padding: 0;
 }
 .dp-rating-anchor span {
-  text-decoration: underline;
+  text-decoration: none;
   font-weight: 600;
 }
 .dp-benefit-badge {
@@ -3437,7 +3457,7 @@ button {
   color: var(--ink-3);
   font-size: 14px;
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: none;
 }
 .dp-report-link:hover {
   color: var(--ink);

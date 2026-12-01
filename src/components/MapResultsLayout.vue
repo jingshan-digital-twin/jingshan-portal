@@ -113,7 +113,7 @@ watch(() => props.selectedId, async (id) => {
 .map-result-row:has(.map-result-detail) .map-result-item { border: 0; }
 .map-result-row:has([aria-pressed='true']) { border-color: var(--primary); background: var(--primary-light); }
 .map-result-detail { margin: 0 12px 8px; padding: 4px 0; color: var(--primary-dark); background: transparent; border: 0; font-size: 13px; font-weight: 700; }
-.map-result-detail:hover { text-decoration: underline; }
+.map-result-detail:hover { text-decoration: none; }
 .map-result-item:hover { background: #f2faf6; border-color: #b7d9cb; }
 .map-result-item[aria-pressed='true'] {
   background: var(--primary-light);

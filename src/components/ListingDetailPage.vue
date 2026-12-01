@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import StayDateCalendar from '../modules/stay/StayDateCalendar.vue'
+import PlaceContactInfo from './PlaceContactInfo.vue'
+import PlacePhotoAlbum from './PlacePhotoAlbum.vue'
+import { placeAlbum } from '../mock/photoAlbums'
+import { dishAlbum, dishPhotos } from '../mock/dishPhotos'
 import StarText from './StarText.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
 import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, formatHourRange } from '../mock/schedules'
-import { TOUR_PACKAGES, TOUR_VISIT_SLOTS } from '../mock/tourData'
+import { TOUR_PACKAGES, TOUR_SPOTS, TOUR_VISIT_SLOTS } from '../mock/tourData'
 import { isBookingQuantity } from '../store/reservationFlow'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { CourtUnit, LightboxReview, MenuDish } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
 import VenueNearbyMap from './VenueNearbyMap.vue'
-import MapResultsLayout from './MapResultsLayout.vue'
 import { MAP_ICONS } from './portalMap'
 
 const {
@@ -33,11 +37,8 @@ const moduleMeta = computed(() => getModuleMeta(state.activeModule))
 // ===== Scroll-activated sticky sub-nav =====
 const showStickyBar = ref(false)
 const activeAnchor = ref('dp-photos')
-const showAllPhotosModal = ref(false)
-const activePhotoIndex = ref(0)
 const showAllAmenities = ref(false)
 const activeMentionTag = ref<string | null>(null)
-const detailMap = ref<InstanceType<typeof DetailLocationMap>>()
 const showReviewForm = ref(false)
 const newReviewText = ref('')
 const newReviewRating = ref(5)
@@ -101,23 +102,10 @@ const activeMatchmakingDateLabel = computed(() => {
 // 1. Hotel state
 const checkIn = ref(BOOKING_DATES[0]!.iso)
 const checkOut = ref(BOOKING_DATES[2]!.iso)
-const stayWeekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short', timeZone: 'UTC' })
-const hotelDateOptions = computed(() => {
-  const days = BOOKING_DATES.map(({ iso, shortDate, weekday }) => ({ iso, shortDate, weekday }))
-  const stay = detail.value?.kind === 'hotel' ? detail.value.stay : undefined
-  if (stay) {
-    for (const iso of [stay.checkIn, stay.checkOut]) {
-      if (!days.some((day) => day.iso === iso)) {
-        days.push({ iso, shortDate: iso.slice(5).replace('-', '/'), weekday: stayWeekday.format(new Date(iso)) })
-      }
-    }
-  }
-  return days.sort((a, b) => a.iso.localeCompare(b.iso))
-})
-const hotelCheckOutOptions = computed(() => hotelDateOptions.value.filter((day) => day.iso > checkIn.value))
-watch(hotelCheckOutOptions, (options) => {
-  if (checkOut.value <= checkIn.value && options[0]) checkOut.value = options[0].iso
-})
+function setHotelDates(arrival: string, departure: string) {
+  checkIn.value = arrival
+  checkOut.value = departure
+}
 const roomCount = ref<number | ''>(1)
 const roomQuantity = computed(() => isBookingQuantity(roomCount.value) ? roomCount.value : 0)
 const selectedRoomId = ref<string>('')
@@ -154,8 +142,8 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
   }
   const isLong = rm.leaseUnit === '/月' || rm.leaseUnit === '/周'
   const total = rm.eventPrice * count * (isLong ? 1 : hotelNights.value)
-  const inLabel = hotelDateOptions.value.find((d) => d.iso === checkIn.value)?.shortDate ?? checkIn.value
-  const outLabel = hotelDateOptions.value.find((d) => d.iso === checkOut.value)?.shortDate ?? checkOut.value
+  const inLabel = checkIn.value.slice(5).replace('-', '/')
+  const outLabel = checkOut.value.slice(5).replace('-', '/')
   const periodDesc = isLong
     ? `${inLabel}起租 · ${count}套`
     : `${inLabel}入住 - ${outLabel}离店（共${hotelNights.value}晚 × ${count}间）`
@@ -404,7 +392,6 @@ function submitPlaceBooking() {
 watch(
   detail,
   (val) => {
-    showAllPhotosModal.value = false
     selectedProjectNames.value = []
     showAllAmenities.value = false
     showAllRooms.value = false
@@ -492,15 +479,25 @@ const displayAddress = computed(() => {
   if (product.value) return `湖北省荆门市京山市${product.value.originPlace}（官方原产地直发）`
   if (venue.value) return venue.value.address
   if (detail.value?.kind === 'cinema') return '湖北省荆门市京山市新市街道京源大道88号文峰广场4F'
-  return place.value?.address ?? '湖北省荆门市京山市温泉街道网球大道1号'
+  return contactVenue.value?.address || place.value?.address || ''
 })
+
+const contactVenue = computed(() => {
+  if (venue.value) return venue.value
+  if (activeMatchmakingGame.value) return state.courts.find(c => c.id === activeMatchmakingGame.value?.venueId)
+  const venueName = place.value?.address?.split(' · ')[0]?.trim()
+  return venueName ? state.courts.find(c => c.name.split('（')[0] === venueName) : undefined
+})
+const contactAddress = computed(() => hotel.value?.address || contactVenue.value?.address || place.value?.address ||
+  (detail.value?.kind === 'cinema' ? displayAddress.value : ''))
+const contactPhone = computed(() => hotel.value?.phone || place.value?.phone || contactVenue.value?.phone)
 
 const displayCoords = computed(() => {
   if (hotel.value) return { lat: hotel.value.lat, lng: hotel.value.lng }
-  if (venue.value) return { lat: venue.value.lat, lng: venue.value.lng }
+  if (contactVenue.value) return { lat: contactVenue.value.lat, lng: contactVenue.value.lng }
   if (detail.value?.kind === 'cinema') return { lat: 31.0195, lng: 113.1162 }
   if (place.value?.lat && place.value?.lng) return { lat: place.value.lat, lng: place.value.lng }
-  return { lat: 31.0218, lng: 113.1195 }
+  return undefined
 })
 
 const locationTitle = computed(() => {
@@ -514,16 +511,14 @@ const packageStops = computed(() => {
   if (p?.actionKind !== 'package') return undefined
   return TOUR_PACKAGES.find(pkg => p.packageId ? pkg.id === p.packageId : pkg.title === p.title)?.stops
 })
-const selectedLocationId = ref<string>()
-watch(packageStops, () => { selectedLocationId.value = undefined })
-const detailMapItems = computed(() => packageStops.value?.map(stop => ({
-  id: stop.id, title: stop.name, photo: stop.photo, location: stop.address,
-})) ?? [{
-  id: 'location',
-  title: locationTitle.value,
-  photo: hotel.value?.photo ?? venue.value?.photo ?? place.value?.photo,
-  location: displayAddress.value,
-}])
+const scenicSpot = computed(() => {
+  const p = place.value
+  if (p?.actionKind !== 'spot') return undefined
+  const spotId = detail.value?.kind === 'place' ? detail.value.spotId : undefined
+  return TOUR_SPOTS.find(spot => (spot.id === spotId || spot.name === p.title)
+    && (spot.category === '景区' || spot.category === '乡村景点'))
+})
+const hasNearbyMap = computed(() => Boolean(venue.value || hotel.value || scenicSpot.value))
 const detailLocationIcon = computed(() => {
   if (activeMatchmakingGame.value) return MAP_ICONS.court
   switch (detail.value?.kind) {
@@ -546,42 +541,19 @@ const displayIntro = computed(() => {
   return place.value?.intro ?? '纳入京山网球官方服务体系，明码标价、品质保障，支持电子票根优待与一键导航。'
 })
 
-// Curated 5-photo mosaic gallery per type
-const galleryPhotos = computed<string[]>(() => {
-  const poolByKind: Record<string, string[]> = {
-    hotel: ['/images/hotel.jpg', '/images/hotspring.jpg', '/images/hero.jpg', '/images/indoor_court.jpg', '/images/cuisine.jpg'],
-    product: ['/images/prod_qiaomi.jpg', '/images/goods.jpg', '/images/prod_kudzu_mushroom.jpg', '/images/prod_tiedye_craft.jpg', '/images/prod_lining_racket.jpg'],
-    venue: ['/images/hero.jpg', '/images/indoor_court.jpg', '/images/tournament_1.jpg', '/images/tournament_2.jpg', '/images/coach_1.jpg'],
-    cinema: ['/images/night_market.jpg', '/images/hotel.jpg', '/images/hotspring.jpg', '/images/cuisine.jpg', '/images/hero.jpg'],
-    place: ['/images/scenic.jpg', '/images/hero.jpg', '/images/hotspring.jpg', '/images/cuisine.jpg', '/images/night_market.jpg'],
-  }
+const galleryPhotos = computed(() => {
+  if (hotel.value) return placeAlbum(hotel.value.name, hotel.value.photo)
+  if (product.value) return placeAlbum(product.value.name, product.value.photo)
+  if (venue.value) return placeAlbum(venue.value.name, venue.value.photo)
+  if (detail.value?.kind === 'cinema') return placeAlbum('京山国际影城（IMAX厅）', '/images/illustrations/cinema.webp')
+  if (!place.value) return []
 
-  let primary = '/images/hero.jpg'
-  let extra: string[] = []
-  if (hotel.value) {
-    primary = hotel.value.photo
-    extra = poolByKind.hotel!
-  } else if (product.value) {
-    primary = product.value.photo
-    extra = poolByKind.product!
-  } else if (venue.value) {
-    primary = venue.value.photo
-    extra = poolByKind.venue!
-  } else if (detail.value?.kind === 'cinema') {
-    primary = cinemaMovie.value.poster
-    extra = [...CINEMA_MOVIES.map((m) => m.poster), ...poolByKind.cinema!]
-  } else if (place.value) {
-    primary = place.value.photo
-    extra = [...(place.value.gallery ?? []), ...poolByKind.place!]
+  const photos = [place.value.photo, ...(place.value.gallery ?? [])]
+  for (const item of place.value.hotItems ?? []) {
+    const photo = dishPhotos[item.name]
+    if (photo) photos.push(photo)
   }
-
-  const result: string[] = [primary]
-  for (const img of extra) {
-    if (result.length >= 5) break
-    if (!result.includes(img)) result.push(img)
-  }
-  while (result.length < 5) result.push(primary)
-  return result
+  return placeAlbum(place.value.title, place.value.photo, photos)
 })
 
 const featureHighlights = computed<{ icon: string; title: string; desc?: string }[]>(() => {
@@ -596,7 +568,6 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
   if (hotel.value) {
     return [
       { icon: '🎾', title: `${hotel.value.distanceToCourt}`, desc: '赛事合作优选地段，步行或短途直达核心网球场馆' },
-      { icon: '🎫', title: '电子票根专享优惠价', desc: `凭「京山网球」票根 ${state.ticketStubCode} 享赛事专属折扣并积 +60 分` },
       { icon: '🅿️', title: '免费停车与充电便利', desc: hotel.value.facilities.slice(0, 3).join(' · ') },
       { icon: '🛡️', title: '入住前免费取消保障', desc: hotel.value.rooms[0]?.cancelRule ?? '支持入住前免费退改，政务平台全程担保' },
     ]
@@ -626,10 +597,14 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
     ]
   }
   const tags = place.value?.tags ?? []
+  const summary = [
+    { icon: '🏅', title: isRestaurantBooking.value ? '京山官方认证推荐餐厅' : '京山官方认证推荐点位', desc: tags.slice(0, 3).join(' · ') || '明码标价、实景核验、品质服务保障' },
+    { icon: '🕒', title: `开放时间：${place.value?.openHours ?? '08:30 – 21:30'}`, desc: place.value?.priceInfo ?? '支持凭京山网球电子票根享受专属礼遇' },
+  ]
+  if (isRestaurantBooking.value) return summary
   const highlights = place.value?.highlights ?? []
   return [
-    { icon: '🏅', title: '京山官方认证推荐点位', desc: tags.slice(0, 3).join(' · ') || '明码标价、实景核验、品质服务保障' },
-    { icon: '🕒', title: `开放时间：${place.value?.openHours ?? '08:30 – 21:30'}`, desc: place.value?.priceInfo ?? '支持凭京山网球电子票根享受专属礼遇' },
+    ...summary,
     { icon: '✨', title: '核心体验亮点', desc: highlights[0] ?? place.value?.subtitle ?? '深受本地市民与外地球友好评' },
     { icon: '🧭', title: '一键精准导航与票根互通', desc: place.value?.navTip ?? '支持高德/百度地图直达导航，消费同步累积积分' },
   ]
@@ -912,9 +887,11 @@ function navigateLocation(id: string) {
 }
 
 function triggerPrimaryNav() {
+  if (!displayCoords.value) return
   openNavigation({
     placeName: locationTitle.value,
-    address: displayAddress.value,
+    address: contactAddress.value || displayAddress.value,
+    phone: contactPhone.value,
     lng: displayCoords.value.lng,
     lat: displayCoords.value.lat,
     distance: hotel.value?.distanceToCourt ?? (venue.value ? `${venue.value.distanceKm} km` : place.value?.distance ?? '京山核心区'),
@@ -957,10 +934,11 @@ function triggerPrimaryNav() {
           <button
             type="button"
             class="dp-anchor-tab"
+            v-if="displayCoords || packageStops?.length"
             :class="{ active: activeAnchor === 'dp-location' }"
             @click="scrollToSection('dp-location')"
           >
-            {{ venue ? '周边业态' : '位置' }}
+            {{ hasNearbyMap ? '周边业态' : '位置' }}
           </button>
           <button v-if="!activeMatchmakingGame"
             type="button"
@@ -986,8 +964,8 @@ function triggerPrimaryNav() {
             <span>{{ headlinePriceText.sub }}</span>
             <div v-if="!activeMatchmakingGame" class="dp-sticky-rating"><span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价</div>
           </div>
-          <button type="button" class="dp-cta-pill" @click="scrollToSection(isTourDetail ? 'dp-booking' : 'dp-options')">
-            {{ isTourDetail ? '预约游览' : optionsTabLabel }}
+          <button type="button" class="dp-cta-pill" @click="scrollToSection(activeMatchmakingGame ? 'dp-options' : 'dp-booking')">
+            立即预订
           </button>
         </div>
       </div>
@@ -1002,7 +980,7 @@ function triggerPrimaryNav() {
         <div class="dp-crumb-trail">
           <span class="dp-crumb-link" @click="switchModule(1)">京山网球首页</span>
           <span>/</span>
-          <span class="dp-crumb-link" @click="closeDetailPage">{{ state.detailSourceTab || moduleMeta.shortName }}</span>
+          <span class="dp-crumb-link" @click="closeDetailPage">{{ state.detailSourceTab || moduleMeta.channelName || moduleMeta.shortName }}</span>
           <span>/</span>
           <span class="dp-crumb-cur">{{ displayTitle }}</span>
         </div>
@@ -1023,74 +1001,35 @@ function triggerPrimaryNav() {
         </div>
       </div>
 
-      <section v-if="isTourDetail && place" class="dp-tour-overview" aria-label="游览信息">
-        <div class="dp-tour-facts">
-          <div class="dp-tour-summary">
-            <p>{{ displaySubtitle }}</p>
-            <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
-              <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
-              <span>· {{ displayReviewCount }} 条评价</span>
-            </button>
-          </div>
-          <dl>
-            <div v-if="place.openHours">
-              <dt>{{ place.actionKind === 'package' ? '出发时间' : '开放时间' }}</dt>
-              <dd>{{ place.openHours }}</dd>
-            </div>
-            <div>
-              <dt>{{ place.actionKind === 'package' ? '集合地点' : '景点位置' }}</dt>
-              <dd>{{ displayAddress }}<span v-if="place.distance && place.actionKind === 'spot'"> · {{ place.distance }}</span></dd>
-            </div>
-          </dl>
-        </div>
-        <div v-if="place.actionKind === 'package'" class="dp-tour-actions">
-          <p class="dp-tour-price"><strong>{{ headlinePriceText.main }}</strong><small>{{ headlinePriceText.sub }}</small></p>
-          <div class="flex-row">
-            <button type="button" class="btn-primary" @click="scrollToSection('dp-booking')">预约套餐</button>
-            <button type="button" class="btn-ghost" @click="triggerPrimaryNav">导航</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. 5-Photo Mosaic Gallery (Airbnb 50% Hero + 2x2 Grid) -->
-      <section id="dp-photos" class="dp-gallery">
-        <div class="dp-gallery-hero" @click="activePhotoIndex = 0; showAllPhotosModal = true">
-          <img :src="galleryPhotos[0]" :alt="displayTitle" />
-        </div>
-        <div class="dp-gallery-grid">
-          <div
-            v-for="(img, idx) in galleryPhotos.slice(1, 5)"
-            :key="`${img}-${idx}`"
-            class="dp-gallery-cell"
-            @click="activePhotoIndex = idx + 1; showAllPhotosModal = true"
-          >
-            <img :src="img" :alt="`${displayTitle} 实景图 ${idx + 2}`" />
-          </div>
-        </div>
-        <button
-          type="button"
-          class="dp-show-photos-btn"
-          @click="activePhotoIndex = 0; showAllPhotosModal = true"
-        >
-          ⊞ 显示所有照片
-        </button>
+      <section v-if="galleryPhotos.length" id="dp-photos" class="detail-album">
+        <PlacePhotoAlbum :title="displayTitle" :photos="galleryPhotos" />
       </section>
 
       <!-- 5. Two-Column Main Body (Left Details ~60% + Right Sticky Booking Card ~36%) -->
-      <div :id="isTourDetail ? 'dp-booking' : undefined" class="dp-main-split">
+      <div class="dp-main-split">
         <!-- ===== LEFT DETAILS COLUMN ===== -->
         <div class="dp-left-col">
           <!-- Subtitle & Rating Strip -->
-          <div v-if="!isTourDetail" class="dp-section-block dp-intro-head">
-            <h2 class="dp-h2">{{ displaySubtitle }}</h2>
-            <div v-if="!activeMatchmakingGame && !place?.facts" class="dp-rating-strip">
+          <div class="dp-section-block dp-intro-head">
+            <PlaceContactInfo v-if="!product" :address="contactAddress" :phone="contactPhone" :on-navigate="displayCoords ? triggerPrimaryNav : undefined" />
+            <h2 v-else class="dp-h2">{{ displaySubtitle }}</h2>
+            <template v-if="isTourDetail && place">
+              <p v-if="place.openHours" class="dp-tour-hours">{{ place.actionKind === 'package' ? '出发时间' : '开放时间' }}　{{ place.openHours }}</p>
+              <p class="dp-tour-subtitle">{{ displaySubtitle }}</p>
+            </template>
+            <div v-if="isTourDetail || (!activeMatchmakingGame && !place?.facts)" class="dp-rating-strip">
               <button type="button" class="dp-rating-anchor" @click="scrollToSection('dp-reviews')">
                 <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
                 <span>· {{ displayReviewCount }} 条评价</span>
               </button>
-              <span class="dp-benefit-badge">🎫 京山官方认证 · 电子票根专享礼遇</span>
+              <span v-if="!isTourDetail" class="dp-benefit-badge">🎫 京山官方认证 · 电子票根专享礼遇</span>
             </div>
           </div>
+
+          <section v-if="!venue && displayIntro" id="dp-about" class="dp-section-block">
+            <h2 class="dp-h2" style="margin-bottom: 14px">简介</h2>
+            <p class="dp-about-text">{{ displayIntro }}</p>
+          </section>
 
           <div v-if="!isTourDetail" class="dp-section-block">
             <div class="dp-highlights-list" :class="{ 'dp-highlights-compact': venue, 'dp-game-highlights': activeMatchmakingGame, 'dp-rehab-facts': place?.actionKind === 'rehab' && place.facts }">
@@ -1103,11 +1042,6 @@ function triggerPrimaryNav() {
               </div>
             </div>
           </div>
-
-          <section v-if="isTourDetail" id="dp-about" class="dp-section-block">
-            <h2 class="dp-h2" style="margin-bottom: 8px">{{ place?.actionKind === 'package' ? '行程介绍' : '景点介绍' }}</h2>
-            <p class="dp-about-text">{{ displayIntro }}</p>
-          </section>
 
           <!-- Primary Domain Options Block (#dp-options) -->
           <section v-if="!activeMatchmakingGame" id="dp-options" class="dp-section-block">
@@ -1295,10 +1229,12 @@ function triggerPrimaryNav() {
                 >
                   <div class="photo-box" style="height: 112px">
                     <img :src="m.poster" :alt="m.title" />
-                    <span class="badge-tl"><span class="gold-star">★</span> {{ m.score }}</span>
                   </div>
                   <div style="padding: 10px 12px">
-                    <strong style="font-size: 15px; display: block">{{ m.title }}</strong>
+                    <div class="listing-title-row">
+                      <strong style="font-size: 15px; display: block">{{ m.title }}</strong>
+                      <span class="listing-badge"><span class="gold-star">★</span> {{ m.score }}</span>
+                    </div>
                     <span style="font-size: 13px; color: var(--ink-3)">{{ m.duration }} · {{ m.genre }}</span>
                   </div>
                 </div>
@@ -1372,35 +1308,23 @@ function triggerPrimaryNav() {
                 </div>
               </div>
 
-              <!-- Restaurant Full Menu Table if available -->
-              <div v-if="placeMenuDishes.length > 0" class="mb-18">
-                <h2 class="dp-h2" style="margin-bottom: 16px">招牌菜单与票根 85 折价</h2>
-                <table class="clean-table" style="border: 1px solid var(--line)">
-                  <thead>
-                    <tr>
-                      <th>菜品名称</th>
-                      <th>门市价</th>
-                      <th>票根专享价</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="d in placeMenuDishes" :key="d.name">
-                      <td>
-                        <strong>{{ d.name }}</strong>
-                        <span v-if="d.tag" class="tag orange" style="margin-left: 8px">{{ d.tag }}</span>
-                      </td>
-                      <td><s>¥{{ d.price }}</s></td>
-                      <td><strong style="color: var(--accent); font-size: 16px">¥{{ d.stubPrice }}</strong></td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div v-if="!place.hotItems?.length && placeMenuDishes.length">
+                <h2 class="dp-h2">招牌菜单</h2>
+                <div class="dp-room-stack">
+                  <div v-for="dish in placeMenuDishes" :key="dish.name" class="dp-hot-item-card dp-dish-card">
+                    <PlacePhotoAlbum class="dp-dish-photo" compact :title="dish.name" :photos="dishAlbum(dish.name)" />
+                    <strong>{{ dish.name }}</strong>
+                    <p>票根价 ¥{{ dish.stubPrice }}</p>
+                  </div>
+                </div>
               </div>
 
               <!-- Hot Items / Highlights Cards -->
               <div v-if="place.hotItems?.length">
                 <h2 class="dp-h2" style="margin-bottom: 16px"><StarText :text="place.hotItemsTitle ?? '核心必体验项目'" /></h2>
                 <div class="dp-room-stack">
-                  <component :is="hasBookableProjects ? 'label' : 'div'" v-for="item in place.hotItems" :key="item.name" class="dp-hot-item-card">
+                  <component :is="hasBookableProjects ? 'label' : 'div'" v-for="item in place.hotItems" :key="item.name" class="dp-hot-item-card" :class="{ 'dp-dish-card': isRestaurantBooking && dishPhotos[item.name] }">
+                    <PlacePhotoAlbum v-if="isRestaurantBooking && dishAlbum(item.name).length" class="dp-dish-photo" compact :title="item.name" :photos="dishAlbum(item.name)" />
                     <div class="flex-between" style="margin-bottom: 6px; gap: 12px">
                       <div class="flex-row" style="flex-wrap: wrap">
                         <strong style="font-size: 16.5px; color: var(--ink)">{{ item.name }}</strong>
@@ -1416,12 +1340,6 @@ function triggerPrimaryNav() {
                 </div>
               </div>
             </template>
-          </section>
-
-          <!-- About Section (#dp-about) -->
-          <section v-if="!isTourDetail && !venue" id="dp-about" class="dp-section-block">
-            <h2 class="dp-h2" style="margin-bottom: 14px">关于「{{ displayTitle }}」</h2>
-            <p class="dp-about-text">{{ displayIntro }}</p>
           </section>
 
           <!-- Amenities / Specifications 2-Col Grid (#dp-amenities) -->
@@ -1456,7 +1374,7 @@ function triggerPrimaryNav() {
           </div>
 
           <!-- Main Elevated Sticky Action Card -->
-          <div :id="activeMatchmakingGame ? 'dp-options' : undefined" class="dp-booking-card">
+          <div :id="activeMatchmakingGame ? 'dp-options' : 'dp-booking'" class="dp-booking-card">
             <div class="dp-bc-header">
               <div>
                 <strong class="dp-bc-price">{{ headlinePriceText.main }}</strong>
@@ -1468,19 +1386,9 @@ function triggerPrimaryNav() {
             <!-- HOTEL Right Card Form -->
             <template v-if="hotel">
               <div class="dp-unified-box">
-                <div class="dp-ub-row-2">
-                  <div class="dp-ub-cell">
-                    <label>入住日期</label>
-                    <select v-model="checkIn">
-                      <option v-for="d in hotelDateOptions.slice(0, -1)" :key="`ri-${d.iso}`" :value="d.iso">{{ d.shortDate }} {{ d.weekday }}</option>
-                    </select>
-                  </div>
-                  <div class="dp-ub-cell">
-                    <label>退房日期</label>
-                    <select v-model="checkOut">
-                      <option v-for="d in hotelCheckOutOptions" :key="`ro-${d.iso}`" :value="d.iso">{{ d.shortDate }} {{ d.weekday }}</option>
-                    </select>
-                  </div>
+                <div class="hotel-date-field">
+                  <StayDateCalendar :arrival="checkIn" :departure="checkOut" :today="BOOKING_DATES[0]!.iso"
+                    :price="selectedRoomIsLongStay ? undefined : selectedRoom?.eventPrice" @select="setHotelDates" />
                 </div>
                 <div class="dp-ub-row-2">
                   <div class="dp-ub-cell">
@@ -1707,8 +1615,7 @@ function triggerPrimaryNav() {
                       : `立即预约加入（¥${activeMatchmakingGame.feePerPerson}/人）`
                 }}
               </button>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px">
-                <button type="button" class="btn-ghost" @click="triggerPrimaryNav">🧭 导航去球场</button>
+              <div style="display: grid; margin-top: 10px">
                 <button
                   type="button"
                   class="btn-ghost"
@@ -1757,8 +1664,7 @@ function triggerPrimaryNav() {
               <button type="button" class="dp-bc-cta" :disabled="!canBookPlace" @click="submitPlaceBooking">
                 {{ hasBookableProjects && !selectedProjects.length ? '请选择预约项目' : !canBookPlace ? '请输入有效的预约数量' : isRestaurantBooking ? '免费预约桌位并绑定票根' : placeTotal > 0 ? `立即预约（¥${placeTotal}）` : '免费预约体验' }}
               </button>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px">
-                <button type="button" class="btn-ghost" @click="triggerPrimaryNav">🧭 导航前往</button>
+              <div style="display: grid; margin-top: 10px">
                 <button
                   type="button"
                   class="btn-ghost"
@@ -1775,36 +1681,28 @@ function triggerPrimaryNav() {
       </div>
 
       <!-- 6. Full-Width Location & Transit Section (#dp-location) -->
-      <section id="dp-location" class="dp-full-section">
-        <h2 class="dp-h2" style="margin-bottom: 10px">{{ venue ? '周边业态' : '位置' }}</h2>
+      <section v-if="displayCoords || packageStops?.length" id="dp-location" class="dp-full-section">
+        <h2 class="dp-h2" style="margin-bottom: 10px">{{ hasNearbyMap ? '周边业态' : '位置' }}</h2>
         <VenueNearbyMap
-          v-if="venue"
-          :key="venue.id"
+          v-if="hasNearbyMap"
+          :key="venue?.id ?? hotel?.id ?? scenicSpot?.id"
+          :spot="scenicSpot"
           :venue="venue"
+          :hotel="hotel"
           @book="scrollToSection('dp-options')"
         />
-        <MapResultsLayout
+        <DetailLocationMap
           v-else
-          class="dp-location-results"
-          :items="detailMapItems"
-          :selected-id="packageStops ? selectedLocationId : 'location'"
-          list-label="地图位置列表"
-          empty-text="暂无位置信息"
-          @select="id => detailMap?.showLocation(id)"
-        >
-          <DetailLocationMap
-            ref="detailMap"
-            :title="locationTitle"
-            :address="displayAddress"
-            :lat="displayCoords.lat"
-            :lng="displayCoords.lng"
-            :icon="detailLocationIcon"
-            :photo="detailMapItems[0]?.photo"
-            :stops="packageStops"
-            @select="selectedLocationId = $event"
-            @navigate="navigateLocation"
-          />
-        </MapResultsLayout>
+          class="dp-location-pin-map"
+          :title="locationTitle"
+          :address="displayAddress"
+          :lat="displayCoords?.lat"
+          :lng="displayCoords?.lng"
+          :icon="detailLocationIcon"
+          :photo="place?.photo"
+          :stops="packageStops"
+          @navigate="navigateLocation"
+        />
       </section>
 
       <!-- 7. Full-Width Reviews Summary, 7-Column Breakdown, Mention Chips & 2-Column Grid (#dp-reviews) -->
@@ -1984,53 +1882,44 @@ function triggerPrimaryNav() {
       </section>
     </div>
 
-    <!-- Full-Screen Photo Album Viewer (triggered by "显示所有照片" or clicking any gallery photo) -->
-    <div v-if="showAllPhotosModal" class="modal-backdrop" @click.self="showAllPhotosModal = false">
-      <div class="dp-album-modal">
-        <div class="flex-between" style="padding: 16px 24px; border-bottom: 1px solid var(--line)">
-          <strong style="font-size: 18px">{{ displayTitle }} · 全部实景照片（{{ activePhotoIndex + 1 }} / {{ galleryPhotos.length }}）</strong>
-          <button type="button" class="btn-ghost" @click="showAllPhotosModal = false">✕ 关闭相册</button>
-        </div>
-        <div class="dp-album-stage">
-          <button
-            type="button"
-            class="dp-album-arrow"
-            @click="activePhotoIndex = (activePhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length"
-          >
-            ‹
-          </button>
-          <img :src="galleryPhotos[activePhotoIndex]" :alt="displayTitle" class="dp-album-img" />
-          <button
-            type="button"
-            class="dp-album-arrow"
-            @click="activePhotoIndex = (activePhotoIndex + 1) % galleryPhotos.length"
-          >
-            ›
-          </button>
-        </div>
-        <div class="dp-album-thumbs">
-          <button
-            v-for="(img, idx) in galleryPhotos"
-            :key="`th-${idx}`"
-            type="button"
-            class="dp-album-thumb"
-            :class="{ active: idx === activePhotoIndex }"
-            @click="activePhotoIndex = idx"
-          >
-            <img :src="img" :alt="`缩略图 ${idx + 1}`" />
-          </button>
-        </div>
-      </div>
-    </div>
+
   </div>
 </template>
 
 <style scoped>
+.detail-album { margin-bottom: 24px; }
+.hotel-date-field :deep(.date-trigger) { width: 100%; justify-content: space-between; border: 0; border-radius: 0; padding: 10px 14px; }
+
+.dp-tour-facts a { color: var(--primary-dark); }
+
+
 .dp-rehab-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .dp-rehab-facts > :last-child { grid-column: 1 / -1; }
 .project-summary { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; }
 .project-summary > div { display: flex; justify-content: space-between; gap: 12px; }
 .project-summary strong { white-space: nowrap; }
+.dp-dish-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 16px;
+}
+.dp-dish-photo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 112px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.dp-dish-card > .flex-between,
+.dp-dish-card > p { grid-column: 2; }
+.dp-dish-card > .flex-between { align-self: end; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .dp-dish-card { padding: 12px; column-gap: 12px; }
+  .dp-dish-photo { width: 80px; height: 60px; align-self: start; }
+}
 label.dp-hot-item-card { display: block; cursor: pointer; }
 .dp-hot-item-card:has(input:checked) { border-color: var(--primary); }
 
@@ -2051,7 +1940,7 @@ label.dp-hot-item-card { display: block; cursor: pointer; }
 .dp-highlights-compact .dp-highlight-row { align-items: center; gap: 12px; }
 .dp-highlights-compact .dp-hl-title { margin-bottom: 0; }
 
-.dp-location-results :deep(.dp-map-shell) { margin: 0; border: 0; border-radius: 0; }
+.dp-location-pin-map { height: clamp(280px, 36vw, 440px); }
 .dp-location-address {
   display: flex;
   align-items: baseline;
@@ -2064,6 +1953,8 @@ label.dp-hot-item-card { display: block; cursor: pointer; }
 .dp-tour-page { padding-bottom: 40px; }
 .dp-tour-page .dp-breadcrumb-bar { padding-block: 14px 10px; }
 .dp-tour-page .dp-title-bar { padding-block: 15px 12px; }
+.dp-gallery-single { grid-template-columns: 1fr; }
+.dp-gallery-stack { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 1fr; }
 .dp-tour-page .dp-gallery { height: 300px; margin-bottom: 24px; }
 .dp-tour-page .dp-main-split { gap: 32px; }
 .dp-tour-page .dp-section-block { padding-block: 20px; }
@@ -2074,28 +1965,7 @@ label.dp-hot-item-card { display: block; cursor: pointer; }
 .dp-tour-page .dp-booking-card { padding: 18px; }
 .dp-tour-page .dp-bc-header { margin-bottom: 12px; }
 
-.dp-tour-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 14px;
-  padding: 13px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #f5faf7;
-}
-
-.dp-tour-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
-.dp-tour-facts:only-child { grid-column: 1 / -1; }
-.dp-tour-summary p { color: var(--ink); font-weight: 700; }
-.dp-tour-summary button { font-size: 13px; }
-.dp-tour-facts dl { display: flex; flex-wrap: wrap; gap: 5px 20px; }
-.dp-tour-facts dl div { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: 13px; }
-.dp-tour-facts dt { color: var(--ink-2); font-weight: 800; }
-.dp-tour-facts dd { margin: 0; }
-.dp-tour-actions { text-align: right; }
-.dp-tour-price { color: var(--primary-dark); line-height: 1.35; margin-bottom: 5px; }
+.dp-tour-hours, .dp-tour-subtitle { margin: 6px 0; color: var(--ink-2); font-size: 14px; }
 .dp-tour-price strong { font-size: 20px; }
 .dp-tour-price small { margin-left: 3px; font-size: 13px; }
 .dp-tour-actions button { padding: 5px 12px; font-size: 13px; }

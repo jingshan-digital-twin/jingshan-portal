@@ -55,7 +55,7 @@ function renderPin() {
     const marker = addPortalMapMarker(markerLayer, [stop.lat, stop.lng], {
       title: stop.name, label: stop.name, icon: props.icon ?? MAP_ICONS.location,
       photo: stop.photo, description: stop.address,
-      actions: [{ label: '导航前往', run: () => emit('navigate', stop.id) }],
+      actions: [{ label: '导航', run: () => emit('navigate', stop.id) }],
     })
     marker.on('popupopen', () => emit('select', stop.id))
     markers.set(stop.id, marker)

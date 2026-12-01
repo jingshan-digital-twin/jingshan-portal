@@ -1,27 +1,19 @@
 <script setup lang="ts">
+import PlacePhotoAlbum from './PlacePhotoAlbum.vue'
+import { placeAlbum } from '../mock/photoAlbums'
+import PlaceContactInfo from './PlaceContactInfo.vue'
+import { HOTEL_PROFILES } from '../mock/details'
 import StarText from './StarText.vue'
 import { computed } from 'vue'
 import { findVenuePoi } from '../mock/venuePois'
 import { usePortalStore } from '../store/usePortalStore'
 import type { DetailPagePayload } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
-import { MAP_ICONS, mapNavigationActions } from './portalMap'
 
 const props = defineProps<{ selection: Extract<DetailPagePayload, { kind: 'map-point' }> }>()
-const { state, closeDetailPage } = usePortalStore()
+const { closeDetailPage, openNavigation } = usePortalStore()
 const point = computed(() => {
-  const { source, id } = props.selection
-  if (source === 'parking') {
-    const lot = state.parkingLots.find(entry => entry.id === id)
-    if (!lot) return
-    return {
-      title: lot.name, category: lot.isCharger ? '充电站' : '停车场',
-      icon: lot.isCharger ? MAP_ICONS.charger : MAP_ICONS.parking,
-      description: lot.note, address: lot.address, lat: lot.lat, lng: lot.lng,
-      highlight: `空余 ${lot.remain} / ${lot.total} ${lot.isCharger ? '桩' : '位'}`,
-      starText: '',
-    }
-  }
+  const { id } = props.selection
   const poi = findVenuePoi(id)
   if (!poi) return
   return {
@@ -30,19 +22,20 @@ const point = computed(() => {
     icon: poi.badgeIcon,
     description: poi.desc,
     address: poi.address,
+    phone: HOTEL_PROFILES.find(hotel => hotel.id === poi.hotelId && hotel.name.split('（')[0] === poi.name)?.phone,
     lat: poi.lat,
     lng: poi.lng,
     highlight: poi.priceOrMeta,
     starText: `${'★'.repeat(poi.starLevel)} ${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`,
   }
 })
-const links = computed(() => {
-  const p = point.value
-  return p ? mapNavigationActions(p.title, p.address, p.lat, p.lng).filter(link => 'href' in link) : []
+const photos = computed(() => {
+  const poi = findVenuePoi(props.selection.id)
+  return poi ? placeAlbum(poi.name, poi.photo) : []
 })
 function navigate() {
-  const link = links.value[0]
-  if (link) window.open(link.href, '_blank', 'noopener,noreferrer')
+  const p = point.value
+  if (p) openNavigation({ placeName: p.title, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng, distance: '', driveMin: '', tip: '' })
 }
 </script>
 
@@ -55,11 +48,10 @@ function navigate() {
         <span v-if="point.starText" class="tag gold"><StarText :text="point.starText" /></span>
       </div>
       <h1>{{ point.title }}</h1>
+      <PlacePhotoAlbum v-if="photos.length" :title="point.title" :photos="photos" />
       <p>{{ point.description }}</p>
-      <p class="flex-row"><strong>{{ point.highlight }}</strong><span>📍 {{ point.address }}</span></p>
-      <div class="flex-row mb-16">
-        <a v-for="link in links" :key="link.label" :href="link.href" target="_blank" rel="noopener noreferrer" class="btn-ghost">{{ link.label }}</a>
-      </div>
+      <p class="flex-row"><strong>{{ point.highlight }}</strong></p>
+      <PlaceContactInfo :address="point.address" :phone="point.phone" :on-navigate="navigate" />
       <DetailLocationMap :title="point.title" :address="point.address" :icon="point.icon" :lat="point.lat" :lng="point.lng" @navigate="navigate" />
     </section>
     <p v-else>未找到这个地图地点。</p>

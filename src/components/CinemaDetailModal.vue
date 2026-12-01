@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import { computed, ref, watch } from 'vue'
 import { CINEMA_MOVIES } from '../mock/details'
 import { usePortalStore } from '../store/usePortalStore'
@@ -62,12 +63,8 @@ async function confirmCinemaOrder() {
           </div>
         </div>
         <div class="flex-row">
-          <button
-            class="btn-orange"
-            @click="openNavigation({ placeName: '京山国际影城（文峰广场4F）', address: '京山市新市街道京源大道88号文峰广场4F', lng: 113.1162, lat: 31.0195, distance: '距文峰球场 500m', driveMin: '步行约 6 分钟', tip: '文峰广场地下车库凭影票免费停车3小时' })"
-          >
-            🧭 导航
-          </button>
+          <PlaceContactInfo address="京山市新市街道京源大道88号文峰广场4F" :on-navigate="() => openNavigation({ placeName: '京山国际影城（文峰广场4F）', address: '京山市新市街道京源大道88号文峰广场4F', lng: 113.1162, lat: 31.0195, distance: '距文峰球场 500m', driveMin: '步行约 6 分钟', tip: '文峰广场地下车库凭影票免费停车3小时' })" />
+          
           <button class="btn-ghost" @click="state.showCinemaModal = false">✕ 关闭</button>
         </div>
       </div>
@@ -84,10 +81,12 @@ async function confirmCinemaOrder() {
           >
             <div class="photo-box" style="height: 108px">
               <img :src="m.poster" :alt="m.title" />
-              <span class="badge-tl"><span class="gold-star">★</span> {{ m.score }} · {{ m.duration }}</span>
             </div>
             <div style="padding: 10px 12px">
-              <strong style="font-size: 15.5px; display: block">{{ m.title }}</strong>
+              <div class="listing-title-row">
+                <strong style="font-size: 15.5px; display: block">{{ m.title }}</strong>
+                <span class="listing-badge"><span class="gold-star">★</span> {{ m.score }} · {{ m.duration }}</span>
+              </div>
               <span style="font-size: 13px; color: var(--ink-3)">{{ m.genre }}</span>
             </div>
           </div>

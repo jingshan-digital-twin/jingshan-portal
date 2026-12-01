@@ -244,13 +244,14 @@ watch(activeTournament, (t) => {
         >
           <div class="ev-card-thumb">
             <img :src="t.photo" :alt="t.name" />
-            <span class="ev-status-ribbon" :class="`st-${t.status}`">{{ t.status }}</span>
-            <span class="ev-type-pill">{{ t.typeBadge }}</span>
           </div>
 
           <div class="ev-card-main">
             <div class="flex-between" style="gap: 10px; margin-bottom: 6px; align-items: flex-start">
-              <strong class="ev-card-title">{{ t.name }}</strong>
+              <div class="listing-title-row">
+                <strong class="ev-card-title">{{ t.name }}</strong>
+                <span class="listing-badge">{{ t.typeBadge }}</span>
+              </div>
               <span class="tag" :class="statusBadgeClass(t.status)" style="flex-shrink: 0">{{ t.status }}</span>
             </div>
 
@@ -772,7 +773,7 @@ watch(activeTournament, (t) => {
   cursor: pointer;
 }
 .ev-banner-title button:is(:hover, :focus-visible) {
-  text-decoration: underline;
+  text-decoration: none;
 }
 .ev-banner-desc {
   font-size: 14px;
@@ -838,29 +839,6 @@ watch(activeTournament, (t) => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.ev-status-ribbon {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 2px 8px;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #fff;
-  background: #6f857e;
-}
-.ev-status-ribbon.st-进行中 { background: #d92d38; }
-.ev-status-ribbon.st-报名中 { background: #0b7352; }
-.ev-status-ribbon.st-未开始 { background: #c88b1b; }
-.ev-type-pill {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 700;
-  background: rgba(11, 37, 29, 0.8);
-  color: #fff;
 }
 .ev-card-title {
   font-size: 18px;

@@ -1,14 +1,21 @@
 <script setup lang="ts">
+import PlaceContactInfo from './PlaceContactInfo.vue'
 import { computed } from 'vue'
 import { getDivisionStatus, getRegistrationEvent } from '../mock/tournamentRegistration'
 import { usePortalStore } from '../store/usePortalStore'
 import type { DetailPagePayload } from '../types/portal'
 
 const props = defineProps<{ selection: Extract<DetailPagePayload, { kind: 'tournament' }> }>()
-const { state, players, openTournamentRegistration, closeDetailPage } = usePortalStore()
+const { state, players, openNavigation, openTournamentRegistration, closeDetailPage } = usePortalStore()
 const event = getRegistrationEvent(props.selection.eventId)
 const group = event?.divisions.find((item) => item.id === props.selection.groupId)
 const status = computed(() => event && group ? getDivisionStatus(event, group, state.orders) : '报名已结束')
+const court = computed(() => state.courts.find(item => item.id === event?.venueId))
+function navigateToCourt() {
+  if (!court.value) return
+  const { name, address, lat, lng } = court.value
+  openNavigation({ placeName: name, phone: court.value.phone, address, lat, lng, distance: '', driveMin: '', tip: '' })
+}
 </script>
 
 <template>
@@ -26,6 +33,7 @@ const status = computed(() => event && group ? getDivisionStatus(event, group, s
               <dt>比赛场馆</dt><dd>{{ event.venue }}</dd>
               <dt>参赛须知</dt><dd>{{ event.noticeList[0] }}</dd>
             </dl>
+            <PlaceContactInfo v-if="court" :address="court.address" :phone="court.phone" :on-navigate="navigateToCourt" />
           </div>
         </article>
         <section class="signup card-pad">
@@ -57,6 +65,7 @@ dt { color: var(--ink-2); }
 dd { margin: 0; }
 .fee { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); margin-top: 22px; padding: 16px 0; }
 .fee strong { color: var(--accent); font-size: 24px; }
+.venue-navigation { margin-top: 10px; }
 .signup button { width: 100%; }
 @media (max-width: 760px) {
   .event-layout { grid-template-columns: 1fr; }

@@ -1,25 +1,24 @@
 <script setup lang="ts">
-import { usePortalStore } from '../store/usePortalStore'
+import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { ModuleId } from '../types/portal'
 
 const { state, switchModule } = usePortalStore()
 
 interface ChannelTile {
   id: ModuleId
-  label: string
   color: string
   tint: string
 }
 
 const mainTiles: ChannelTile[] = [
-  { id: 2, label: '场地服务', color: '#2463ff', tint: '#eff6ff' },
-  { id: 3, label: '旅游游览', color: '#008a45', tint: '#effcf3' },
-  { id: 4, label: '美食服务', color: '#922bdb', tint: '#faf5ff' },
-  { id: 5, label: '住宿服务', color: '#e8530a', tint: '#fff7ed' },
-  { id: 6, label: '出行服务', color: '#2463ff', tint: '#eff6ff' },
-  { id: 7, label: '特色商品', color: '#008a45', tint: '#effcf3' },
-  { id: 8, label: '休闲娱乐', color: '#922bdb', tint: '#faf5ff' },
-  { id: 9, label: '培训研学', color: '#e8530a', tint: '#fff7ed' },
+  { id: 2, color: '#2463ff', tint: '#eff6ff' },
+  { id: 3, color: '#008a45', tint: '#effcf3' },
+  { id: 4, color: '#922bdb', tint: '#faf5ff' },
+  { id: 5, color: '#e8530a', tint: '#fff7ed' },
+  { id: 6, color: '#2463ff', tint: '#eff6ff' },
+  { id: 7, color: '#008a45', tint: '#effcf3' },
+  { id: 8, color: '#922bdb', tint: '#faf5ff' },
+  { id: 9, color: '#e8530a', tint: '#fff7ed' },
 ]
 
 function isTileActive(id: ModuleId): boolean {
@@ -73,7 +72,7 @@ function isTileActive(id: ModuleId): boolean {
               <path d="M6 12v5c3 2 9 2 12 0v-5" />
             </svg>
           </div>
-          <span class="kk-label">{{ m.label }}</span>
+          <span class="kk-label">{{ getModuleMeta(m.id).channelName }}</span>
         </button>
       </div>
     </div>

@@ -268,20 +268,21 @@ export const PORTAL_ACCOUNTS: PortalAccount[] = [
 export interface ModuleMeta {
   id: ModuleId
   code: string
+  channelName?: string
   shortName: string
   title: string
 }
 
 export const MODULE_META_LIST: ModuleMeta[] = [
   { id: 1, code: '01', shortName: '首页总览', title: '首页总览与全城热门精选' },
-  { id: 2, code: '02', shortName: '打 · 场地', title: '“打”：网球场地服务' },
-  { id: 3, code: '03', shortName: '游 · 旅游', title: '“游”：旅游游览服务' },
-  { id: 4, code: '04', shortName: '吃 · 美食', title: '“吃”：美食服务' },
-  { id: 5, code: '05', shortName: '住 · 住宿', title: '“住”：住宿服务' },
-  { id: 6, code: '06', shortName: '行 · 出行', title: '“行”：出行服务' },
-  { id: 7, code: '07', shortName: '购 · 商品', title: '“购”：特色商品服务' },
-  { id: 8, code: '08', shortName: '娱 · 娱乐', title: '“娱”：休闲娱乐服务' },
-  { id: 9, code: '09', shortName: '训 · 培训', title: '“训”：培训研学服务' },
+  { id: 2, channelName: '场地服务', code: '02', shortName: '打 · 场地', title: '“打”：网球场地服务' },
+  { id: 3, channelName: '旅游游览', code: '03', shortName: '游 · 旅游', title: '“游”：旅游游览服务' },
+  { id: 4, channelName: '美食服务', code: '04', shortName: '吃 · 美食', title: '“吃”：美食服务' },
+  { id: 5, channelName: '住宿服务', code: '05', shortName: '住 · 住宿', title: '“住”：住宿服务' },
+  { id: 6, channelName: '出行服务', code: '06', shortName: '行 · 出行', title: '“行”：出行服务' },
+  { id: 7, channelName: '特色商品', code: '07', shortName: '购 · 商品', title: '“购”：特色商品服务' },
+  { id: 8, channelName: '休闲娱乐', code: '08', shortName: '娱 · 娱乐', title: '“娱”：休闲娱乐服务' },
+  { id: 9, channelName: '培训研学', code: '09', shortName: '训 · 培训', title: '“训”：培训研学服务' },
   { id: 10, code: '10', shortName: '便民配套', title: '便民配套服务' },
   { id: 11, code: '11', shortName: '互动反馈', title: '互动反馈' },
   { id: 12, code: '12', shortName: '小程序互通', title: '小程序互联互通' },
@@ -399,9 +400,15 @@ const state = reactive({
   parkingLots: [
     { id: 'p1', name: '国际网球中心 P1', address: '温泉街道网球大道北侧P1入口', lng: 113.1185, lat: 31.0226, remain: 84, total: 160, rating: 4.9, note: '含12个快充桩 · 订场免费停3h', reserved: false, reservedSlot: '' },
     { id: 'ev1', name: '温泉新区超充站', address: '温泉街道温泉大道与京山大道交叉口', lng: 113.1228, lat: 31.0212, remain: 14, total: 18, rating: 4.9, note: '120kW快充 · 距场馆200m', isCharger: true, reserved: false, reservedSlot: '' },
-    { id: 'p2', name: '文峰公园 P2', address: '新市街道文峰路文峰公园南门', lng: 113.1128, lat: 31.0185, remain: 42, total: 120, rating: 4.8, note: '距文峰夜市150m · 可预约', reserved: false, reservedSlot: '' },
+    { id: 'p2', name: '文峰公园 P2', address: '新市街道文峰路文峰公园南门', lng: 113.1128, lat: 31.0185, remain: 42, total: 120, rating: 4.8, note: '距文峰夜市150m', reserved: false, reservedSlot: '' },
+    { id: 'ev2', name: '文峰广场快充桩', address: '新市街道文峰广场地下车库 B1 层', lng: 113.1136, lat: 31.0214, remain: 9, total: 12, rating: 4.8, note: '地下车库快充区', isCharger: true, reserved: false, reservedSlot: '' },
+    { id: 'p3', name: '老年大学地面停车场', address: '新市街道京源大道老年大学西侧', lng: 113.1094, lat: 31.0234, remain: 36, total: 60, rating: 4.8, note: '免费地面停车场', reserved: false, reservedSlot: '' },
+    { id: 'ev3', name: '京源大道市政充电桩', address: '新市街道京源大道', lng: 113.1132, lat: 31.0188, remain: 6, total: 10, rating: 4.8, note: '公共充电区', isCharger: true, reserved: false, reservedSlot: '' },
+    { id: 'p4', name: '永兴体育馆停车场', address: '永兴街道轻机大道东段68号体育馆停车区', lng: 113.1592, lat: 31.0088, remain: 68, total: 100, rating: 4.9, note: '场馆配套免费停车场', reserved: false, reservedSlot: '' },
+    { id: 'ev4', name: '永兴新能源快充站', address: '永兴街道轻机大道东段体育馆附近', lng: 113.1636, lat: 31.0138, remain: 10, total: 16, rating: 4.9, note: '公共快充站', isCharger: true, reserved: false, reservedSlot: '' },
   ],
   lightbox: null as LightboxPayload | null,
+  parkingDetailId: null as string | null,
   activeDetail: null as DetailPagePayload | null,
   detailSourceTab: '',
   bookingDraft: null as BookingDraft | null,
@@ -710,6 +717,10 @@ export function usePortalStore() {
   }
 
   function openDetailPage(payload: DetailPagePayload) {
+    if (payload.kind === 'map-point' && payload.source === 'parking') {
+      state.parkingDetailId = payload.id
+      return
+    }
     if (!state.activeDetail) {
       const tab = document.querySelector('#moduleStageAnchor .module-mode-bar button[aria-pressed="true"]')
       state.detailSourceTab = tab?.textContent?.trim() ?? ''
@@ -864,6 +875,7 @@ export function usePortalStore() {
   }
 
   function openNavigation(payload: {
+    phone?: string
     placeName: string
     address: string
     lng: number
@@ -979,30 +991,9 @@ export function usePortalStore() {
     showToast(`已从「网球记」同步最新局分：${m.playerA} ${m.setsA.join('-')} vs ${m.playerB} ${m.setsB.join('-')}`)
   }
 
-  function reserveParkingOrCharger(lotId: string, arrivalDate?: string, arrivalSlot?: string) {
-    const lot = state.parkingLots.find((l) => l.id === lotId)
-    if (!lot) return
-    const slotText = arrivalDate && arrivalSlot ? `${arrivalDate} ${arrivalSlot}` : '今日最近时段（保留30分钟）'
-    if (lot.reserved && lot.reservedSlot === slotText) {
-      showToast(`您已预约「${lot.name}」（${slotText}），无需重复锁位`)
-      return
-    }
-    return requestReservation({
-      title: lot.name,
-      fields: [
-        { label: '服务', value: lot.isCharger ? '预约充电' : '预约停车' },
-        { label: '预约时段', value: slotText },
-        { label: '地址', value: lot.address },
-      ],
-      successMessage: '到场后可凭订场码核销。',
-    }, () => {
-      if (!lot.reserved) {
-        if (lot.remain <= 0) throw new ReservationUnavailable('该点位当前没有空余名额，请选择其他点位。')
-        lot.remain -= 1
-      }
-      lot.reserved = true
-      lot.reservedSlot = slotText
-    })
+  function navigateToParkingLot(id: string) {
+    const lot = state.parkingLots.find(entry => entry.id === id)
+    if (lot) openNavigation({ placeName: lot.name, address: lot.address, lat: lot.lat, lng: lot.lng, distance: '', driveMin: '', tip: '' })
   }
 
   async function confirmCourtBooking(opts: {
@@ -1670,6 +1661,15 @@ export function usePortalStore() {
         state.activeModule = 1
       }
 
+      state.parkingDetailId = null
+      if (urlDetail?.kind === 'map-point' && urlDetail.source === 'parking') {
+        state.activeDetail = null
+        state.parkingDetailId = urlDetail.id
+        const url = new URL(window.location.href)
+        url.searchParams.delete('detail')
+        window.history.replaceState({ moduleId: state.activeModule }, '', url)
+        return
+      }
       if (urlDetail) {
         state.detailSourceTab = window.history.state?.sourceTab ?? ''
         state.activeDetail = urlDetail
@@ -1736,7 +1736,7 @@ export function usePortalStore() {
     openPhoto,
     openBookingModal,
     refreshLiveScores,
-    reserveParkingOrCharger,
+    navigateToParkingLot,
     confirmCourtBooking,
     joinMatchmakingGame,
     publishMatchmakingGame,

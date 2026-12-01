@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recommendationStars } from './hotelRecommendation'
 import L from 'leaflet'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import MapBasemapSwitch from '../../components/MapBasemapSwitch.vue'
@@ -15,7 +16,7 @@ import {
 import type { HotelProfile, HotelRoom } from '../../types/portal'
 
 const props = defineProps<{
-  listings: { hotel: HotelProfile; room: HotelRoom }[]
+  listings: { hotel: HotelProfile; room: HotelRoom; location: string }[]
 }>()
 const emit = defineEmits<{
   detail: [hotelId: string, roomId: string]
@@ -31,14 +32,14 @@ let tileLayer: L.LayerGroup | undefined
 let markerLayer: L.LayerGroup | undefined
 let focusedMarker: L.Marker | null = null
 
-const items = computed(() => props.listings.map(({ hotel, room }) => ({
+const items = computed(() => props.listings.map(({ hotel, room, location }) => ({
   id: hotel.id,
   title: hotel.name,
   openDetail: () => emit('detail', hotel.id, room.id),
   photo: hotel.photo,
   rating: hotel.rating.toFixed(1),
   description: `${hotel.reviewCount}条点评`,
-  location: hotel.distanceToCourt,
+  location,
   highlight: `¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
 })))
 
@@ -62,20 +63,20 @@ function redrawMarkers() {
   markers.clear()
   focusedMarker = null
 
-  for (const { hotel, room } of props.listings) {
+  for (const { hotel, room, location } of props.listings) {
     const totalRemain = hotel.rooms.reduce((sum, r) => sum + r.remaining, 0)
-    const stars = hotel.rating >= 4.9 ? '★★★★★' : '★★★★☆'
+    const stars = '★'.repeat(recommendationStars(hotel.rating)).padEnd(5, '☆')
     const marker = addPortalMapMarker(markerLayer, [hotel.lat, hotel.lng], {
       title: hotel.name,
       icon: MAP_ICONS.hotel,
       tone: 'hotel',
       label: `¥${room.eventPrice}起`,
       photo: hotel.photo,
-      description: `京网推荐 ${stars} ${hotel.rating.toFixed(1)} · ${hotel.distanceToCourt}`,
+      description: `京网推荐 ${stars} ${hotel.rating.toFixed(1)} · ${location}`,
       highlight: `余 ${totalRemain} 间 · ¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
       actions: [
         { label: '详情与选房', run: () => emit('detail', hotel.id, room.id) },
-        ...mapNavigationActions(hotel.name, hotel.address, hotel.lat, hotel.lng).slice(0, 1),
+        ...mapNavigationActions(hotel.name, hotel.lat, hotel.lng),
       ],
     }, hotel.rating >= 4.9 ? 400 : 300)
     marker.on('popupopen', () => {
@@ -149,6 +150,7 @@ onUnmounted(() => map?.remove())
 </template>
 
 <style scoped>
+.property-map-results :deep(.map-result-highlight) { display: block; text-align: right; }
 .stay-map-area { position: relative; min-width: 0; isolation: isolate; overflow: hidden; }
 .stay-map-canvas { width: 100%; height: var(--results-map-height); background: #e8f1ed; }
 </style>
