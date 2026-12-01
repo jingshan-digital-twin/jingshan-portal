@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProductPurchasePanel from './ProductPurchasePanel.vue'
 import StarText from './StarText.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RESTAURANT_MENUS } from '../mock/data'
@@ -177,37 +178,6 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
         { label: '房型权益', value: rm.breakfast },
       ],
     },
-  )
-}
-
-// 2. Product state
-const selectedSpecIdx = ref(0)
-const prodQty = ref(1)
-const prodUseStub = ref(true)
-const prodUsePoints = ref(false)
-const prodPayMethod = ref<'wechat' | 'alipay'>('wechat')
-const prodAddr = ref('湖北省武汉市洪山区光谷大道88号（张先生 138****8866）')
-
-const prodUnitPrice = computed(() => {
-  if (!product.value) return 0
-  const spec = product.value.specs[selectedSpecIdx.value] ?? product.value.specs[0]!
-  return Math.max(19, product.value.memberPrice + spec.addPrice)
-})
-const prodRawSubtotal = computed(() => prodUnitPrice.value * prodQty.value)
-const prodStubOff = computed(() => (prodUseStub.value && prodRawSubtotal.value >= 150 ? 30 : 0))
-const prodPointsOff = computed(() => (prodUsePoints.value && state.points >= 100 ? 10 : 0))
-const prodFinalTotal = computed(() => Math.max(1, prodRawSubtotal.value - prodStubOff.value - prodPointsOff.value))
-
-function submitProductOrder() {
-  if (!product.value) return
-  const specLabel = product.value.specs[selectedSpecIdx.value]?.label ?? ''
-  createQuickOrder(
-    '商品',
-    `${product.value.name} × ${prodQty.value}`,
-    `${specLabel} · ${prodPayMethod.value === 'wechat' ? '微信支付' : '支付宝'} · ${product.value.shipping}`,
-    prodFinalTotal.value,
-    40,
-    prodPointsOff.value > 0 ? 100 : 0,
   )
 }
 
@@ -423,9 +393,6 @@ watch(
       selectedRoomId.value = h.rooms.find((room) => room.id === val.stay?.roomId)?.id ?? h.rooms[0]?.id ?? ''
       checkIn.value = val.stay?.checkIn ?? BOOKING_DATES[0]!.iso
       checkOut.value = val.stay?.checkOut ?? BOOKING_DATES[2]!.iso
-    } else if (val?.kind === 'product') {
-      selectedSpecIdx.value = 0
-      prodQty.value = 1
     } else if (val?.kind === 'venue') {
       venueDate.value = val.date ?? courtDates[0]!.iso
       venueCells.value = []
@@ -465,7 +432,6 @@ const displaySubtitle = computed(() => {
   const game = activeMatchmakingGame.value
   if (game) return `${game.activityType} · ${game.format} ｜ 已报 ${game.currentPlayers}/${game.maxPlayers} 人`
   if (hotel.value) return `湖北京山 · ${hotel.value.distanceToCourt} · ${hotel.value.openYear}`
-  if (product.value) return `${product.value.originPlace} · ${product.value.shipping} · 已售 ${product.value.sold} 件`
   if (venue.value) return `湖北京山 · ${venue.value.region} · 共 ${venue.value.courts.length} 片标准场 · 距您 ${venue.value.distanceKm} km`
   if (detail.value?.kind === 'cinema') return '京山市新市街道文峰广场 4F · 距文峰公园球场 500m'
   return place.value?.subtitle ?? ''
@@ -489,7 +455,6 @@ const displayReviewCount = computed(() => {
 
 const displayAddress = computed(() => {
   if (hotel.value) return hotel.value.address
-  if (product.value) return `湖北省荆门市京山市${product.value.originPlace}（官方原产地直发）`
   if (venue.value) return venue.value.address
   if (detail.value?.kind === 'cinema') return '湖北省荆门市京山市新市街道京源大道88号文峰广场4F'
   return place.value?.address ?? '湖北省荆门市京山市温泉街道网球大道1号'
@@ -541,7 +506,6 @@ const detailLocationIcon = computed(() => {
 const displayIntro = computed(() => {
   if (activeMatchmakingGame.value) return activeMatchmakingGame.value.note
   if (hotel.value) return hotel.value.intro
-  if (product.value) return `${product.value.name}由京山原产地官方直供（${product.value.originPlace}），${product.value.highlights.join('；')}。支持会员折扣、电子票根满减与积分抵现，全国快递包邮到家。`
   if (detail.value?.kind === 'cinema') return '京山国际影城位于文峰广场 4 楼，配备 IMAX 巨幕厅与杜比全景声激光厅，距文峰公园网球场步行仅 6 分钟。凭「京山网球」电子票根及会员身份享专属特惠票价，文峰广场地下车库凭影票免费停车 3 小时。'
   return place.value?.intro ?? '纳入京山网球官方服务体系，明码标价、品质保障，支持电子票根优待与一键导航。'
 })
@@ -550,7 +514,6 @@ const displayIntro = computed(() => {
 const galleryPhotos = computed<string[]>(() => {
   const poolByKind: Record<string, string[]> = {
     hotel: ['/images/hotel.jpg', '/images/hotspring.jpg', '/images/hero.jpg', '/images/indoor_court.jpg', '/images/cuisine.jpg'],
-    product: ['/images/prod_qiaomi.jpg', '/images/goods.jpg', '/images/prod_kudzu_mushroom.jpg', '/images/prod_tiedye_craft.jpg', '/images/prod_lining_racket.jpg'],
     venue: ['/images/hero.jpg', '/images/indoor_court.jpg', '/images/tournament_1.jpg', '/images/tournament_2.jpg', '/images/coach_1.jpg'],
     cinema: ['/images/night_market.jpg', '/images/hotel.jpg', '/images/hotspring.jpg', '/images/cuisine.jpg', '/images/hero.jpg'],
     place: ['/images/scenic.jpg', '/images/hero.jpg', '/images/hotspring.jpg', '/images/cuisine.jpg', '/images/night_market.jpg'],
@@ -562,8 +525,7 @@ const galleryPhotos = computed<string[]>(() => {
     primary = hotel.value.photo
     extra = poolByKind.hotel!
   } else if (product.value) {
-    primary = product.value.photo
-    extra = poolByKind.product!
+    return [product.value.photo]
   } else if (venue.value) {
     primary = venue.value.photo
     extra = poolByKind.venue!
@@ -601,14 +563,6 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
       { icon: '🛡️', title: '入住前免费取消保障', desc: hotel.value.rooms[0]?.cancelRule ?? '支持入住前免费退改，政务平台全程担保' },
     ]
   }
-  if (product.value) {
-    return [
-      { icon: '🌾', title: `${product.value.originPlace} · 原产地直供`, desc: '京山官方认证特产与品牌授权，源头直采品质可溯源' },
-      { icon: '📦', title: product.value.shipping, desc: '当日下单极速打包发出，破损包赔无忧签收' },
-      { icon: '🎫', title: '票根满 ¥150 立减 ¥30', desc: '可叠加 100 会员积分抵现 ¥10，下单同步获赠 +40 积分' },
-      { icon: '✅', title: '明码标价 · 持牌担保结算', desc: '支持微信/支付宝在线支付，7 天无忧售后保障' },
-    ]
-  }
   if (venue.value) {
     return [
       { icon: '🏟️', title: `${venue.value.courts.length} 片专业网球场地` },
@@ -640,12 +594,6 @@ const amenitiesList = computed<{ icon: string; label: string }[]>(() => {
   if (activeMatchmakingGame.value) return activeMatchmakingGame.value.amenities.map(label => ({ icon: '✓', label }))
   if (hotel.value) {
     return hotel.value.facilities.map((f) => ({ icon: '✓', label: f }))
-  }
-  if (product.value) {
-    return [
-      ...product.value.params.map((p) => ({ icon: '•', label: `${p.k}：${p.v}` })),
-      ...product.value.highlights.map((h) => ({ icon: '✓', label: h })),
-    ]
   }
   if (venue.value) {
     return [...venue.value.amenities, ...venue.value.tags].map((a) => ({ icon: '✓', label: a }))
@@ -863,9 +811,6 @@ const headlinePriceText = computed(() => {
     const unit = selectedRoomIsLongStay.value ? selectedRoom.value.leaseUnit : ` / ${hotelNights.value} 晚`
     return { main: `¥${hotelTotalPrice.value}`, sub: unit }
   }
-  if (product.value) {
-    return { main: `¥${prodUnitPrice.value}`, sub: ' 会员专享价' }
-  }
   if (venue.value) {
     return venueSlotDetails.value.length > 0
       ? { main: `¥${venueFinalPay.value}`, sub: ` / 已选 ${venueSlotDetails.value.length} 小时` }
@@ -885,7 +830,6 @@ const headlinePriceText = computed(() => {
 const optionsTabLabel = computed(() => {
   if (activeMatchmakingGame.value) return '球局报名'
   if (hotel.value) return '选择房型'
-  if (product.value) return '选择规格'
   if (venue.value) return '选场预约'
   if (detail.value?.kind === 'cinema') return '排片选座'
   if (placeMenuDishes.value.length > 0) return '招牌菜单'
@@ -927,7 +871,7 @@ function triggerPrimaryNav() {
 <template>
   <div v-if="detail" class="dp-page" :class="{ 'dp-tour-page': isTourDetail }">
     <!-- 1. Scroll-Activated Sticky Anchor Sub-Nav (matches Airbnb sticky nav) -->
-    <div v-if="showStickyBar" class="dp-sticky-nav">
+    <div v-if="showStickyBar && !product" class="dp-sticky-nav">
       <div class="dp-container dp-sticky-inner">
         <div class="dp-sticky-tabs">
           <button
@@ -1008,6 +952,19 @@ function triggerPrimaryNav() {
         </div>
       </div>
 
+      <ProductPurchasePanel
+        v-if="product"
+        :key="product.id"
+        :product="product"
+        :review-count="displayReviewCount"
+        :favorited="isFavorited"
+        @favorite="toggleFavorite(displayTitle)"
+        @share="shareCurrentDetail"
+        @reviews="scrollToSection('dp-reviews')"
+        @preview="activePhotoIndex = 0; showAllPhotosModal = true"
+      />
+
+      <template v-else>
       <!-- 3. Title & Inline Share / Save Bar -->
       <div class="dp-title-bar">
         <h1 class="dp-h1">{{ displayTitle }}</h1>
@@ -1162,42 +1119,6 @@ function triggerPrimaryNav() {
               >
                 {{ showAllRooms ? '收起部分房型' : `显示全部 ${hotel.rooms.length} 种房型` }}
               </button>
-            </template>
-
-            <!-- B. PRODUCT: 选择规格 -->
-            <template v-else-if="product">
-              <h2 class="dp-h2" style="margin-bottom: 18px">选择规格与包装</h2>
-              <div class="dp-room-stack">
-                <div
-                  v-for="(sp, idx) in product.specs"
-                  :key="sp.label"
-                  class="dp-room-card"
-                  :class="{ active: selectedSpecIdx === idx }"
-                  @click="selectedSpecIdx = idx"
-                >
-                  <img :src="product.photo" :alt="sp.label" class="dp-room-thumb" />
-                  <div class="dp-room-body">
-                    <div class="flex-between">
-                      <h3 class="dp-room-name">{{ sp.label }}</h3>
-                      <span v-if="selectedSpecIdx === idx" class="tag green">当前已选</span>
-                    </div>
-                    <div class="dp-room-meta">{{ product.originPlace }} · {{ product.shipping }}</div>
-                    <div class="flex-between" style="margin-top: 12px">
-                      <div>
-                        <strong class="dp-room-price">¥{{ Math.max(19, product.memberPrice + sp.addPrice) }}</strong>
-                        <span class="dp-room-unit"> 会员价</span>
-                      </div>
-                      <button
-                        type="button"
-                        :class="selectedSpecIdx === idx ? 'btn-orange' : 'btn-ghost'"
-                        @click.stop="selectedSpecIdx = idx"
-                      >
-                        {{ selectedSpecIdx === idx ? '✓ 已选该规格' : '选择此规格' }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </template>
 
             <!-- C. VENUE: 7日日期 + 场地×小时矩阵 -->
@@ -1427,7 +1348,7 @@ function triggerPrimaryNav() {
           <!-- Amenities / Specifications 2-Col Grid (#dp-amenities) -->
           <section id="dp-amenities" class="dp-section-block">
             <h2 class="dp-h2" style="margin-bottom: 18px">
-              {{ product ? '商品参数与服务承诺' : '配套设施与服务' }}
+              配套设施与服务
             </h2>
             <div class="dp-amenities-grid">
               <div v-for="am in visibleAmenities" :key="am.label" class="dp-amenity-item">
@@ -1517,65 +1438,6 @@ function triggerPrimaryNav() {
                   <strong>¥{{ hotelTotalPrice }}</strong>
                 </div>
               </div>
-            </template>
-
-            <!-- PRODUCT Right Card Form -->
-            <template v-else-if="product">
-              <div class="dp-unified-box">
-                <div class="dp-ub-row-2">
-                  <div class="dp-ub-cell">
-                    <label>当前规格</label>
-                    <div class="dp-ub-static">{{ product.specs[selectedSpecIdx]?.label.slice(0, 12) }}</div>
-                  </div>
-                  <div class="dp-ub-cell">
-                    <label>购买数量</label>
-                    <div class="flex-between" style="margin-top: 2px">
-                      <button type="button" class="dp-qty-btn" @click="prodQty = Math.max(1, prodQty - 1)">−</button>
-                      <strong style="font-size: 15px">{{ prodQty }}</strong>
-                      <button type="button" class="dp-qty-btn" @click="prodQty++">+</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="dp-ub-cell dp-ub-full">
-                  <label>快递收货地址</label>
-                  <input v-model="prodAddr" class="dp-ub-input" />
-                </div>
-              </div>
-
-              <div class="dp-check-list">
-                <label class="dp-check-row">
-                  <span><input v-model="prodUseStub" type="checkbox" /> 票根满 ¥150 减 ¥30</span>
-                  <strong style="color: var(--accent)">{{ prodStubOff > 0 ? `-¥${prodStubOff}` : '未满' }}</strong>
-                </label>
-                <label v-if="state.points >= 100" class="dp-check-row">
-                  <span><input v-model="prodUsePoints" type="checkbox" /> 100 积分抵现 ¥10</span>
-                  <strong style="color: var(--primary)">{{ prodPointsOff > 0 ? '-¥10' : '可用' }}</strong>
-                </label>
-              </div>
-
-              <div class="grid-2" style="gap: 8px; margin-bottom: 14px">
-                <button
-                  type="button"
-                  class="btn-ghost"
-                  :style="prodPayMethod === 'wechat' ? 'border-color:#07C160;background:#EDFAF3;color:#068944;' : ''"
-                  @click="prodPayMethod = 'wechat'"
-                >
-                  💚 微信支付
-                </button>
-                <button
-                  type="button"
-                  class="btn-ghost"
-                  :style="prodPayMethod === 'alipay' ? 'border-color:#1677FF;background:#EEF5FF;color:#1677FF;' : ''"
-                  @click="prodPayMethod = 'alipay'"
-                >
-                  💙 支付宝
-                </button>
-              </div>
-
-              <button type="button" class="dp-bc-cta" @click="submitProductOrder">
-                立即支付 ¥{{ prodFinalTotal }}
-              </button>
-              <div class="dp-bc-note">产地直发全国包邮 · 下单赠 +40 金网积分</div>
             </template>
 
             <!-- VENUE Right Card Form -->
@@ -1774,8 +1636,10 @@ function triggerPrimaryNav() {
         </aside>
       </div>
 
+      </template>
+
       <!-- 6. Full-Width Location & Transit Section (#dp-location) -->
-      <section id="dp-location" class="dp-full-section">
+      <section v-if="!product" id="dp-location" class="dp-full-section">
         <h2 class="dp-h2" style="margin-bottom: 10px">{{ venue ? '周边业态' : '位置' }}</h2>
         <VenueNearbyMap
           v-if="venue"
@@ -1950,11 +1814,11 @@ function triggerPrimaryNav() {
 
       <!-- 8. Full-Width Things to Know / Policies (#dp-policies) -->
       <section v-if="!activeMatchmakingGame" id="dp-policies" class="dp-full-section">
-        <h2 class="dp-h2" style="margin-bottom: 22px">预订须知与服务保障</h2>
+        <h2 class="dp-h2" style="margin-bottom: 22px">{{ product ? '配送与服务' : '预订须知与服务保障' }}</h2>
         <div class="dp-policies-grid">
           <div class="dp-policy-col">
             <div class="dp-policy-ico">🕒</div>
-            <h3 class="dp-h3">{{ hotel ? '入住与退房时间' : '营业与服务时间' }}</h3>
+            <h3 class="dp-h3">{{ product ? '快递配送' : hotel ? '入住与退房时间' : '营业与服务时间' }}</h3>
             <p v-if="hotel">
               14:00 后办理入住，次日 12:00 前退房；赛事期间支持延退至 14:00。前台电话：{{ hotel.phone }}。
             </p>
@@ -1962,7 +1826,7 @@ function triggerPrimaryNav() {
               每日开放 {{ venue.openHours }}，请提前 10 分钟到达场馆核销入场。咨询电话：{{ venue.phone }}。
             </p>
             <p v-else-if="product">
-              每日 16:00 前下单当日原产地发出，全国顺丰/邮政直达，全程物流可追踪。
+              {{ product.shipping }}
             </p>
             <p v-else>
               开放时间：{{ place?.openHours ?? '08:30 – 21:30' }}，建议提前线上预约避免高峰排队。
@@ -1971,8 +1835,9 @@ function triggerPrimaryNav() {
 
           <div class="dp-policy-col">
             <div class="dp-policy-ico">🔄</div>
-            <h3 class="dp-h3">退改与票根规则</h3>
-            <p v-if="hotel">
+            <h3 class="dp-h3">{{ product ? '票根与积分' : '退改与票根规则' }}</h3>
+            <p v-if="product">商品满 150 元可用票根减 30 元，每单可用 100 积分抵 10 元。</p>
+            <p v-else-if="hotel">
               {{ hotel.policies.join('；') }}
             </p>
             <p v-else>
@@ -1994,6 +1859,7 @@ function triggerPrimaryNav() {
         <div class="dp-album-stage">
           <button
             type="button"
+            v-if="galleryPhotos.length > 1"
             class="dp-album-arrow"
             @click="activePhotoIndex = (activePhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length"
           >
@@ -2002,13 +1868,14 @@ function triggerPrimaryNav() {
           <img :src="galleryPhotos[activePhotoIndex]" :alt="displayTitle" class="dp-album-img" />
           <button
             type="button"
+            v-if="galleryPhotos.length > 1"
             class="dp-album-arrow"
             @click="activePhotoIndex = (activePhotoIndex + 1) % galleryPhotos.length"
           >
             ›
           </button>
         </div>
-        <div class="dp-album-thumbs">
+        <div v-if="galleryPhotos.length > 1" class="dp-album-thumbs">
           <button
             v-for="(img, idx) in galleryPhotos"
             :key="`th-${idx}`"

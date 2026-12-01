@@ -4,26 +4,11 @@ import PaginationBar from '../../components/PaginationBar.vue'
 import { PRODUCT_CATALOG } from '../../mock/details'
 import { usePortalStore } from '../../store/usePortalStore'
 
-const { state, memberTier, switchModule, openProductDetail, openPhoto, openNavigation, createQuickOrder } = usePortalStore()
+const { state, memberTier, switchModule, openProductDetail, openPhoto, openNavigation } = usePortalStore()
 
 const productOrdersCount = computed(
   () => state.orders.filter((o) => o.category === '商品' && o.status !== '已取消').length,
 )
-
-function hasOrderedProduct(name: string) {
-  return state.orders.some((o) => o.category === '商品' && o.status !== '已取消' && o.title.startsWith(name))
-}
-
-function quickOrderSingle(item: (typeof PRODUCT_CATALOG)[number]) {
-  createQuickOrder(
-    '商品',
-    `${item.name} × 1`,
-    `${item.specs[0]?.label ?? '标准装'} · ${item.shipping} · 快递到家`,
-    item.memberPrice,
-    40,
-    0,
-  )
-}
 
 // 主分区切换：特色商品购买 / 纪念品店铺
 const shopView = ref<'goods' | 'stores'>('goods')
@@ -83,10 +68,6 @@ function resetGoodsFilters() {
   shopPriceRange.value = '全部'
   shopOrigin.value = '全部'
   shopSort.value = 'default'
-}
-
-function openProduct(id: string) {
-  openProductDetail(id)
 }
 
 // ===== 二、纪念品店铺搜索与下拉筛选 =====
@@ -403,45 +384,26 @@ watch(visibleStores, () => {
 
       <template v-else>
         <div class="shop-grid-5">
-          <div v-for="item in pagedProducts" :key="item.id" class="card shop-goods-card">
-            <div
-              class="photo-box shop-goods-photo"
-              @click="openProduct(item.id)"
-            >
-              <img :src="item.photo" :alt="item.name" />
-              <span class="badge-tl shop-goods-badge">{{ item.badge }}</span>
-            </div>
-            <div class="shop-goods-body">
-              <div>
-                <strong
-                  class="shop-goods-title"
-                  :title="item.name"
-                  @click="openProduct(item.id)"
-                >
-                  {{ item.name }}
-                </strong>
-                <div class="shop-goods-meta">
-                  <span style="color: #b47400; font-weight: 800"><span class="gold-star">★</span> {{ item.rating }}</span>
-                  <span class="shop-pts-chip">+40分</span>
-                </div>
-              </div>
-
-              <div class="shop-goods-foot">
-                <span class="price shop-goods-price">¥{{ item.memberPrice }}</span>
-                <div class="flex-row" style="gap: 4px">
-                  <button class="btn-ghost shop-goods-btn" @click="openProduct(item.id)">
-                    详情
-                  </button>
-                  <button
-                    :class="hasOrderedProduct(item.name) ? 'btn-orange shop-goods-btn' : 'btn-primary shop-goods-btn'"
-                    @click="quickOrderSingle(item)"
-                  >
-                    {{ hasOrderedProduct(item.name) ? '再买1件' : '快递下单' }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <button
+            v-for="item in pagedProducts"
+            :key="item.id"
+            type="button"
+            class="card shop-goods-card"
+            :aria-label="item.name + '，查看商品详情'"
+            @click="openProductDetail(item.id)"
+          >
+            <span class="photo-box shop-goods-photo">
+              <img :src="item.photo" alt="" />
+            </span>
+            <span class="shop-goods-body">
+              <strong class="shop-goods-title" :title="item.name">{{ item.name }}</strong>
+              <span class="tag green shop-goods-badge">{{ item.badge }}</span>
+              <span class="shop-goods-meta">
+                <span style="color: #b47400; font-weight: 800"><span class="gold-star">★</span> {{ item.rating }}</span>
+                <span class="shop-pts-chip">+40分</span>
+              </span>
+            </span>
+          </button>
         </div>
 
         <PaginationBar
@@ -653,6 +615,10 @@ watch(visibleStores, () => {
   gap: 12px;
 }
 .shop-goods-card {
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -660,6 +626,7 @@ watch(visibleStores, () => {
   height: 132px;
 }
 .shop-goods-badge {
+  align-self: flex-start;
   font-size: 11px;
   padding: 3px 7px;
 }
@@ -688,21 +655,6 @@ watch(visibleStores, () => {
   justify-content: space-between;
   font-size: 12px;
   color: var(--ink-3);
-}
-.shop-goods-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-}
-.shop-goods-price {
-  font-size: 17px;
-}
-.shop-goods-btn {
-  padding: 4px 9px;
-  font-size: 12px;
 }
 @media (max-width: 1120px) {
   .shop-grid-5 {
