@@ -61,6 +61,33 @@ const stayPage = ref(1)
 const checkInDate = ref(BOOKING_DATES[0]!.iso)
 const checkOutDate = ref(BOOKING_DATES[2]!.iso)
 const staySort = ref<'default' | 'price' | 'rating' | 'reviews'>('default')
+type Landmark = { name: string; address: string; lat: number; lng: number }
+type LocationChoice = Landmark | { name: string; address: string; district: true }
+const groups = ['网球场馆', '景区', '热门商圈', '行政区划'] as const
+const group = ref<(typeof groups)[number]>('网球场馆')
+const businessAreas = ['中百广场', '文峰广场', '轻机大道商业广场'].flatMap(name => {
+  const point = NEARBY_BUSINESS_POIS.find(item => item.address.includes(name))
+  return point ? [{ name, address: point.address.replace(/\d+楼$/, ''), lat: point.lat, lng: point.lng }] : []
+})
+const districtNames = [...new Set(HOTEL_PROFILES.flatMap(hotel =>
+  hotel.address.match(/京山市(.+?(?:街道|镇|乡))/)?.[1] ?? []))]
+const landmarks = computed<LocationChoice[]>(() => {
+  if (group.value === '行政区划') return districtNames.map(name => ({
+    name, district: true, address: HOTEL_PROFILES.filter(hotel => hotel.address.includes(name)).length + ' 家住宿',
+  }))
+  if (group.value === '热门商圈') return businessAreas
+  if (group.value === '网球场馆') return state.courts
+  return NEARBY_BUSINESS_POIS.filter(point => point.category === '景区')
+})
+function locationText(text: string) {
+  return text.replace(/\s*(?:（[^（）]*）|\([^()]*\))/g, '').trim()
+}
+function locationLabel(point: LocationChoice, km: number) {
+  return 'district' in point ? point.name : locationText(point.name) + ' · ' + km + '公里内'
+}
+const panel = ref<'location' | FilterSection | null>(null)
+const origin = ref<LocationChoice>()
+const radius = ref(3)
 const promoCollapsed = ref(false)
 const promoHintDismissed = ref(false)
 const promoCloseButton = ref<HTMLButtonElement>()
