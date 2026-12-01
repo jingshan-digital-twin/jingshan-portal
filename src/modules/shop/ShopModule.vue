@@ -397,7 +397,7 @@ watch(visibleStores, () => {
               </span>
               <span class="shop-goods-meta">
                 <span style="color: #b47400; font-weight: 800"><span class="gold-star">★</span> {{ item.rating }}</span>
-                <span class="shop-pts-chip">+40分</span>
+                <span class="shop-goods-price"><small>¥</small>{{ item.memberPrice }}</span>
               </span>
             </span>
           </button>
@@ -585,14 +585,6 @@ watch(visibleStores, () => {
   font-size: 13px;
   flex-shrink: 0;
 }
-.shop-pts-chip {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--primary-dark);
-  background: var(--primary-light);
-  padding: 1px 6px;
-  border-radius: 4px;
-}
 .shop-filter-compact {
   padding: 12px 16px;
 }
@@ -649,6 +641,17 @@ watch(visibleStores, () => {
   justify-content: space-between;
   font-size: 12px;
   color: var(--ink-3);
+}
+.shop-goods-price {
+  color: var(--red);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.shop-goods-price small {
+  font-size: 14px;
+  margin-right: 2px;
 }
 @media (max-width: 1120px) {
   .shop-grid-5 {

@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PlacePhotoAlbum from './PlacePhotoAlbum.vue'
 import type { ProductItem } from '../types/portal'
 import { usePortalStore } from '../store/usePortalStore'
 
 const props = defineProps<{ product: ProductItem; reviewCount: number; favorited: boolean }>()
 defineEmits<{ favorite: []; share: []; reviews: [] }>()
-const { state, createQuickOrder } = usePortalStore()
+const { state, currentAccount, createQuickOrder } = usePortalStore()
 const selected = ref(0)
 const qty = ref(1)
 const useStub = ref(true)
 const usePoints = ref(false)
-const recipient = ref('')
-const phone = ref('')
-const address = ref('')
+interface ShippingDetails {
+  recipient: string
+  phone: string
+  address: string
+}
+
+const emptyShipping = () => ({ recipient: '', phone: '', address: '' })
+const shipping = ref<ShippingDetails>(emptyShipping())
+const shippingKey = computed(() => `jingshan_checkout_shipping_v1:${currentAccount.value.id}`)
+const hasSavedShipping = ref(false)
+const shippingNotice = ref('')
+const shippingComplete = computed(() => Object.values(shipping.value).every((value) => value.trim().length > 0))
 const payMethod = ref('微信支付')
 const checkout = ref<HTMLDialogElement>()
 const submitting = ref(false)
@@ -25,14 +34,57 @@ const stubOff = computed(() => useStub.value && subtotal.value >= 150 ? 30 : 0)
 const pointsOff = computed(() => usePoints.value && state.points >= 100 ? 10 : 0)
 const total = computed(() => Math.max(1, subtotal.value - stubOff.value - pointsOff.value))
 
+watch(shippingKey, (key) => {
+  shipping.value = emptyShipping()
+  hasSavedShipping.value = false
+  shippingNotice.value = ''
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return
+    const saved = JSON.parse(raw) as Partial<ShippingDetails> | null
+    if (!saved || typeof saved.recipient !== 'string' || typeof saved.phone !== 'string' || typeof saved.address !== 'string') return
+    const details = { recipient: saved.recipient.trim(), phone: saved.phone.trim(), address: saved.address.trim() }
+    if (!details.recipient || !details.phone || !details.address) return
+    shipping.value = details
+    hasSavedShipping.value = true
+    shippingNotice.value = '已从本机填充收货信息。'
+  } catch {
+    // A missing or unusable record leaves the checkout fields editable.
+  }
+}, { immediate: true })
+
+function saveShipping() {
+  if (!shippingComplete.value || submitting.value) return
+  try {
+    localStorage.setItem(shippingKey.value, JSON.stringify(shipping.value))
+    hasSavedShipping.value = true
+    shippingNotice.value = '已保存到本机，下次购买将自动填充。'
+  } catch {
+    shippingNotice.value = '保存失败，当前浏览器无法写入本机存储。'
+  }
+}
+
+function clearSavedShipping() {
+  if (submitting.value) return
+  try {
+    localStorage.removeItem(shippingKey.value)
+    shipping.value = emptyShipping()
+    hasSavedShipping.value = false
+    shippingNotice.value = '已清除本机收货信息。'
+  } catch {
+    shippingNotice.value = '清除失败，请稍后重试。'
+  }
+}
+
 async function submit() {
-  if (submitting.value || !recipient.value || !phone.value || !address.value) return
+  if (submitting.value || !shippingComplete.value) return
+  const { recipient, phone, address } = shipping.value
   submitting.value = true
   error.value = ''
   try {
     const saved = await createQuickOrder(
       '商品', `${props.product.name} × ${qty.value}`,
-      [spec.value.label, payMethod.value, props.product.shipping, recipient.value, phone.value, address.value].join(' · '),
+      [spec.value.label, payMethod.value, props.product.shipping, recipient, phone, address].join(' · '),
       total.value, 40, pointsOff.value ? 100 : 0,
     )
     if (saved) checkout.value?.close()
@@ -106,12 +158,19 @@ async function submit() {
       <div class="order-column">
         <h2 id="checkout-title">确认订单</h2>
         <section class="order-card">
-          <h3>收货信息</h3>
-          <div class="address-grid">
-            <label>收货人<input v-model.trim="recipient" autocomplete="shipping name" required placeholder="姓名" /></label>
-            <label>联系电话<input v-model.trim="phone" type="tel" autocomplete="shipping tel" required placeholder="收货联系电话" /></label>
-            <label class="street-address">收货地址<input v-model.trim="address" autocomplete="shipping street-address" required placeholder="省市区、街道和门牌号" /></label>
+          <div class="shipping-heading">
+            <h3>收货信息</h3>
+            <div class="shipping-actions">
+              <button v-if="hasSavedShipping" type="button" class="btn-ghost" :disabled="submitting" @click="clearSavedShipping">清除本机记录</button>
+              <button type="button" class="btn-ghost" :disabled="!shippingComplete || submitting" @click="saveShipping">保存到本机</button>
+            </div>
           </div>
+          <div class="address-grid">
+            <label>收货人<input v-model.trim="shipping.recipient" autocomplete="shipping name" required placeholder="姓名" /></label>
+            <label>联系电话<input v-model.trim="shipping.phone" type="tel" autocomplete="shipping tel" required placeholder="收货联系电话" /></label>
+            <label class="street-address">收货地址<input v-model.trim="shipping.address" autocomplete="shipping street-address" required placeholder="省市区、街道和门牌号" /></label>
+          </div>
+          <p class="shipping-storage-note" role="status">{{ shippingNotice || '保存后，下次购买可在本机自动填充。' }}</p>
           <p class="shipping"><strong>快递配送</strong>{{ product.shipping }}</p>
         </section>
         <section class="order-card order-item">
@@ -241,6 +300,10 @@ button:disabled { opacity: .5; cursor: default; }
 .order-column h2, .payment-column h2 { font-size: 20px; }
 .order-card { margin-top: 12px; border-radius: 12px; background: white; padding: 18px; }
 .checkout h3 { margin: 0; font-size: 16px; line-height: 1.5; }
+.shipping-heading, .shipping-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.shipping-heading { justify-content: space-between; }
+.shipping-actions button { padding: 4px 9px; font-size: 12px; }
+.shipping-storage-note { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
 .address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
 .address-grid label { font-size: 13px; color: #54596a; }
 .address-grid input { display: block; width: 100%; margin-top: 3px; padding: 8px 10px; border: 1px solid #dfe2e9; border-radius: 6px; }
