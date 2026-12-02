@@ -1762,6 +1762,21 @@ button {
 .subpage-stage {
   padding-top: 22px;
 }
+.forum-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.forum-page > .forum-stage {
+  flex: 1 0 auto;
+}
+.forum-stage {
+  min-height: 0;
+  padding-bottom: 0;
+}
+.forum-stage + .footer-services {
+  margin-top: 16px;
+}
 
 /* ===== FIXED HOME OVERVIEW HOT & SUMMARY SECTIONS ===== */
 .mb-10 {

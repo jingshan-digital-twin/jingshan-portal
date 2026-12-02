@@ -291,7 +291,7 @@ export const MODULE_META_LIST: ModuleMeta[] = [
   { id: 9, channelName: '培训研学', code: '09', shortName: '训 · 培训', title: '“训”：培训研学服务' },
   { id: 10, code: '10', shortName: '便民配套', title: '便民配套服务' },
   { id: 11, code: '11', shortName: '互动反馈', title: '互动反馈' },
-  { id: 12, code: '12', shortName: '小程序互通', title: '小程序互联互通' },
+  { id: 12, code: '12', shortName: '网旅论坛', title: '网旅论坛' },
   { id: 13, code: '13', shortName: '个人中心', title: '个人中心' },
 ]
 
@@ -1051,7 +1051,7 @@ export function usePortalStore() {
     else if (/训|网校|研学|团建|晋升|评测|康复/.test(q)) targetId = 9
     else if (/公厕|卫生间|医疗|ATM|母婴|天气|路况/.test(q)) targetId = 10
     else if (/投诉|评价|预警|打卡|12345/.test(q)) targetId = 11
-    else if (/小程序|政务|打车|支付/.test(q)) targetId = 12
+    else if (/论坛|发帖|经验帖|求问帖/.test(q)) targetId = 12
     else if (/积分|会员|五维|订单|票根|个人/.test(q)) targetId = 13
     else {
       const matches = restaurantCatalog.filter(r =>

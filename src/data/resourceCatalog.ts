@@ -1,3 +1,5 @@
+import wechatPartnerProfiles from './wechatPartnerProfiles.json'
+
 export interface PortalResource {
   id: string
   code: string
@@ -11,6 +13,9 @@ export interface PortalResource {
   longitude: number | null
   latitude: number | null
   updatedAt: string
+  douyinQrImage?: string
+  detailImages?: string[]
+  servicePhone?: string
   fields: Record<string, string>
 }
 
@@ -49,7 +54,20 @@ export async function loadResourceCatalog() {
       throw new Error('公众资源目录格式无效')
     }
     categoryLabels = categories
-    resourceCatalog = records
+    const profiles: Record<string, (typeof wechatPartnerProfiles)[keyof typeof wechatPartnerProfiles]> = wechatPartnerProfiles
+    resourceCatalog = records.map((row: PortalResource) => {
+      const profile = profiles[row.id]
+      if (!profile || row.name !== profile.name) return row
+      return {
+        ...row,
+        douyinQrImage: 'douyinQrImage' in profile ? profile.douyinQrImage : undefined,
+        detailImages: 'detailImages' in profile ? profile.detailImages : undefined,
+        servicePhone: 'phone' in profile ? profile.phone : undefined,
+        image: profile.image,
+        description: profile.description,
+        fields: { ...row.fields, 性别: profile.gender, 简介: profile.summary },
+      }
+    })
     resourceLoadError = ''
   } catch (error) {
     resourceLoadError = '资源信息暂时无法加载，请刷新重试。'

@@ -103,6 +103,18 @@ onUnmounted(() => {
         <button
           type="button"
           class="hdr-pill"
+          :class="{ active: state.isStandalonePage && state.activeModule === 12 }"
+          @click="navigateToModulePage(12)"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 4h15v12H9l-5 4v-4H3zM8 8h6M8 11h4M21 8v12h-4l-2 2" />
+          </svg>
+          <span>网旅论坛</span>
+        </button>
+
+        <button
+          type="button"
+          class="hdr-pill"
           :class="{ active: state.isStandalonePage && state.activeModule === 11 }"
           @click="navigateToModulePage(11)"
         >
@@ -112,22 +124,6 @@ onUnmounted(() => {
             <path d="M8.5 15h4.5" />
           </svg>
           <span>点评投诉</span>
-        </button>
-
-        <button
-          type="button"
-          class="hdr-pill"
-          :class="{ active: state.isStandalonePage && state.activeModule === 12 }"
-          @click="navigateToModulePage(12)"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
-            <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
-            <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
-            <path d="M14 17h6" />
-            <path d="M17 14v6" />
-          </svg>
-          <span>小程序</span>
         </button>
 
         <span class="hdr-divider" aria-hidden="true" />

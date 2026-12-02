@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import TravelPartners from '../modules/transit/TravelPartners.vue'
 import { usePortalStore } from '../store/usePortalStore'
 
 const {
   state,
   openNavigation,
-  createQuickOrder,
   switchModule,
 } = usePortalStore()
 
@@ -44,56 +44,10 @@ const shuttleLines = [
   },
 ]
 
-const recommendedDrivers = [
-  {
-    id: 'ag-drv-1',
-    name: '张师傅 · 7座商务车',
-    plate: '鄂H·AD862',
-    rating: '5.0',
-    desc: '京山南站接送 · 免费代搬球包 · 适合参赛家庭',
-    price: '¥38/趟起',
-  },
-  {
-    id: 'ag-drv-2',
-    name: '李师傅 · 新能源专车',
-    plate: '鄂H·D3918',
-    rating: '4.9',
-    desc: '京山南站 ⇄ 国际网球中心明码一口价 · 票根立减¥5',
-    price: '¥28 一口价',
-  },
-  {
-    id: 'ag-drv-3',
-    name: '王师傅 · 景区包车',
-    plate: '鄂H·K5207',
-    rating: '4.9',
-    desc: '天沐温泉 / 绿林山 / 钟祥明显陵半日与全日包车',
-    price: '¥168/半日',
-  },
-]
-
 function close() {
   state.showArrivalGuideModal = false
 }
 
-function bookDriver(drv: (typeof recommendedDrivers)[number]) {
-  createQuickOrder(
-    '门票',
-    `京网优质出行司机预约：${drv.name}`,
-    `车牌 ${drv.plate} · ${drv.price} · ${drv.desc}`,
-    0,
-    30,
-    0,
-    {
-      fields: [
-        { label: '认证司机', value: `${drv.name}（★${drv.rating}）` },
-        { label: '车辆号牌', value: drv.plate },
-        { label: '参考车费', value: drv.price },
-      ],
-      successTitle: '京网优质司机预约成功',
-      successMessage: '司机将于高铁到站前 15 分钟在出站口接驳通道等候。',
-    },
-  )
-}
 </script>
 
 <template>
@@ -101,13 +55,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
     <div class="modal-box arrival-guide" role="dialog" aria-modal="true" aria-labelledby="arrival-title">
       <!-- Header -->
       <div class="card-pad flex-between" style="background: linear-gradient(135deg, #103b66, #0b7352); color: #fff">
-        <div>
-          <div class="flex-row" style="gap: 8px; margin-bottom: 4px">
-            <span class="tag" style="background: var(--lime); color: #0b251d">📍 抵京智能推送</span>
-            <span style="font-size: 13px; color: rgba(255,255,255,0.88)">政府端赛事交通保障方案实时同步</span>
-          </div>
-          <h2 id="arrival-title">🚦 抵京出行指引卡<span>（停车与接驳一站直达）</span></h2>
-        </div>
+        <h2 id="arrival-title">抵京出行指引卡</h2>
         <button type="button" class="btn-ghost" @click="close">✕ 关闭</button>
       </div>
 
@@ -130,7 +78,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
             @click="mode = 'rail'"
           >
             <span class="mode-icon" aria-hidden="true">🚄</span>
-            <span>高铁抵京<small>旅游专线巴士与优质司机</small></span>
+            <span>高铁抵京<small>旅游专线巴士与优质出行官</small></span>
           </button>
         </div>
 
@@ -140,6 +88,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
             ⚠️ 赛期交通管控提醒：温泉大道（国际网球中心段）今日 07:30–19:00 临时封闭，以下导航已自动规划避堵绕行路线。
           </div>
 
+          <p class="parking-benefit">凭参赛/订场电子票根享免费停放 3 小时</p>
           <div class="parking-grid">
             <div
               v-for="lot in state.parkingLots"
@@ -151,40 +100,28 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
               </div>
               <p class="lot-location">📍 {{ lot.address }}</p>
               <p class="lot-note">{{ lot.note }}</p>
-              <div class="lot-capacity">
+              <div class="lot-actions">
                 <span class="tag" :class="lot.isCharger ? 'blue' : 'green'">
-                    实时{{ lot.isCharger ? '闲置' : '空余' }} {{ lot.remain }} / {{ lot.total }} {{ lot.isCharger ? '桩' : '位' }}
+                  {{ lot.isCharger ? '空闲充电桩' : '空余车位' }} {{ lot.remain }} / {{ lot.total }}
                 </span>
-                <span style="font-size: 12.5px; color: var(--primary); font-weight: 800">
-                  空闲率 {{ Math.round((lot.remain / lot.total) * 100) }}%
-                </span>
-              </div>
-              <div class="summary-bar-track" style="margin-bottom: 10px">
-                <div class="summary-bar-fill" :style="{ width: `${Math.round((lot.remain / lot.total) * 100)}%` }" />
-              </div>
-              <div class="lot-booking">
-                <span style="font-size: 12.5px; color: var(--ink-3)">凭参赛/订场电子票根享免费停放 3 小时</span>
-                <div class="lot-actions">
-                  <button
-                    type="button"
-                    class="btn-orange"
-                    style="padding: 6px 14px; font-size: 13px"
-                    @click="
-                      openNavigation({
-                        placeName: lot.name,
-                        address: lot.address,
-                        lng: lot.lng,
-                        lat: lot.lat,
-                        distance: '推荐避堵入口',
-                        driveMin: '约 5 分钟',
-                        tip: `当前实时空余 ${lot.remain} 个，已为您避开温泉大道赛期封闭段`,
-                      })
-                    "
-                  >
-                    🧭 一键避堵导航
-                  </button>
-
-                </div>
+                <button
+                  type="button"
+                  class="btn-orange"
+                  style="padding: 6px 14px; font-size: 13px"
+                  @click="
+                    openNavigation({
+                      placeName: lot.name,
+                      address: lot.address,
+                      lng: lot.lng,
+                      lat: lot.lat,
+                      distance: '推荐避堵入口',
+                      driveMin: '约 5 分钟',
+                      tip: `当前实时空余 ${lot.remain} 个，已为您避开温泉大道赛期封闭段`,
+                    })
+                  "
+                >
+                  🧭 一键避堵导航
+                </button>
               </div>
             </div>
           </div>
@@ -235,34 +172,7 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
             </div>
           </section>
 
-          <section>
-            <div class="rail-heading">
-              <strong style="font-size: 15.5px">👨‍✈️ 京网优质出行司机预约（官方实名认证 · 明码一口价）</strong>
-              <span class="tag gold">零绕路 · 免费搬球包</span>
-            </div>
-            <div class="driver-list">
-              <div
-                v-for="drv in recommendedDrivers"
-                :key="drv.id"
-                style="background: #fafdfc; border: 1px solid #d5e8df; padding: 12px 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px"
-              >
-                <div>
-                  <div class="flex-between" style="margin-bottom: 4px">
-                    <strong style="font-size: 14.5px">{{ drv.name }}</strong>
-                    <span class="rating-pill"><span class="gold-star">★</span> {{ drv.rating }}</span>
-                  </div>
-                  <div style="font-size: 12px; color: var(--ink-3); margin-bottom: 5px">车牌 {{ drv.plate }}</div>
-                  <div style="font-size: 12.5px; color: var(--ink-2); line-height: 1.5">{{ drv.desc }}</div>
-                </div>
-                <div class="flex-between" style="padding-top: 8px; border-top: 1px dashed var(--line)">
-                  <strong style="font-size: 15px; color: var(--accent)">{{ drv.price }}</strong>
-                  <button type="button" class="btn-primary" style="padding: 4px 10px; font-size: 12.5px" @click="bookDriver(drv)">
-                    一键预约
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+          <TravelPartners embedded />
         </div>
 
         <div class="guide-footer">
@@ -295,10 +205,6 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
 #arrival-title {
   margin: 0;
   font-size: 21px;
-}
-#arrival-title span {
-  display: inline-block;
-  font-size: 0.8em;
 }
 .guide-body {
   flex: 1;
@@ -349,29 +255,28 @@ function bookDriver(drv: (typeof recommendedDrivers)[number]) {
 .lot-note {
   margin: 2px 0 16px;
 }
-.lot-capacity, .lot-actions, .guide-footer {
+.parking-benefit {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.lot-actions, .guide-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
-.lot-capacity {
-  margin: auto 0 7px;
-}
-.lot-booking {
-  border-top: 1px dashed var(--line);
-  padding-top: 9px;
-}
 .lot-actions {
-  margin-top: 10px;
-  justify-content: flex-start;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
 }
 .rail-grid {
   grid-template-columns: 1.12fr 1fr;
   gap: 18px;
 }
-.rail-heading, .driver-list {
+.rail-heading {
   display: grid;
   gap: 8px;
 }

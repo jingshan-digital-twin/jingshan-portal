@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
 import { resourceCatalog } from '../../data/resourceCatalog'
 import { usePortalStore } from '../../store/usePortalStore'
+
+const props = defineProps<{ embedded?: boolean }>()
+const titleId = useId()
 
 interface Partner {
   id?: string
@@ -14,11 +17,11 @@ interface Partner {
 }
 
 const previousPartners: Partner[] = [
-  { name: '代万琼', gender: '女', service: '城市公交', phone: '151****1786',
+  { name: '代万琼', gender: '女', service: '城市公交', phone: '15107261786',
     bio: '2022年起在京山市公共交通有限公司担任公交车驾驶员。她会等老年乘客坐稳后再启动车辆，途中也会提醒换座的乘客注意安全，曾多次收到乘客来电表扬。' },
-  { name: '张强', gender: '男', service: '城市公交', phone: '138****0158', example: true },
-  { name: '梁诗明', gender: '男', service: '城市公交', phone: '157****4860', example: true },
-  { name: '陈松', gender: '男', service: '出租车', phone: '159****6004', example: true },
+  { name: '张强', gender: '男', service: '城市公交', phone: '13872640158', example: true },
+  { name: '梁诗明', gender: '男', service: '城市公交', phone: '15707244860', example: true },
+  { name: '陈松', gender: '男', service: '出租车', phone: '15908696004', example: true },
 ]
 
 const drivers = resourceCatalog.filter(row => row.code === '0404')
@@ -50,6 +53,7 @@ function displayPhone(phone: string) {
 
 const copiedPhone = ref('')
 watch(() => state.moduleQuery, async query => {
+  if (props.embedded) return
   const id = new URLSearchParams(query).get('driver')
   const person = id && partners.find(p => p.id === id)
   if (person) {
@@ -69,7 +73,7 @@ async function copyPhone(phone: string) {
 </script>
 
 <template>
-  <section class="partners">
+  <section class="partners" :class="{ compact: props.embedded }">
     <header class="section-heading"><h2>优质出行官</h2><span>{{ partners.length }} 位伙伴</span></header>
     <div class="partner-layout">
       <article v-for="person in partners" :key="person.id || person.name" class="partner-card">
@@ -94,12 +98,12 @@ async function copyPhone(phone: string) {
         <small v-if="copiedPhone === person.phone && feedback" role="status" :class="{ 'sr-only': feedback === '号码已复制' }">{{ feedback }}</small>
       </article>
     </div>
-    <dialog ref="dialog" aria-labelledby="partner-title" @click="($event.target === dialog) && dialog?.close()">
+    <dialog ref="dialog" :aria-labelledby="titleId" @click="($event.target === dialog) && dialog?.close()">
       <div v-if="selected" class="profile">
         <button class="close" type="button" aria-label="关闭介绍" @click="dialog?.close()">×</button>
         <div class="identity">
           <span class="avatar" aria-hidden="true">{{ selected.name[0] }}</span>
-          <div><h3 id="partner-title">{{ selected.name }} <small>{{ selected.gender }}</small></h3><p>{{ selected.service }}</p></div>
+          <div><h3 :id="titleId">{{ selected.name }} <small>{{ selected.gender }}</small></h3><p>{{ selected.service }}</p></div>
         </div>
         <template v-if="selected.bio"><h4>服务介绍</h4><p>{{ selected.bio }}</p></template>
         <h4>联系电话</h4>
@@ -140,6 +144,19 @@ async function copyPhone(phone: string) {
 .partners :is(a,button):focus-visible { outline: 2px solid #167553; outline-offset: 3px; }
 @container (max-width: 900px) { .partner-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 450px) { .partner-layout { grid-template-columns: 1fr; } }
+.compact { padding: 12px; align-self: start; }
+.compact .section-heading { margin-bottom: 10px; }
+.compact .section-heading h2 { font-size: 18px; }
+.compact .partner-layout { grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 8px; }
+.compact .partner-card { padding: 10px; border-radius: 8px; }
+.compact .partner-card .identity { align-items: center; gap: 4px; }
+.compact .partner-card h3 { font-size: 15px; }
+.compact .service-badge { font-size: 12px; padding: 2px 5px; }
+.compact .phone-block { gap: 1px; margin: 6px 0; }
+.compact .phone-block strong { font-size: 16px; }
+.compact .card-actions { padding-top: 5px; gap: 4px; }
+.compact .card-actions button { min-height: 28px; font-size: 12px; padding-block: 3px; }
+.compact .card-actions .call { min-width: 0; padding-inline: 7px; }
 .partners dialog { margin: auto; padding: 0; width: min(420px,calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); }
 .partners dialog::backdrop { background: #142b2559; }
 .profile { position: relative; padding: 24px; }

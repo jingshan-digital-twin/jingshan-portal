@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { Connect, Plugin } from 'vite'
 
+import { forumApi } from './forum'
 import { createLocalSessions } from './localSessions'
 
 export function siteAccess(target: string, mock: boolean): Plugin {
@@ -15,6 +16,7 @@ export function siteAccess(target: string, mock: boolean): Plugin {
         return
       }
       if (local.authenticated(req)) {
+        if (path.startsWith('/api/v1/forum/')) return forumApi(req, res)
         if (!path.startsWith('/api/')) return next()
         res.statusCode = 404
         return res.end()

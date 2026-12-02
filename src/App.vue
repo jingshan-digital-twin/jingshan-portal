@@ -6,6 +6,7 @@ import NewsDetailPage from './components/NewsDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
 import ArrivalGuideModal from './components/ArrivalGuideModal.vue'
 import EventPopupModal from './components/EventPopupModal.vue'
+import HomePartnerDirectory from './components/HomePartnerDirectory.vue'
 import HeroSpotlightCarousel from './components/HeroSpotlightCarousel.vue'
 import MapPointDetailPage from './components/MapPointDetailPage.vue'
 import ListingDetailPage from './components/ListingDetailPage.vue'
@@ -20,7 +21,8 @@ import AmenitiesModule from './modules/amenities/AmenitiesModule.vue'
 import EntertainmentModule from './modules/entertainment/EntertainmentModule.vue'
 import FeedbackModule from './modules/feedback/FeedbackModule.vue'
 import FoodModule from './modules/food/FoodModule.vue'
-import MiniProgramModule from './modules/miniprogram/MiniProgramModule.vue'
+import FooterServices from './components/FooterServices.vue'
+import ForumModule from './modules/forum/ForumModule.vue'
 import OverviewModule from './modules/overview/OverviewModule.vue'
 import PlayModule from './modules/play/PlayModule.vue'
 import ProfileModule from './modules/profile/ProfileModule.vue'
@@ -65,7 +67,7 @@ const moduleMap = {
   9: TrainingModule,
   10: AmenitiesModule,
   11: FeedbackModule,
-  12: MiniProgramModule,
+  12: ForumModule,
   13: ProfileModule,
 } as const
 
@@ -77,7 +79,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
+  <div :class="{ 'forum-page': state.isStandalonePage && state.activeModule === 12 && !state.activeDetail }">
     <PlayerWizard v-if="onboarding" :key="currentAccount.id" :account="currentAccount.id" first :continue-label="requestedAction === 'registration' ? '继续赛事报名' : '进入个人中心'" @cancel="cancelOnboarding" @saved="onboarding = false" />
     <PortalHeader @logout="logout" />
     <p v-if="sessionError" role="alert">{{ sessionError }}</p>
@@ -92,6 +94,7 @@ onMounted(() => {
 
     <template v-else-if="!state.isStandalonePage">
       <HeroSpotlightCarousel />
+      <HomePartnerDirectory />
       <ModuleKingKongBar class="home-channel-bar" />
 
       <main id="moduleStageAnchor" class="container stage-wrap home-overview-stage" style="scroll-margin-top: 90px">
@@ -102,7 +105,7 @@ onMounted(() => {
     <!-- 业务专区页面：统一频道导航 + 完整业务模块 -->
     <template v-if="state.isStandalonePage">
       <ModuleKingKongBar v-if="!state.activeDetail" />
-      <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" style="scroll-margin-top: 90px">
+      <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" :class="{ 'forum-stage': state.activeModule === 12 }" style="scroll-margin-top: 90px">
         <KeepAlive :key="state.activeModule" include="FoodModule,PlayModule,StayModule,AmenitiesModule,TransitModule,TourModule,ShopModule,TrainingModule,FeedbackModule" :max="1">
           <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent"
             :key="state.activeModule === 2 || state.activeModule === 9 ? state.moduleQuery : state.activeModule" />
@@ -110,6 +113,7 @@ onMounted(() => {
       </main>
     </template>
 
+    <FooterServices />
     <footer class="footer">
       <div class="container footer-row">
         <div class="footer-brand">

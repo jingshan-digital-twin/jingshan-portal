@@ -14,7 +14,11 @@ watch(() => state.moduleQuery, query => {
 }, { immediate: true })
 
 // 0. 赛前 / 赛中交通管控状态
-const matchStage = ref<'live' | 'upcoming'>('live')
+const matchLabels = {
+  live: '进行中：2026中青赛总决赛（国际网球中心）',
+  upcoming: '赛前预告：京山周末分级赛（11/29 文峰公园）',
+} as const
+const matchStage = ref<keyof typeof matchLabels>('live')
 
 // 线形取自本项目 roads.json（OpenStreetMap / OpenMapTiles），从 WGS84 转为高德 GCJ-02。
 const simulatedRoad: TrafficRoad = {
@@ -219,13 +223,12 @@ const THIRD_PARTY_APPS = [
     <!-- ===== 一、自驾出行 ===== -->
     <template v-if="transitView === 'drive'">
       <aside class="traffic-alert" aria-label="赛事交通管控提示">
-        <span class="tag" :class="matchStage === 'live' ? 'red' : 'orange'">
-          {{ matchStage === 'live' ? '赛中管控进行中' : '赛前管控预告' }}
-        </span>
-        <select v-model="matchStage" class="dd-select active" aria-label="选择赛事">
-          <option value="live">进行中：2026中青赛总决赛（国际网球中心）</option>
-          <option value="upcoming">赛前预告：京山周末分级赛（11/29 文峰公园）</option>
-        </select>
+        <label class="dd-select active traffic-event">
+          <span aria-hidden="true">{{ matchLabels[matchStage] }}</span>
+          <select v-model="matchStage" aria-label="选择赛事">
+            <option v-for="(label, stage) in matchLabels" :key="stage" :value="stage">{{ label }}</option>
+          </select>
+        </label>
         <strong role="status">{{ matchStage === 'live' ? '温泉大道国际网球中心段，从西端到东端，今日 07:30–19:00 临时封闭。' : '文峰公园南门前的文峰路段，11月29日 08:00–18:00 单向通行、禁止停车。' }}</strong>
       </aside>
       <section class="parking-panel">
@@ -404,7 +407,9 @@ const THIRD_PARTY_APPS = [
 .lot-actions button { border: 0; border-radius: 6px; padding: 6px 15px; background: var(--primary); color: #fff; font-weight: 650; }
 .parking-map { --results-map-height: 100%; min-height: 0; min-width: 0; }
 .traffic-alert { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 18px; border: 1px solid #f3cbc7; border-radius: 10px; background: #fff7f6; }
-.traffic-alert select { width: 290px; max-width: 100%; }
+.traffic-event { position: relative; width: fit-content; max-width: 100%; height: auto; min-height: 42px; padding-block: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.traffic-event select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.traffic-event:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 .traffic-alert strong { flex: 1 1 270px; color: #7e171e; font-size: 14px; line-height: 1.6; }
 @media (max-width: 760px) {
   .drive-view { max-width: calc(100vw - 40px); }

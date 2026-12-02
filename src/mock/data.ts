@@ -18,7 +18,7 @@ export const HERO_SLIDES = [
     titlePrefix: '一网游京山，',
     titleHighlight: '打球泡泉全搞定',
     desc: '以球场为中心链接全市吃住行游购娱训打：实时查看 356 片球场空闲与实况画面、联动预约车位充电桩、畅享79家网球联盟商家电子票根优惠。',
-    image: '/images/hero.jpg',
+    image: '/images/hero-jingshan-aerial.jpg',
     primaryAction: { label: '播放城市宣传片', kind: 'video' as const },
     secondaryAction: { label: '立即去订场', moduleId: 2 as const },
     stats: [
@@ -66,7 +66,7 @@ export const HERO_SLIDES = [
     titlePrefix: '打球领电子票根，',
     titleHighlight: '吃住游享85折',
     desc: '订场完赛自动生成电子票根，可在全市 79 家网球联盟商家核销满减！官方「四天三晚打网球+泡温泉」康养套餐热销1,240份，支持按来源地定制顺路返程游。',
-    image: '/images/hotspring.jpg',
+    image: '/images/hero-river-boats.png',
     primaryAction: { label: '出示我的电子票根', kind: 'stub' as const },
     secondaryAction: { label: '看全域延伸线路', moduleId: 3 as const },
     stats: [

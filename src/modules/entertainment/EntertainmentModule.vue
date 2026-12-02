@@ -16,11 +16,16 @@ const entKeyword = ref('')
 const entPage = ref(1)
 
 function parsePriceNum(priceText: string): number {
-  const m = priceText.replace(/,/g, '').match(/(\d+)/)
+  const m = cardPrice(priceText).replace(/,/g, '').match(/(\d+)/)
   return m ? Number(m[1]) : 0
 }
 
 function cardPrice(price: string) {
+  const ticketAmounts = Array.from(
+    price.matchAll(/(?:^|[，,；;])\s*(?:室内|室外|门票|景区畅玩|畅玩套餐)\s*(\d+(?:\.\d+)?)元/g),
+    match => Number(match[1]),
+  )
+  if (ticketAmounts.length > 1) return `${Math.min(...ticketAmounts)}元起`
   return price.match(/¥[\d,.]+(?:起|\/\d+h)?|免费/)?.[0] ?? price
 }
 
@@ -147,17 +152,14 @@ watch(visibleItems, () => {
       <button class="btn-primary" @click="resetEntFilters">重置全部筛选</button>
     </div>
 
-    <div v-else style="display: flex; flex-direction: column; gap: 12px">
+    <div v-else class="ent-list">
       <div
         v-for="e in pagedItems"
         :key="e.id"
-        class="card"
-        style="display: grid; grid-template-columns: 256px 1fr; overflow: hidden"
-        :style="isCinema(e) ? 'border: 2px solid #6f42c1' : ''"
+        class="card ent-card"
       >
         <div
-          class="photo-box"
-          style="height: 100%; min-height: 176px"
+          class="photo-box ent-photo"
           @click="openEntDetail(e)"
         >
           <img :src="e.photo" :alt="e.name" />
@@ -238,10 +240,60 @@ watch(visibleItems, () => {
 </template>
 
 <style scoped>
+.ent-list {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+}
+.ent-card {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  overflow: hidden;
+}
+.ent-photo {
+  width: 100%;
+  aspect-ratio: 240 / 156;
+  align-self: center;
+}
+.ent-photo img {
+  position: absolute;
+  inset: 0;
+}
+@container (max-width: 700px) {
+  .ent-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.ent-card > .card-pad {
+  display: flex;
+  flex-direction: column;
+}
+
 .ent-booking-actions {
   display: grid;
   justify-items: end;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+@container (min-width: 701px) {
+  .ent-card > .card-pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    align-content: start;
+    align-items: start;
+    column-gap: 16px;
+    padding: 10px 16px;
+  }
+  .card-pad > .flex-between { grid-column: 1 / -1; }
+  .ent-booking-actions {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    align-self: end;
+    padding-top: 0;
+  }
 }
 </style>
