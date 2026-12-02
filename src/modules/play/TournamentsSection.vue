@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import TennisScoreboard from "../../components/TennisScoreboard.vue"
 import { BOOKING_DATES } from '../../mock/schedules'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, ref, watch, watchEffect } from 'vue'
+import PaginationBar from '../../components/PaginationBar.vue'
 import { getDivisionStatus, getTournamentEntries } from '../../mock/tournamentRegistration'
 import { PORTAL_TOURNAMENTS, type PortalTournament, type TournamentDivision, type TournamentStatus } from '../../mock/tournamentsData'
 import { usePortalStore } from '../../store/usePortalStore'
@@ -18,6 +19,9 @@ const levelFilter = ref('全部')
 const tournamentLevels = [...new Set(PORTAL_TOURNAMENTS.map(t => t.typeBadge))]
 const searchKeyword = ref('')
 const bannerIdx = ref(0)
+const pageSize = 6
+const page = ref(1)
+const tournamentList = ref<HTMLElement | null>(null)
 
 const filteredTournaments = computed(() => {
   const q = searchKeyword.value.trim().toLowerCase()
@@ -31,6 +35,19 @@ const filteredTournaments = computed(() => {
     return okStatus && okQ && (levelFilter.value === '全部' || t.typeBadge === levelFilter.value)
   })
 })
+
+const pagedTournaments = computed(() => {
+  const start = (page.value - 1) * pageSize
+  return filteredTournaments.value.slice(start, start + pageSize)
+})
+
+watch([statusFilter, levelFilter, searchKeyword], () => { page.value = 1 })
+
+async function changePage(newPage: number) {
+  page.value = newPage
+  await nextTick()
+  tournamentList.value?.scrollIntoView({ block: 'start' })
+}
 
 function statusBadgeClass(status: TournamentStatus) {
   if (status === '进行中') return 'red'
@@ -240,9 +257,9 @@ watch(activeTournament, (t) => {
         </button>
       </div>
 
-      <div v-else class="ev-list">
+      <div v-else ref="tournamentList" class="ev-list">
         <div
-          v-for="t in filteredTournaments"
+          v-for="t in pagedTournaments"
           :key="t.id"
           class="card ev-card"
           @click="openTournament(t, 'info')"
@@ -291,6 +308,13 @@ watch(activeTournament, (t) => {
           </div>
         </div>
       </div>
+      <PaginationBar
+        :page="page"
+        :total="filteredTournaments.length"
+        :page-size="pageSize"
+        unit="场"
+        @update:page="changePage"
+      />
     </template>
 
     <!-- ==================== 视图二：赛事详情页（5大官方页签） ==================== -->
@@ -806,6 +830,7 @@ watch(activeTournament, (t) => {
 }
 
 .ev-list {
+  scroll-margin-top: 90px;
   display: flex;
   flex-direction: column;
   gap: 12px;
