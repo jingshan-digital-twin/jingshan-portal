@@ -275,7 +275,7 @@ function pointCatClass(cat: string) {
       </div>
 
       <!-- 右：本次消费积分明细 -->
-      <div class="card card-pad pf-panel">
+      <div class="card card-pad pf-panel pf-history-panel">
         <div class="pf-panel-head">
           <h2>消费积分明细</h2>
           <div class="pf-mini-tabs">
@@ -284,6 +284,7 @@ function pointCatClass(cat: string) {
               :key="tab"
               type="button"
               class="pf-mini-tab"
+              :aria-pressed="pointFilter === tab"
               :class="{ active: pointFilter === tab }"
               @click="pointFilter = tab"
             >
@@ -292,7 +293,7 @@ function pointCatClass(cat: string) {
           </div>
         </div>
 
-        <div class="pf-point-list">
+        <div class="pf-point-list" role="region" aria-label="积分记录" tabindex="0">
           <div v-for="log in pagedPointLogs" :key="log.id" class="pf-point-row">
             <span class="tag" :class="pointCatClass(log.category)">{{ log.category }}</span>
             <span class="pf-point-title" :title="log.title">{{ log.title }}</span>
@@ -689,7 +690,10 @@ function pointCatClass(cat: string) {
 .pf-mid-grid {
   gap: 16px;
   align-items: stretch;
+  grid-auto-rows: 1fr;
 }
+.pf-history-panel { contain: size; min-width: 0; min-height: 0; }
+.pf-history-panel :deep(.pagination-bar) { margin-top: 0; }
 .pf-panel {
   display: flex;
   flex-direction: column;
@@ -796,6 +800,8 @@ function pointCatClass(cat: string) {
   flex-direction: column;
   gap: 8px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .pf-point-row {
   display: grid;
