@@ -1,3 +1,5 @@
+import { mergeCourtVenues } from '../data/sportResources'
+import { visitorProfiles } from '../data/visitorProfiles'
 import type {
   AbilityDimensions,
   ComplaintTicket,
@@ -43,16 +45,16 @@ export const HERO_SLIDES = [
   },
   {
     id: 'slide-3',
-    eyebrow: '安居礼遇 · 市房管局活动',
-    eyebrowSub: '一球兴百业 · 2026京山网球公开赛期间专属安居礼遇',
-    titlePrefix: '网球公开赛购房，',
-    titleHighlight: '直减 ¥50,000',
-    desc: '温泉世家、网球新城等核心品质楼盘联合参与！凭「京山网球」参赛/观赛/订场实名记录享5万元购房补贴；同步上线百套短/长租网球公寓，月租¥1,680含每日1h免费订场。',
+    eyebrow: '赛事安居',
+    eyebrowSub: '购房补贴与看房专车服务',
+    titlePrefix: '购房补贴与',
+    titleHighlight: '网球公寓',
+    desc: '了解温泉世家、网球新城的安居活动，查看网球公寓的短租和长租房型。',
     image: '/images/hotel.jpg',
-    primaryAction: { label: '领取5万元购房补贴', kind: 'subsidy' as const },
+    primaryAction: { label: '保存购房补贴信息', kind: 'subsidy' as const },
     secondaryAction: { label: '看短/长租网球公寓', moduleId: 5 as const },
     stats: [
-      { num: '¥5万', label: '房管局购房补贴', sub: '往届赛事期已热销60+套' },
+      { num: '¥5万', label: '购房补贴', sub: '活动信息可保存至个人中心' },
       { num: '100+', label: '精装网球公寓', sub: '日租¥168 / 月租¥1,680' },
       { num: '300m', label: '步行直达球场', sub: '陪读研学与旅居首选' },
     ],
@@ -83,7 +85,7 @@ export const INITIAL_ABILITY: AbilityDimensions = {
   stamina: 78,
 }
 
-export const INITIAL_COURTS: CourtVenue[] = [
+export const INITIAL_COURTS: CourtVenue[] = mergeCourtVenues([
   {
     id: 'venue-international',
     name: '京山国际网球中心（9片标准+中心场）',
@@ -178,7 +180,7 @@ export const INITIAL_COURTS: CourtVenue[] = [
     liveViewers: 64,
     rating: 4.8,
     reviewCount: 654,
-    openHours: '06:00–22:00',
+    openHours: '全天开放',
     minPrice: 0,
     priceDesc: '白天免费 · 夜间灯光费40–60元/小时',
     tags: ['球友推荐', '白日公益¥0', '距文峰夜市300m', '22家俱乐部联约'],
@@ -274,7 +276,7 @@ export const INITIAL_COURTS: CourtVenue[] = [
       { time: '20:00', price: 85, memberPrice: 72, remaining: 2 },
     ],
   },
-]
+])
 
 export const INITIAL_ORDERS: PortalOrder[] = [
   {
@@ -538,7 +540,7 @@ export const RESTAURANT_MENUS: Record<string, MenuDish[]> = {
   ],
 }
 
-export const ENTERTAINMENT_ITEMS = [
+const originalEntertainment = [
   {
     id: 'ent-1',
     catKey: '农庄',
@@ -799,3 +801,20 @@ export const ENTERTAINMENT_ITEMS = [
     quote: '打了两天球腰酸，按完第二天还能接着打。',
   },
 ]
+
+export const ENTERTAINMENT_ITEMS = visitorProfiles(
+  originalEntertainment, ['0303', '0305', '0306'],
+  row => {
+    if (row.code === '0306' && /影城|电影/.test(row.name)) return originalEntertainment.find(item => item.id === 'ent-6')!
+    const category = row.code === '0303' ? '康养' : row.code === '0305' ? '亲子' : 'KTV/电影'
+    return originalEntertainment.find(item => item.catKey === category)!
+  },
+  (row, item) => ({
+    desc: row.description || row.fields['经营业态'] || item.desc,
+    catKey: row.fields['经营业态'] === '上网服务' ? '上网服务' : item.catKey,
+    intro: row.description || item.intro,
+    cat: row.fields['经营业态'] || item.cat,
+    openHours: row.fields['营业时间'] || item.openHours,
+    price: row.fields['票价'] || row.fields['合作权益'] || item.price,
+  }),
+)

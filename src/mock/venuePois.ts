@@ -1,3 +1,6 @@
+import { resourceCatalog, resourceCategoryLabel } from '../data/resourceCatalog'
+import { registeredVenueGroups } from '../data/sportResources'
+import { restaurantCatalog } from '../data/restaurantCatalog'
 import { MAP_ICONS } from '../components/portalMap'
 import type { CourtVenue, RadiusOption } from '../types/portal'
 
@@ -11,7 +14,7 @@ export const VENUE_POI_FILTERS = [
   { value: '亲子', label: '亲子', icon: MAP_ICONS.family },
 ] as const
 
-export type MapPoiCategory = (typeof VENUE_POI_FILTERS)[number]['value']
+export type MapPoiCategory = (typeof VENUE_POI_FILTERS)[number]['value'] | '网球服务' | '商户' | '便民'
 
 export interface MapPoi {
   name: string
@@ -21,10 +24,14 @@ export interface MapPoi {
   lng: number
   photo?: string
   badgeIcon: string
+  resourceId?: string
+  registeredVenueId?: string
+  restaurantId?: string
+  exampleLocation?: boolean
   hotelId?: string
   isCinema?: boolean
-  starLevel: 3 | 4 | 5
-  rating: number
+  starLevel?: 3 | 4 | 5
+  rating?: number
   priceOrMeta: string
   tag?: string
   address: string
@@ -43,7 +50,15 @@ type ParkingPoi = Pick<RankedMapPoi, 'name' | 'address' | 'lat' | 'lng' | 'badge
 export type NearbyPoi = RankedMapPoi | ParkingPoi
 
 export function nearbyPoiSummary(poi: NearbyPoi) {
-  return 'parkingId' in poi ? poi.priceOrMeta : `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`
+  if ('parkingId' in poi) return poi.priceOrMeta
+  const score = poi.starLevel !== undefined && poi.rating !== undefined
+    ? `${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`
+    : poi.priceOrMeta
+  return [score, poi.priceOrMeta !== score ? poi.priceOrMeta : ''].filter(Boolean).join(' · ')
+}
+
+export function nearbyPoiKey(poi: NearbyPoi): string {
+  return ('resourceId' in poi && poi.resourceId) || ('registeredVenueId' in poi && poi.registeredVenueId) || ('restaurantId' in poi && poi.restaurantId) || poi.name
 }
 
 export function radiusOptionToMeters(radius?: RadiusOption): number {
@@ -69,9 +84,8 @@ export function formatDistanceMeters(meters: number): string {
   return `${(meters / 1000).toFixed(1)}km`
 }
 
-// 京山全域球场周边业态（美食 / 住宿 / 景区 / 娱乐 / 亲子），按真实地理坐标分布在 1km / 3km / 5km 服务圈内
-export const NEARBY_BUSINESS_POIS: MapPoi[] = [
-  // ===== 美食 =====
+// 这些旧版周边点位有独立地址，保留在来源地图中。
+const originalFoodPois: MapPoi[] = [
   {
     name: '桥米公馆（非遗鄂菜）',
     category: '美食',
@@ -202,7 +216,33 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
     address: '永兴街道轻机大道东段52号',
     desc: '现炒荆楚风味与桥米焖饭，距永兴球馆350m。',
   },
+]
 
+// 京山全域球场周边业态（美食 / 住宿 / 景区 / 娱乐 / 亲子），按点位坐标筛选 1km / 3km / 5km 服务圈内
+const foodPois: MapPoi[] = [
+  ...restaurantCatalog.flatMap((r): MapPoi[] => {
+    if (r.latitude === null || r.longitude === null) return []
+    return [{
+      restaurantId: r.id,
+      exampleLocation: r.fieldSources.latitude === 'example',
+      name: r.name,
+      category: '美食',
+      lat: r.latitude,
+      lng: r.longitude,
+      photo: r.image ?? undefined,
+      badgeIcon: MAP_ICONS.food,
+      rating: r.rating,
+      priceOrMeta: `评分 ${r.rating} · 人均 ¥${r.avg}`,
+      address: r.address,
+      desc: r.description || r.category,
+    }]
+  }),
+  ...originalFoodPois.filter(poi => !restaurantCatalog.some(shop =>
+    shop.name === poi.name && shop.address === poi.address && shop.latitude !== null && shop.longitude !== null,
+  )).map(poi => ({ ...poi, exampleLocation: true })),
+]
+
+const otherExamplePois: MapPoi[] = [
   // ===== 住宿 =====
   {
     name: '天沐温泉度假酒店',
@@ -580,6 +620,45 @@ export const NEARBY_BUSINESS_POIS: MapPoi[] = [
   },
 ]
 
+const resourcePoiCategory: Partial<Record<string, MapPoi['category']>> = {
+  '0106': '网球服务', '0107': '网球服务', '0202': '住宿', '0203': '住宿', '0204': '住宿',
+  '0205': '美食', '0206': '商户', '0207': '商户', '0301': '景区', '0302': '景区',
+  '0303': '娱乐', '0304': '景区', '0305': '亲子', '0306': '娱乐', '0307': '景区',
+  '0308': '便民', '0401': '便民', '0403': '便民', '0405': '停车场', '0406': '便民',
+  '0501': '便民', '0502': '便民', '0503': '便民', '0504': '便民', '0605': '便民',
+}
+
+const registeredPois = resourceCatalog.flatMap((r): MapPoi[] => {
+  const category = resourcePoiCategory[r.code]
+  if (!category || r.latitude === null || r.longitude === null) return []
+  const label = resourceCategoryLabel(r.code)
+  return [{
+    resourceId: r.id, name: r.name, address: r.address, category,
+    lat: r.latitude, lng: r.longitude, photo: r.image ?? undefined,
+    badgeIcon: category === '网球服务' ? MAP_ICONS.court : category === '商户' ? MAP_ICONS.shop :
+      VENUE_POI_FILTERS.find(filter => filter.value === category)?.icon || MAP_ICONS.serviceDesk,
+    desc: r.description, priceOrMeta: label,
+  }]
+})
+
+const registeredVenuePois = registeredVenueGroups().flatMap((venue): MapPoi[] => {
+  if (venue.latitude === null || venue.longitude === null) return []
+  return [{
+    registeredVenueId: venue.id, name: venue.name, address: venue.address, category: '网球服务',
+    lat: venue.latitude, lng: venue.longitude, photo: venue.photos[0], badgeIcon: MAP_ICONS.court,
+    desc: venue.region, priceOrMeta: venue.courts.length + ' 片球场',
+  }]
+})
+
+const locatedRecords = [...registeredPois, ...registeredVenuePois, ...foodPois]
+const registeredPremises = new Set(locatedRecords.filter(r => !r.exampleLocation && r.address)
+  .map(r => r.name.trim() + '|' + r.address.trim()))
+export const NEARBY_BUSINESS_POIS: MapPoi[] = [
+  ...locatedRecords,
+  ...otherExamplePois.filter(r => !r.address || !registeredPremises.has(r.name.trim() + '|' + r.address.trim()))
+    .map(r => ({ ...r, exampleLocation: true })),
+]
+
 // 保留按场馆查询的兼容映射（返回全域点位，具体范围由实时地理距离过滤）
 export const VENUE_POIS: Record<string, MapPoi[]> = {
   'venue-international': NEARBY_BUSINESS_POIS,
@@ -594,23 +673,24 @@ export function getVenuePois(_venueId: string): MapPoi[] {
 }
 
 export function findVenuePoi(name: string): MapPoi | undefined {
-  return NEARBY_BUSINESS_POIS.find((entry) => entry.name === name)
+  return NEARBY_BUSINESS_POIS.find(entry => !entry.restaurantId && entry.name === name) ??
+    NEARBY_BUSINESS_POIS.find(entry => entry.name === name)
 }
 
-export const VENUE_POI_SORT_OPTIONS = ['星级评分推荐', '评分最高', '距离最近'] as const
+export const VENUE_POI_SORT_OPTIONS = ['综合推荐', '评分最高', '距离最近'] as const
 export type VenuePoiSort = (typeof VENUE_POI_SORT_OPTIONS)[number]
 
 export function getRankedVenuePois(
   venue: (Pick<CourtVenue, 'lat' | 'lng'> & { name?: string }) | null | undefined,
   radius: RadiusOption,
   category: MapPoiCategory = '全部',
-  sort: VenuePoiSort = '星级评分推荐',
+  sort: VenuePoiSort = '综合推荐',
 ): RankedMapPoi[] {
   if (!venue) return []
   const maxMeters = radiusOptionToMeters(radius)
   const originName = venue.name?.split('（')[0]
   return NEARBY_BUSINESS_POIS
-    .filter(poi => poi.name !== originName)
+    .filter(poi => poi.name !== venue.name && poi.name !== originName)
     .map((poi) => {
       const distanceMeters = haversineMeters(venue.lat, venue.lng, poi.lat, poi.lng)
       return {
@@ -621,8 +701,8 @@ export function getRankedVenuePois(
     })
     .filter((poi) => poi.distanceMeters <= maxMeters && (category === '全部' || poi.category === category))
     .sort((a, b) => {
-      const stars = b.starLevel - a.starLevel
-      const rating = b.rating - a.rating
+      const stars = (b.starLevel ?? 0) - (a.starLevel ?? 0)
+      const rating = (b.rating ?? 0) - (a.rating ?? 0)
       const distance = a.distanceMeters - b.distanceMeters
       if (sort === '距离最近') return distance || stars || rating
       if (sort === '评分最高') return rating || stars || distance

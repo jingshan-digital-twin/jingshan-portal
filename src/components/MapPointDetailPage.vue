@@ -9,11 +9,23 @@ import { findVenuePoi } from '../mock/venuePois'
 import { usePortalStore } from '../store/usePortalStore'
 import type { DetailPagePayload } from '../types/portal'
 import DetailLocationMap from './DetailLocationMap.vue'
+import { resourceCatalog, resourceCategoryLabel } from '../data/resourceCatalog'
+import { MAP_ICONS } from './portalMap'
 
 const props = defineProps<{ selection: Extract<DetailPagePayload, { kind: 'map-point' }> }>()
 const { closeDetailPage, openNavigation } = usePortalStore()
 const point = computed(() => {
   const { id } = props.selection
+  if (props.selection.source === 'shelter') {
+    const shelter = resourceCatalog.find(row => row.code === '0605' && row.id === id)
+    if (!shelter) return
+    return {
+      title: shelter.name, category: resourceCategoryLabel(shelter.code), icon: MAP_ICONS.serviceDesk,
+      description: shelter.description, address: shelter.address || shelter.region, phone: undefined,
+      lat: shelter.latitude ?? undefined, lng: shelter.longitude ?? undefined,
+      highlight: shelter.fields['容纳人数'] ? `可容纳 ${shelter.fields['容纳人数']} 人` : '', starText: '',
+    }
+  }
   const poi = findVenuePoi(id)
   if (!poi) return
   return {
@@ -26,16 +38,17 @@ const point = computed(() => {
     lat: poi.lat,
     lng: poi.lng,
     highlight: poi.priceOrMeta,
-    starText: `${'★'.repeat(poi.starLevel)} ${poi.starLevel}星 · ${poi.rating.toFixed(1)}分`,
+    starText: poi.starLevel && poi.rating !== undefined ? `${'★'.repeat(poi.starLevel)} ${poi.starLevel}星 · ${poi.rating.toFixed(1)}分` : '',
   }
 })
 const photos = computed(() => {
   const poi = findVenuePoi(props.selection.id)
+  if (poi?.restaurantId) return poi.photo ? [poi.photo] : []
   return poi ? placeAlbum(poi.name, poi.photo) : []
 })
 function navigate() {
   const p = point.value
-  if (p) openNavigation({ placeName: p.title, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng, distance: '', driveMin: '', tip: '' })
+  if (p && p.lat !== undefined && p.lng !== undefined) openNavigation({ placeName: p.title, address: p.address, phone: p.phone, lat: p.lat, lng: p.lng, distance: '', driveMin: '', tip: '' })
 }
 </script>
 
@@ -51,8 +64,8 @@ function navigate() {
       <PlacePhotoAlbum v-if="photos.length" :title="point.title" :photos="photos" />
       <p>{{ point.description }}</p>
       <p class="flex-row"><strong>{{ point.highlight }}</strong></p>
-      <PlaceContactInfo :address="point.address" :phone="point.phone" :on-navigate="navigate" />
-      <DetailLocationMap :title="point.title" :address="point.address" :icon="point.icon" :lat="point.lat" :lng="point.lng" @navigate="navigate" />
+      <PlaceContactInfo :address="point.address" :phone="point.phone" :on-navigate="point.lat !== undefined && point.lng !== undefined ? navigate : undefined" />
+      <DetailLocationMap v-if="point.lat !== undefined && point.lng !== undefined" :title="point.title" :address="point.address" :icon="point.icon" :lat="point.lat" :lng="point.lng" @navigate="navigate" />
     </section>
     <p v-else>未找到这个地图地点。</p>
   </main>

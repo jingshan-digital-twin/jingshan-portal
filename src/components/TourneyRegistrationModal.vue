@@ -7,6 +7,7 @@ import L from 'leaflet'
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { HOTEL_PROFILES } from '../mock/details'
 import { restaurantDetail, restaurants } from '../mock/restaurants'
+import { findRestaurant } from '../data/restaurantCatalog'
 import { getTournamentEntries, getOpenTournamentDivisions, getOpenTournamentOptions, getRegistrationEvent, getTournamentStay } from '../mock/tournamentRegistration'
 import { TOUR_PACKAGES } from '../mock/tourData'
 import { formatDistanceMeters, getRankedVenuePois, haversineMeters } from '../mock/venuePois'
@@ -161,25 +162,26 @@ const nearbyFoods = computed(() => {
   if (!venue.value) return []
   const pois = getRankedVenuePois(venue.value, '3公里', '美食')
   return pois.map((poi) => {
-    const matchedShop = restaurants.find((shop) =>
+    const restaurant = poi.restaurantId ? findRestaurant(poi.restaurantId) : undefined
+    const matchedShop = restaurant?.example ?? restaurants.find((shop) =>
       shop.name.includes(poi.name.slice(0, 4)) || poi.name.includes(shop.name.slice(0, 4)),
     )
     return {
-      id: `food:${poi.name}`,
+      id: `food:${poi.restaurantId || poi.resourceId || poi.name}`,
       poi,
       shop: matchedShop,
       name: poi.name,
-      rating: poi.rating,
-      starLevel: poi.starLevel,
+      rating: poi.rating ?? matchedShop?.rating ?? restaurants[0]!.rating,
+      starLevel: poi.starLevel ?? 4,
       priceText: poi.priceOrMeta,
-      tag: poi.tag ?? (matchedShop?.cat === '联盟85折' ? '票根85折' : '特色美食'),
+      tag: poi.tag ?? restaurant?.badge ?? (matchedShop?.cat === '联盟85折' ? '票根85折' : '特色美食'),
       dishes: matchedShop?.dishes.slice(0, 3) ?? [poi.desc.split('，')[0] ?? '京山特色'],
       distance: poi.distanceMeters,
       distanceLabel: poi.distanceText,
       lat: poi.lat,
       lng: poi.lng,
       address: poi.address,
-      photo: matchedShop?.photo,
+      photo: poi.photo || matchedShop?.photo,
     }
   })
 })
@@ -654,7 +656,11 @@ function viewHotel(entry: HotelEntry) {
 
 function viewFood(entry: FoodEntry) {
   close()
-  if (entry.shop) {
+  if (entry.poi.restaurantId) {
+    openDetailPage({ kind: 'restaurant', restaurantId: entry.poi.restaurantId })
+  } else if (entry.poi.resourceId) {
+    openDetailPage({ kind: 'resource', resourceId: entry.poi.resourceId })
+  } else if (entry.shop) {
     openPhoto(restaurantDetail(entry.shop))
   } else if (venue.value) {
     openDetailPage({ kind: 'map-point', source: venue.value.id, id: entry.name })

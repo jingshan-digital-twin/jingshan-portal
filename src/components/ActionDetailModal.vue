@@ -68,8 +68,8 @@ async function submitInquiryForm() {
       ...(count ? [{ label: '预计人数', value: count }] : []),
       ...(note ? [{ label: '补充需求', value: note }] : []),
     ],
-    successTitle: '预约申请已提交',
-    successMessage: '请留意联系人电话，等候服务专员确认。',
+    successTitle: inquiry.demo ? '已确认看房意向' : '预约申请已提交',
+    successMessage: inquiry.demo ? '本次看房意向已填写完成。' : '请留意联系人电话，等候服务专员确认。',
   }, () => { inquiryNote.value = '' })
   if (sent && state.actionModal === inquiry) close()
 }
@@ -83,7 +83,7 @@ async function reserveRestaurant() {
 
 function redeemStubAtMerchant() {
   state.points += 60
-  showToast(`电子票根 ${state.ticketStubCode} 核销成功！已享网球联盟 85 折，并获得 +60 京网积分`)
+  showToast('已记录本次票根积分，+60 京网积分')
   close()
 }
 </script>
@@ -91,17 +91,14 @@ function redeemStubAtMerchant() {
 <template>
   <div v-if="state.actionModal" class="modal-backdrop" @click.self="close">
     <!-- 1. 官方宣传片播放器 -->
-    <div v-if="state.actionModal.type === 'video'" class="modal-box" style="width: 680px">
-      <div class="card-pad flex-between">
-        <strong>{{ state.actionModal.title }}</strong>
-        <button type="button" class="btn-ghost" @click="close">关闭</button>
-      </div>
+    <div v-if="state.actionModal.type === 'video'" class="modal-box film-dialog" role="dialog" aria-modal="true" :aria-label="state.actionModal.title">
+      <button type="button" class="film-close" @click="close">关闭</button>
       <video
-        src="/videos/jingshan.mp4"
+        :src="state.actionModal.src"
         poster="/images/hero.jpg"
         :aria-label="state.actionModal.title"
         autoplay muted playsinline controls
-        style="display: block; width: 100%"
+        class="film-player"
       ></video>
     </div>
 
@@ -249,7 +246,7 @@ function redeemStubAtMerchant() {
           享餐饮85折、酒店85折、温泉立减¥60与特产满减
         </div>
         <button class="btn-orange" style="width: 100%; padding: 12px" @click="redeemStubAtMerchant">
-          模拟商户扫码核销（+60 积分）
+          记录票根积分（+60 积分）
         </button>
       </div>
     </div>
@@ -311,7 +308,7 @@ function redeemStubAtMerchant() {
           <textarea v-model="inquiryNote" class="f-input" rows="3" placeholder="例如：希望安排的日期、住宿/餐标要求等…" />
         </div>
         <div class="flex-between">
-          <span style="font-size: 13.5px; color: var(--ink-3)">官方专员 15 分钟内响应</span>
+          <span v-if="!state.actionModal.demo" style="font-size: 13.5px; color: var(--ink-3)">官方专员 15 分钟内响应</span>
           <button class="btn-orange" @click="submitInquiryForm">{{ state.actionModal.submitLabel }}</button>
         </div>
       </div>
@@ -336,3 +333,29 @@ function redeemStubAtMerchant() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.film-dialog {
+  position: relative;
+  width: min(1280px, calc((100dvh - 42px) * 16 / 9));
+  background: #000;
+}
+.film-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+.film-close {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff80;
+  border-radius: 6px;
+  background: #000b;
+  color: white;
+  cursor: pointer;
+}
+</style>

@@ -445,6 +445,7 @@ function pointCatClass(cat: string) {
             <button
               type="button"
               class="btn-primary pf-cp-btn"
+              v-if="cp.status !== '已保存'"
               @click="openActionModal({ type: 'stub', code: state.ticketStubCode })"
             >
               出示核销

@@ -9,6 +9,7 @@ import {
   haversineMeters,
   radiusOptionToMeters,
   type MapPoiCategory,
+  nearbyPoiKey,
   nearbyPoiSummary,
   type NearbyPoi,
 } from '../mock/venuePois'
@@ -125,6 +126,7 @@ const amenityIcons: Record<AmenityMapPoint['key'], string> = {
 }
 
 const categoryToneMap: Record<Exclude<MapPoiCategory, '全部'>, MapPinTone> = {
+  网球服务: 'court', 商户: 'amenity', 便民: 'amenity',
   停车场: 'parking',
   美食: 'food',
   住宿: 'hotel',
@@ -339,7 +341,7 @@ function focusVenueFacility(kind: 'parking' | 'charger') {
     tone: isCharger ? 'charger' : 'parking',
     label: remainText,
     pulse: true,
-    description: `${venue.name.split('（')[0]}配套 · ${venue.address}`,
+    description: `${venue.name}配套 · ${venue.address}`,
     highlight: `${remainText} · 距球场 ${formatDistanceMeters(meters)}`,
     actions: [
       ...mapNavigationActions(title, lat, lng),
@@ -426,7 +428,7 @@ function renderVenues(layers: L.LayerGroup) {
   const available = selected && !venues.some((venue) => venue.id === selected.id) ? [...venues, selected] : venues
   for (const venue of available) {
     const { id, name, minPrice, lat, lng, address, openHours, photo } = venue
-    const shortName = name.split('（')[0] ?? name
+    const shortName = name
     const active = id === selected?.id
     const marker = addPortalMapMarker(layers, [lat, lng], {
       title: shortName,
@@ -502,9 +504,13 @@ function renderAmenities(layers: L.LayerGroup) {
 
 function openPoiDetail(poi: NearbyPoi) {
   if ('parkingId' in poi) return openDetailPage({ kind: 'map-point', source: 'parking', id: poi.parkingId })
+  if (poi.resourceId) return openDetailPage({ kind: 'resource', resourceId: poi.resourceId })
+  if (poi.registeredVenueId) return openDetailPage({ kind: 'registeredVenue', venueId: poi.registeredVenueId })
+  if (poi.restaurantId) return openDetailPage({ kind: 'restaurant', restaurantId: poi.restaurantId })
   if (poi.hotelId) return openHotelDetail(poi.hotelId)
   if (poi.isCinema) return openCinemaDetail()
-  if (props.selectedVenue) openDetailPage({ kind: 'map-point', source: props.selectedVenue.id, id: poi.name })
+  const origin = props.selectedVenue ?? props.selectedHotel ?? props.selectedSpot
+  if (origin) openDetailPage({ kind: 'map-point', source: origin.id, id: poi.name })
 }
 
 const POI_NAME_ZOOM = 16
@@ -520,26 +526,30 @@ function updatePoiLabels() {
 function renderCourtPois(layers: L.LayerGroup) {
   if (!nearbyVisible.value) return
   for (const poi of activePois.value) {
+    if ('registeredVenueId' in poi && poi.registeredVenueId && props.venues?.some(v => v.name === poi.name && v.lat === poi.lat && v.lng === poi.lng)) continue
+    const key = nearbyPoiKey(poi)
+    const isRegisteredVenue = 'registeredVenueId' in poi && !!poi.registeredVenueId
+    const hasCatalogDetail = poi.category === '美食' || ('resourceId' in poi && !!poi.resourceId) || isRegisteredVenue
     const marker = addPortalMapMarker(layers, [poi.lat, poi.lng], {
       title: poi.name,
       icon: poi.badgeIcon,
       tone: categoryToneMap[poi.category],
       label: poi.name,
-      photo: 'hotelId' in poi && poi.hotelId ? hotelPhotos.get(poi.hotelId) : undefined,
+      photo: 'hotelId' in poi && poi.hotelId ? hotelPhotos.get(poi.hotelId) : 'photo' in poi ? poi.photo : undefined,
       description: `${poi.category} · 距${props.selectedHotel ? '酒店' : props.selectedSpot ? '景区' : '球场'} ${poi.distanceText} · ${poi.address}`,
-      highlight: 'parkingId' in poi ? poi.priceOrMeta : `${nearbyPoiSummary(poi)} · ${poi.priceOrMeta}`,
+      highlight: nearbyPoiSummary(poi),
       actions: [
-        ...(props.hidePoiDetailAction ? [] : [{ label: '查看', run: () => openPoiDetail(poi) }]),
+        ...(props.hidePoiDetailAction && !hasCatalogDetail ? [] : [{ label: isRegisteredVenue ? '查看球馆详情' : '查看', run: () => openPoiDetail(poi) }]),
         ...mapNavigationActions(poi.name, poi.lat, poi.lng),
       ],
     }, 'starLevel' in poi && poi.starLevel === 5 ? 380 : 280)
 
     marker.on('click', () => {
-      emit('select-poi', poi.name)
-      focusPoiOnMap(poi.name)
+      emit('select-poi', key)
+      focusPoiOnMap(key)
     })
 
-    poiMarkers.set(poi.name, { marker, poi })
+    poiMarkers.set(key, { marker, poi })
   }
   updatePoiLabels()
 }
@@ -695,7 +705,7 @@ onUnmounted(() => map?.remove())
 
     <MapBasemapSwitch v-model="baseType" />
 
-    <div v-if="mode === 'traffic' && mappedTrafficRoads.length" class="road-legend" aria-label="管控路段示意图例">
+    <div v-if="mode === 'traffic' && mappedTrafficRoads.length" class="road-legend" aria-label="管控路段图例">
       <template v-for="(style, status) in roadStyles" :key="status">
         <span v-if="mappedTrafficRoads.some(road => road.status === status)">
           <i :style="{ borderColor: style.color, borderTopStyle: style.border }" />{{ status }}

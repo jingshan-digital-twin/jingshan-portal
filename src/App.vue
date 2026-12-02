@@ -103,8 +103,9 @@ onMounted(() => {
     <template v-if="state.isStandalonePage">
       <ModuleKingKongBar v-if="!state.activeDetail" />
       <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" style="scroll-margin-top: 90px">
-        <KeepAlive :key="state.activeModule" include="PlayModule,StayModule,AmenitiesModule,TransitModule,TourModule,ShopModule,TrainingModule,FeedbackModule" :max="1">
-          <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent" />
+        <KeepAlive :key="state.activeModule" include="FoodModule,PlayModule,StayModule,AmenitiesModule,TransitModule,TourModule,ShopModule,TrainingModule,FeedbackModule" :max="1">
+          <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent"
+            :key="state.activeModule === 2 || state.activeModule === 9 ? state.moduleQuery : state.activeModule" />
         </KeepAlive>
       </main>
     </template>

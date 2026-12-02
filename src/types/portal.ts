@@ -70,8 +70,10 @@ export interface CourtSlot {
 export interface CourtUnit {
   id: string
   name: string
-  surface: '硬地' | '红土' | '室内风雨' | '匹克球'
+  surface: '硬地' | '红土' | '草地' | '沙地' | '室内风雨' | '匹克球'
   env: '室内' | '室外' | '风雨棚'
+  closed?: boolean
+  openHours?: string
   dayPrice: number
   nightPrice: number
 }
@@ -79,17 +81,18 @@ export interface CourtUnit {
 export interface CourtVenue {
   id: string
   name: string
-  region: '温泉街道' | '新市街道' | '永兴街道'
+  region: string
   address: string
   distanceKm: number
   phone: string
   lng: number
   lat: number
-  surfaces: ('硬地' | '红土' | '室内风雨' | '匹克球')[]
+  surfaces: CourtUnit['surface'][]
   envs: ('室内' | '室外' | '风雨棚')[]
   amenities: string[]
   photo: string
   galleryCount: number
+  gallery?: string[]
   liveViewers: number
   rating: number
   reviewCount: number
@@ -125,7 +128,7 @@ export interface MatchmakingGame {
   ageGroup?: string
   venueId: string
   venueName: string
-  region: '温泉街道' | '新市街道' | '永兴街道'
+  region: CourtVenue['region']
   distanceKm: number
   date: string
   startTime: string
@@ -339,7 +342,7 @@ export interface CouponItem {
   title: string
   desc: string
   badge: string
-  status: '有效中' | '已核销'
+  status: '有效中' | '已核销' | '已保存'
 }
 
 export interface LightboxHotItem {
@@ -358,6 +361,8 @@ export interface LightboxReview {
 }
 
 export interface LightboxPayload {
+  resourceId?: string
+  menuKey?: string
   packageId?: string
   packageSelection?: { date: string; people: number | '' }
   facts?: { icon: string; title: string; desc: string }[]
@@ -416,14 +421,17 @@ export interface TourSpotVisitSelection {
 }
 
 export type DetailPagePayload =
+  | { kind: 'registeredVenue'; venueId: string }
+  | { kind: 'resource'; resourceId: string; packageSelection?: LightboxPayload['packageSelection'] }
   | { kind: 'practice-game'; name: string }
   | { kind: 'news'; articleId: string }
+  | { kind: 'restaurant'; restaurantId: string }
   | { kind: 'map-point'; source: string; id: string }
   | { kind: 'tournament'; eventId: string; groupId: string }
   | { kind: 'hotel'; hotelId: string; stay?: HotelStaySelection }
   | { kind: 'product'; productId: string }
   | { kind: 'venue'; venueId: string; date?: string; courtId?: string; slotTime?: string }
-  | { kind: 'cinema' }
+  | { kind: 'cinema'; resourceId?: string }
   | { kind: 'place'; data: LightboxPayload; spotId?: string; visit?: TourSpotVisitSelection }
 
 export interface BookingDraft {
@@ -459,11 +467,11 @@ export interface OrderSuccessModalPayload {
 }
 
 export type ActionModalPayload =
-  | { type: 'video'; title: string; duration: string }
+  | { type: 'video'; title: string; src: string; duration: string }
   | { type: 'livecam'; venueName: string; photo: string; viewers: number }
   | { type: 'menu'; shopName: string; dishes: MenuDish[]; dist: string; address: string; lng: number; lat: number }
   | { type: 'nav'; placeName: string; phone?: string; address: string; lng: number; lat: number; distance: string; driveMin: string; tip: string }
   | { type: 'stub'; code: string }
   | { type: 'audio'; spotName: string; duration: string; script: string; photo: string }
-  | { type: 'inquiry'; title: string; subtitle: string; submitLabel: string }
+  | { type: 'inquiry'; title: string; subtitle: string; submitLabel: string; demo?: boolean }
   | { type: 'miniprogram'; appName: string; desc: string }

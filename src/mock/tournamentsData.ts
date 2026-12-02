@@ -1,3 +1,6 @@
+import { resourceCatalog, type PortalResource } from '../data/resourceCatalog'
+import { courtVenueId, registeredVenueGroups } from '../data/sportResources'
+
 export type TournamentStatus = '进行中' | '报名中' | '未开始' | '已结束'
 
 export interface TournamentDivision {
@@ -91,6 +94,7 @@ export interface OrderOfPlayCourtCol {
 }
 
 export interface PortalTournament {
+  resourceId?: string
   id: string
   name: string
   shortName: string
@@ -125,7 +129,7 @@ export interface PortalTournament {
   orderOfPlayByDate: Record<string, OrderOfPlayCourtCol[]>
 }
 
-export const PORTAL_TOURNAMENTS: PortalTournament[] = [
+const originalTournaments: PortalTournament[] = [
   {
     id: 'tourney-youth-2026',
     name: '2026中国青少年网球巡回赛总决赛（京山站）',
@@ -1239,4 +1243,57 @@ export const PORTAL_TOURNAMENTS: PortalTournament[] = [
       ],
     },
   },
+]
+const localDates = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' })
+function eventDay(value?: string) {
+  if (!value) return ''
+  if (value.endsWith('Z')) {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '' : localDates.format(date)
+  }
+  return value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? ''
+}
+
+function matchOriginal(row: PortalResource) {
+  const year = eventDay(row.fields['开赛时间']).slice(0, 4)
+  return originalTournaments.find(event =>
+    event.dateRange.startsWith(year) && (event.name === row.name ||
+      (row.name === '中国青少年网球巡回赛总决赛' && event.id === 'tourney-youth-2026')),
+  )
+}
+
+const venues = registeredVenueGroups()
+const today = localDates.format(new Date())
+const archiveTemplate = originalTournaments.find(event => event.status === '已结束')!
+function eventFromRecord(row: PortalResource): PortalTournament {
+  const original = matchOriginal(row)
+  const base = original ?? archiveTemplate
+  const finish = eventDay(row.fields['闭赛时间'])
+  const providedStart = eventDay(row.fields['开赛时间'])
+  const start = finish && providedStart > finish ? '' : providedStart
+  const dates = [...new Set([start, finish].filter(Boolean))]
+  const year = row.name.match(/20\d{2}/)?.[0]
+  const venueName = row.fields['场馆']
+  const venue = venues.find(v => v.name === venueName || v.name === '京山' + venueName)
+  const status = finish && finish < today ? '已结束' : start && start > today ? '未开始'
+    : start && finish ? '进行中' : year && year < today.slice(0, 4) ? '已结束' : base.status
+  return {
+    ...base, id: original?.id ?? row.id, resourceId: row.id,
+    name: row.name, shortName: row.name, typeBadge: row.fields['赛事级别'] || base.typeBadge,
+    photo: row.image || base.photo, summary: row.description || base.summary,
+    dateRange: dates.join(' 至 ') || year || base.dateRange,
+    dateText: dates.map(day => day.slice(5).replace('-', '.')).join(' – ') || year || base.dateText,
+    venue: venueName || base.venue, venueId: venue ? courtVenueId(venue) : venueName ? original?.venueId || '' : base.venueId,
+    organizerUnit: row.fields['主办单位'] || base.organizerUnit,
+    coOrganizerUnit: row.fields['承办单位'] || base.coOrganizerUnit,
+    status, featured: original?.featured ?? false,
+    tags: [...(row.fields['规模'] ? [row.fields['规模'] + '人'] : []), ...base.tags],
+  }
+}
+
+const registerEvents = resourceCatalog.filter(r => r.code === '0601').map(eventFromRecord)
+const byId = new Map(registerEvents.map(event => [event.id, event]))
+export const PORTAL_TOURNAMENTS = [
+  ...originalTournaments.map(event => byId.get(event.id) ?? event),
+  ...registerEvents.filter(event => event.id === event.resourceId),
 ]

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { formatDistanceMeters, getRankedVenuePois, haversineMeters, nearbyPoiSummary, radiusOptionToMeters, type NearbyPoi, VENUE_POI_FILTERS, type MapPoiCategory } from '../mock/venuePois'
+import { formatDistanceMeters, getRankedVenuePois, haversineMeters, nearbyPoiKey, nearbyPoiSummary, radiusOptionToMeters, type NearbyPoi, VENUE_POI_FILTERS, type MapPoiCategory } from '../mock/venuePois'
 import type { CourtVenue, HotelProfile } from '../types/portal'
 import type { TourSpot } from '../mock/tourData'
 import { usePortalStore } from '../store/usePortalStore'
@@ -36,7 +36,7 @@ const nearbyPois = computed<NearbyPoi[]>(() => {
   return [...businesses, ...parking]
 })
 const items = computed(() => nearbyPois.value.map(poi => ({
-  id: poi.name,
+  id: nearbyPoiKey(poi),
   title: poi.name,
   description: `${poi.category} · 距${originLabel.value} ${poi.distanceText}`,
   highlight: nearbyPoiSummary(poi),

@@ -1,4 +1,9 @@
-import practicePartners from '../mock/practicePartners.json'
+import { findRestaurant, restaurantCatalog, restaurantPlace } from '../data/restaurantCatalog'
+import { resourceCatalog } from '../data/resourceCatalog'
+import { courtVenueId, getRegisteredVenueById, isCourtHourOpen } from '../data/sportResources'
+import { sportDetailForResource } from '../data/sportDetails'
+import { visitorDetailFor } from '../data/visitorDetail'
+import practicePartners from '../data/practicePartners'
 import { accountPlayers } from './playerRoster'
 import { eligibility } from './playerProfiles'
 import { computed, reactive, watch } from 'vue'
@@ -304,16 +309,23 @@ function parseModuleFromUrl(): ModuleId | null {
   return legacyId >= 2 && legacyId <= 13 ? legacyId as ModuleId : null
 }
 
-function parseSurfaceFromUrl(): '全部' | '硬地' | '红土' | '室内风雨' | '匹克球' {
-  const s = new URLSearchParams(window.location.search).get('surface')
-  if (s === '硬地' || s === '红土' || s === '室内风雨' || s === '匹克球') return s
-  return '全部'
+function moduleQuery() {
+  const params = new URLSearchParams(window.location.search)
+  params.delete('detail')
+  return params.toString()
 }
 
-function parseRegionFromUrl(): '全部' | '温泉街道' | '新市街道' | '永兴街道' {
-  const r = new URLSearchParams(window.location.search).get('region')
-  if (r === '温泉街道' || r === '新市街道' || r === '永兴街道') return r
-  return '全部'
+function surfaceFilter(value: string | null): '全部' | CourtVenue['surfaces'][number] {
+  return INITIAL_COURTS.flatMap(v => v.surfaces).find(s => s === value) ?? '全部'
+}
+
+function parseSurfaceFromUrl() {
+  return surfaceFilter(new URLSearchParams(window.location.search).get('surface'))
+}
+
+function parseRegionFromUrl() {
+  const region = new URLSearchParams(window.location.search).get('region')
+  return INITIAL_COURTS.find(v => v.region === region)?.region ?? '全部'
 }
 
 const initialStandaloneModule = parseModuleFromUrl()
@@ -339,8 +351,18 @@ interface PersistedState {
   bookedCoachKeys: string[]
 }
 
+const homeSubsidyInfo: CouponItem = {
+  id: 'cp-home-5w',
+  title: '购房补贴 · ¥50,000',
+  desc: '温泉世家、网球新城赛事安居活动。',
+  badge: '安居活动',
+  status: '已保存',
+}
+
 function parseSavedSnapshot(raw: string): Partial<PersistedState> {
   const snapshot = JSON.parse(raw) as Partial<PersistedState>
+  const oldSubsidy = snapshot.coupons?.find(coupon => coupon.id === homeSubsidyInfo.id)
+  if (oldSubsidy) Object.assign(oldSubsidy, homeSubsidyInfo)
   // Migrate system labels from earlier versions while preserving player posts and reviews.
   const rename = (text: string) => text.replace(/金网(?=\s*5\.0|教练|积分|精英)/g, '京网')
   for (const course of snapshot.groupClasses ?? []) course.coachName = rename(course.coachName)
@@ -383,10 +405,12 @@ function restoreMatchmakingGames(games: MatchmakingGame[]) {
 }
 
 const state = reactive({
+  moduleQuery: moduleQuery(),
   accountId: sessionStorage.getItem('jingshan_account_id') ?? PORTAL_ACCOUNTS.find(a => a.origin === sessionStorage.getItem('jingshan_active_origin'))?.id ?? PORTAL_ACCOUNTS[0]!.id,
   isStandalonePage: initialStandaloneModule !== null,
   activeModule: (initialStandaloneModule ?? 1) as ModuleId,
   searchQuery: new URLSearchParams(window.location.search).get('q') ?? '',
+  foodFilters: { keyword: '', region: '' },
   origin: ((sessionStorage.getItem('jingshan_active_origin') as VisitorOrigin | null) ?? '武汉市（省内游客）') as VisitorOrigin,
   radius: '1公里' as RadiusOption,
   courtSurfaceFilter: parseSurfaceFromUrl(),
@@ -526,8 +550,8 @@ function tourSpotDetail(spot: TourSpot, visit?: TourSpotVisitSelection): DetailP
       audioScript: spot.audioScript,
       audioDuration: spot.duration,
       address: spot.address,
-      lng: spot.lng,
-      lat: spot.lat,
+      lng: spot.hasLocation === false ? undefined : spot.lng,
+      lat: spot.hasLocation === false ? undefined : spot.lat,
       actionKind: 'spot',
       tags: spot.tags,
       hotItemsTitle: '✨ 必体验亮点与消费推荐',
@@ -550,6 +574,15 @@ function parseDetailFromUrl(): DetailPagePayload | null {
     if (raw === 'cinema') return { kind: 'cinema' }
     const [kind, id, ...options] = raw.split(':')
     if (kind === 'practice-game' && practicePartners.some(p => p.name === id)) return { kind, name: id! }
+    if (kind === 'restaurant' && id) return { kind, restaurantId: decodeURIComponent(id) }
+    if (kind === 'resource' && id) {
+      const [date, people] = options
+      const quantity = Number(people)
+      const packageSelection = isIsoDate(date) && Number.isSafeInteger(quantity) && quantity > 0
+        ? { date, people: quantity } : undefined
+      return { kind, resourceId: decodeURIComponent(id), packageSelection }
+    }
+    if (kind === 'registeredVenue' && id) return { kind, venueId: decodeURIComponent(raw.slice(kind.length + 1)) }
     if (kind === 'news' && id && /^\d+$/.test(id)) return { kind, articleId: id }
     if (kind === 'map-point' && id && options[0]) {
       return { kind, source: id, id: decodeURIComponent(options[0]) }
@@ -583,7 +616,15 @@ function parseDetailFromUrl(): DetailPagePayload | null {
 }
 
 function encodeDetailParam(payload: DetailPagePayload): string {
+  if (payload.kind === 'registeredVenue') return `registeredVenue:${encodeURIComponent(payload.venueId)}`
   if (payload.kind === 'practice-game') return `practice-game:${payload.name}`
+  if (payload.kind === 'restaurant') return `restaurant:${encodeURIComponent(payload.restaurantId)}`
+  if (payload.kind === 'resource' || (payload.kind === 'place' && payload.data.resourceId)) {
+    const id = payload.kind === 'resource' ? payload.resourceId : payload.data.resourceId!
+    const selection = payload.kind === 'resource' ? payload.packageSelection : payload.data.packageSelection
+    const suffix = selection?.date && selection.people ? `:${selection.date}:${selection.people}` : ''
+    return `resource:${encodeURIComponent(id)}${suffix}`
+  }
   if (payload.kind === 'news') return `news:${payload.articleId}`
   if (payload.kind === 'map-point') return `map-point:${payload.source}:${encodeURIComponent(payload.id)}`
   if (payload.kind === 'tournament') return `tournament:${payload.eventId}:${payload.groupId}`
@@ -595,12 +636,33 @@ function encodeDetailParam(payload: DetailPagePayload): string {
   }
   if (payload.kind === 'product') return `product:${payload.productId}`
   if (payload.kind === 'venue') return `venue:${payload.venueId}`
-  if (payload.kind === 'cinema') return 'cinema'
+  if (payload.kind === 'cinema') return payload.resourceId ? `resource:${encodeURIComponent(payload.resourceId)}` : 'cinema'
   if (payload.spotId) {
     const spot = `spot:${payload.spotId}`
     return payload.visit ? `${spot}:${payload.visit.date}:${encodeURIComponent(payload.visit.slot)}` : spot
   }
   return `place:${encodeURIComponent(payload.data.title.slice(0, 24))}`
+}
+
+function nativeDetail(payload: DetailPagePayload): DetailPagePayload {
+  if (payload.kind === 'restaurant') {
+    const shop = findRestaurant(payload.restaurantId)
+    return shop ? { kind: 'place', data: restaurantPlace(shop) } : payload
+  }
+  if (payload.kind === 'registeredVenue') {
+    const group = getRegisteredVenueById(payload.venueId)
+    return group ? { kind: 'venue', venueId: courtVenueId(group) } : payload
+  }
+  if (payload.kind !== 'resource') return payload
+  const record = resourceCatalog.find(row => row.id === payload.resourceId)
+  if (!record) return payload
+  if (record.code === '0605') return { kind: 'map-point', source: 'shelter', id: record.id }
+  const resolved = sportDetailForResource(record) ?? visitorDetailFor(record, tourSpotDetail)
+  if (resolved?.kind === 'place') {
+    resolved.data.resourceId = record.id
+    if (resolved.data.packageId && payload.packageSelection) resolved.data.packageSelection = payload.packageSelection
+  }
+  return resolved ?? payload
 }
 
 export function buildModuleUrl(
@@ -741,7 +803,12 @@ export function usePortalStore() {
     }
   }
 
-  function openDetailPage(payload: DetailPagePayload) {
+  function openDetailPage(selection: DetailPagePayload) {
+    if (selection.kind === 'resource' && resourceCatalog.some(r => r.id === selection.resourceId && r.code === '0404')) {
+      switchModule(6, { driver: selection.resourceId })
+      return
+    }
+    const payload = nativeDetail(selection)
     if (payload.kind === 'map-point' && payload.source === 'parking') {
       state.parkingDetailId = payload.id
       return
@@ -759,7 +826,7 @@ export function usePortalStore() {
     persistStateNow()
     try {
       const url = new URL(window.location.href)
-      url.searchParams.set('detail', encodeDetailParam(payload))
+      url.searchParams.set('detail', encodeDetailParam(selection.kind === 'restaurant' ? selection : payload))
       window.history.pushState({ detail: true, moduleId: state.activeModule, sourceTab: state.detailSourceTab }, '', url.toString())
     } catch {
       // ignore history errors
@@ -840,18 +907,18 @@ export function usePortalStore() {
     }
 
     if (options?.params?.surface) {
-      const s = options.params.surface
-      if (s === '全部' || s === '硬地' || s === '红土' || s === '室内风雨' || s === '匹克球') {
-        state.courtSurfaceFilter = s
-      }
+      state.courtSurfaceFilter = surfaceFilter(options.params.surface)
     }
     if (options?.params?.region) {
       const r = options.params.region
-      if (r === '全部' || r === '温泉街道' || r === '新市街道' || r === '永兴街道') {
+      if (r === '全部' || INITIAL_COURTS.some(v => v.region === r)) {
         state.courtRegionFilter = r
       }
     }
 
+    if (id === 4 && (state.activeModule !== 4 || options?.params)) {
+      state.foodFilters = { keyword: options?.params?.q ?? '', region: '' }
+    }
     const previousModule = state.activeModule
     const targetStandalone = id !== 1
     if (state.isStandalonePage === targetStandalone && state.activeModule === id && !state.activeDetail && !options?.params) {
@@ -867,6 +934,7 @@ export function usePortalStore() {
       const nextUrl = buildModuleUrl(id, options?.params)
       window.history.replaceState({ ...window.history.state, moduleId: previousModule }, '')
       window.history.pushState({ moduleId: id, returnToPortalPage: targetStandalone }, '', nextUrl)
+      state.moduleQuery = moduleQuery()
     } catch {
       // ignore history errors
     }
@@ -955,7 +1023,15 @@ export function usePortalStore() {
     let targetId: ModuleId = 2
     const params: Record<string, string | undefined> = { q }
 
-    if (/红土/.test(q)) {
+    const keyword = q.toLowerCase()
+    const exactRestaurants = restaurantCatalog.filter(r => r.name.toLowerCase() === keyword)
+    if (exactRestaurants.length === 1) {
+      openDetailPage({ kind: 'restaurant', restaurantId: exactRestaurants[0]!.id })
+      return
+    }
+    if (exactRestaurants.length > 1) {
+      targetId = 4
+    } else if (/红土/.test(q)) {
       state.courtSurfaceFilter = '红土'
       params.surface = '红土'
       targetId = 2
@@ -965,8 +1041,10 @@ export function usePortalStore() {
       targetId = 2
     } else if (/比分|复盘|球场|订场|陪练|约球|硬地/.test(q)) targetId = 2
     else if (/游|绿林山|温泉|明显陵|漳河|夜市|导览/.test(q)) targetId = 3
-    else if (/吃|桥米|美食|团餐|菜单/.test(q)) targetId = 4
-    else if (/住|酒店|民宿|公寓|购房|5万/.test(q)) targetId = 5
+    else if (/吃|餐饮|餐厅|饭店|酒楼|桥米|美食|团餐|菜单/.test(q)) {
+      targetId = 4
+      if (/^(吃|餐饮|餐厅|饭店|酒楼|桥米|美食|团餐|菜单)$/.test(q)) delete params.q
+    } else if (/住|酒店|民宿|公寓|购房|5万/.test(q)) targetId = 5
     else if (/行|车位|停车|充电|限行|封闭|司机|公交|租车/.test(q)) targetId = 6
     else if (/购|商城|李宁|葛粉|文创|特产/.test(q)) targetId = 7
     else if (/娱|农庄|采摘|亲子|KTV|电影|影院|康养/.test(q)) targetId = 8
@@ -975,6 +1053,16 @@ export function usePortalStore() {
     else if (/投诉|评价|预警|打卡|12345/.test(q)) targetId = 11
     else if (/小程序|政务|打车|支付/.test(q)) targetId = 12
     else if (/积分|会员|五维|订单|票根|个人/.test(q)) targetId = 13
+    else {
+      const matches = restaurantCatalog.filter(r =>
+        [r.name, r.region, r.address, r.category, ...r.example.dishes].some(value => value.toLowerCase().includes(keyword)),
+      )
+      if (matches.length === 1) {
+        openDetailPage({ kind: 'restaurant', restaurantId: matches[0]!.id })
+        return
+      }
+      if (matches.length) targetId = 4
+    }
 
     openModulePage(targetId, { newWindow: false, params, silent: true })
     const meta = getModuleMeta(targetId)
@@ -1057,6 +1145,13 @@ export function usePortalStore() {
           memberPrice: draft.memberPrice,
         }]
 
+    const selectedVenue = state.courts.find(v => v.id === draft.venueId)
+    if (selectedVenue && !picked.every(slot => slot.courtId === 'default'
+      ? selectedVenue.courts.some(court => isCourtHourOpen(court, slot.hour))
+      : isCourtHourOpen(selectedVenue.courts.find(court => court.id === slot.courtId), slot.hour))) {
+      showToast('所选场地在该时段未开放，请重新选择。')
+      return false
+    }
     const memberSum = picked.reduce((acc, s) => acc + s.memberPrice, 0)
     const discountFromPoints = opts.usePoints && state.points >= 200 ? 20 : 0
     const finalPrice = Math.max(0, memberSum - discountFromPoints)
@@ -1074,7 +1169,7 @@ export function usePortalStore() {
     const newOrder: PortalOrder = {
       id: `ORD-${Date.now().toString().slice(-6)}`,
       category: '场地',
-      title: `${draft.venueName.split('（')[0]} · ${dateLabel}（${picked.length}小时）`,
+      title: `${draft.venueName} · ${dateLabel}（${picked.length}小时）`,
       subtitle: `${slotSummary}${linked ? ` ｜ 已预约：${linked}` : ''}`,
       time: `${dateLabel} ${formatHourRange(picked[0]!.hour)}`,
       amount: finalPrice,
@@ -1654,18 +1749,12 @@ export function usePortalStore() {
 
   function claimHomeSubsidy() {
     if (state.claimedHomeSubsidy) {
-      showToast('您已领取过「房管局网球公开赛购房减5万元补贴凭证」，可在个人中心出示')
+      showToast('购房补贴信息已保存在个人中心。')
       return
     }
     state.claimedHomeSubsidy = true
-    state.coupons.unshift({
-      id: 'cp-home-5w',
-      title: '市房管局购房直减 ¥50,000 补贴凭证',
-      desc: '温泉世家 / 网球新城等赛事合作楼盘核销有效',
-      badge: '房管局补贴',
-      status: '有效中',
-    })
-    showToast('已成功领取「市房管局网球公开赛购房减 ¥50,000 补贴凭证」，已存入个人中心！')
+    state.coupons.unshift({ ...homeSubsidyInfo })
+    showToast('已保存购房补贴信息，可在个人中心查看。')
   }
 
   function initHashRouting() {
@@ -1690,9 +1779,13 @@ export function usePortalStore() {
     )
 
     const syncFromLocation = () => {
+      state.moduleQuery = moduleQuery()
       const urlDetail = parseDetailFromUrl()
       const urlModule = parseModuleFromUrl()
       if (urlModule) {
+        if (urlModule === 4 && !(state.activeModule === 4 && state.activeDetail && !urlDetail)) {
+          state.foodFilters = { keyword: new URLSearchParams(window.location.search).get('q') ?? '', region: '' }
+        }
         state.isStandalonePage = true
         state.activeModule = urlModule
         state.courtSurfaceFilter = parseSurfaceFromUrl()
@@ -1713,7 +1806,25 @@ export function usePortalStore() {
       }
       if (urlDetail) {
         state.detailSourceTab = window.history.state?.sourceTab ?? ''
-        state.activeDetail = urlDetail
+        if (urlDetail.kind === 'resource' && resourceCatalog.some(r => r.id === urlDetail.resourceId && r.code === '0404')) {
+          window.history.replaceState(window.history.state, '', buildModuleUrl(6, { driver: urlDetail.resourceId }))
+          state.moduleQuery = moduleQuery()
+          state.isStandalonePage = true
+          state.activeModule = 6
+          state.activeDetail = null
+          updateDocumentTitle(6, true)
+          return
+        }
+        const resolved = nativeDetail(urlDetail)
+        state.activeDetail = resolved
+        if (resolved !== urlDetail && urlDetail.kind !== 'restaurant') {
+          const url = new URL(window.location.href)
+          const param = encodeDetailParam(resolved)
+          if (url.searchParams.get('detail') !== param) {
+            url.searchParams.set('detail', param)
+            window.history.replaceState(window.history.state, '', url)
+          }
+        }
         return
       }
       if (!new URLSearchParams(window.location.search).get('detail')) {

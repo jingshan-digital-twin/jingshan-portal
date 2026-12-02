@@ -12,11 +12,11 @@ import type { HotelProfile, HotelRoom } from '../../types/portal'
 const StayResultsMap = defineAsyncComponent(() => import('./StayResultsMap.vue'))
 const { state, openHotelDetail, openActionModal, openNavigation, createQuickOrder, claimHomeSubsidy } = usePortalStore()
 const PAGE_SIZE = 8
-const promotionMessage = '京山市房管局重磅活动：2026京山网球公开赛期间购房直减 ¥50,000！'
+const promotionMessage = '赛事安居活动 · 购房补贴 ¥50,000'
 const typeLabels: Record<HotelProfile['category'], string> = {
   公寓: '网球公寓',
   赛事优惠: '赛事合作酒店',
-  民宿: '温泉民宿',
+  民宿: '特色民宿',
 }
 const filterSections = ['星级价格', '房型', '酒店设施'] as const
 type FilterSection = typeof filterSections[number]
@@ -70,10 +70,10 @@ const businessAreas = ['中百广场', '文峰广场', '轻机大道商业广场
   return point ? [{ name, address: point.address.replace(/\d+楼$/, ''), lat: point.lat, lng: point.lng }] : []
 })
 const districtNames = [...new Set(HOTEL_PROFILES.flatMap(hotel =>
-  hotel.address.match(/京山市(.+?(?:街道|镇|乡))/)?.[1] ?? []))]
+  hotel.region || hotel.address.match(/京山市(.+?(?:街道|镇|乡))/)?.[1] || []))]
 const landmarks = computed<LocationChoice[]>(() => {
   if (group.value === '行政区划') return districtNames.map(name => ({
-    name, district: true, address: HOTEL_PROFILES.filter(hotel => hotel.address.includes(name)).length + ' 家住宿',
+    name, district: true, address: HOTEL_PROFILES.filter(hotel => hotel.region === name || hotel.address.includes(name)).length + ' 家住宿',
   }))
   if (group.value === '热门商圈') return businessAreas
   if (group.value === '网球场馆') return state.courts
@@ -154,7 +154,7 @@ function includesBreakfast(room: HotelRoom) {
 
 const filteredHotels = computed(() => {
   const list = hotelOffers.flatMap(({ hotel, rooms }) => {
-    if (origin.value && 'district' in origin.value && !hotel.address.includes(origin.value.name)) return []
+    if (origin.value && 'district' in origin.value && hotel.region !== origin.value.name && !hotel.address.includes(origin.value.name)) return []
     const meters = origin.value && 'lat' in origin.value ? haversineMeters(origin.value.lat, origin.value.lng, hotel.lat, hotel.lng) : undefined
     if (meters !== undefined && meters > radius.value * 1000) return []
     if (filters.stayType && hotel.category !== filters.stayType) return []
@@ -251,12 +251,12 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
           <button
             type="button"
             class="btn-ghost"
-            @click="openActionModal({ type: 'inquiry', title: '预约房管局赛事安居看房专车', subtitle: '温泉世家 / 网球新城品质现房 · 凭网球赛事/订场凭证立减 ¥50,000', submitLabel: '预约免费看房专车' })"
+            @click="openActionModal({ type: 'inquiry', demo: true, title: '看房专车意向', subtitle: '温泉世家 / 网球新城', submitLabel: '确认看房意向' })"
           >
-            预约看房专车
+            填写看房意向
           </button>
           <button type="button" class="btn-orange" @click="claimHomeSubsidy">
-            {{ state.claimedHomeSubsidy ? '✅ 已领取5万元补贴券' : '领取5万元购房补贴券' }}
+            {{ state.claimedHomeSubsidy ? '已保存补贴信息' : '保存购房补贴信息' }}
           </button>
           <button
             ref="promoCloseButton"

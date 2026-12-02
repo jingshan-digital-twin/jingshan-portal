@@ -9,6 +9,9 @@ const { state, navigateToParkingLot, openActionModal, openNavigation } = usePort
 
 // 主分区切换：自驾出行 / 便捷出行
 const transitView = ref<'drive' | 'easy'>('drive')
+watch(() => state.moduleQuery, query => {
+  if (new URLSearchParams(query).has('driver')) transitView.value = 'easy'
+}, { immediate: true })
 
 // 0. 赛前 / 赛中交通管控状态
 const matchStage = ref<'live' | 'upcoming'>('live')

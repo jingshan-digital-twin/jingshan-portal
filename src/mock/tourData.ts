@@ -1,4 +1,6 @@
 import { INITIAL_COURTS } from './data'
+import { visitorProfiles } from '../data/visitorProfiles'
+import { resourceCatalog } from '../data/resourceCatalog'
 
 export type TourSpotCategory = '景区' | '乡村景点' | '网红打卡点' | '夜市消费'
 
@@ -6,6 +8,7 @@ export const TOUR_VISIT_SLOTS = ['上午 08:30-12:00', '下午 13:00-17:00', '�
 
 export interface TourSpot {
   id: string
+  hasLocation?: boolean
   category: TourSpotCategory
   name: string
   badge: string
@@ -41,6 +44,8 @@ export interface PackageStop {
 }
 
 export interface TourPackageItem {
+  resourceId?: string
+  hasLocation?: boolean
   stops: PackageStop[]
   id: string
   scope: '京山本地' | '荆门周边' | '湖北省内'
@@ -108,7 +113,7 @@ export interface OutdoorTrail {
   audioScript: string
 }
 
-export const TOUR_SPOTS: TourSpot[] = [
+const originalSpots: TourSpot[] = [
   {
     id: 'spot-lulin',
     category: '景区',
@@ -731,6 +736,27 @@ export const TOUR_SPOTS: TourSpot[] = [
   },
 ]
 
+function admissionPrices(offer: string) {
+  const pair = offer.match(/原价\s*(\d+(?:\.\d+)?)元[，,、\s]*现价\s*(\d+(?:\.\d+)?)元/)
+  if (pair) return { price: Number(pair[1]), stubPrice: Number(pair[2]) }
+  const ticket = offer.match(/^门票\s*(\d+(?:\.\d+)?)元(?:[；;，,]|$)/)
+  if (ticket) return { price: Number(ticket[1]), stubPrice: Number(ticket[1]) }
+  return {}
+}
+
+export const TOUR_SPOTS = visitorProfiles(
+  originalSpots, ['0205', '0301'],
+  row => originalSpots.find(spot => spot.category === (row.code === '0205' ? '夜市消费' : '景区'))!,
+  (row, spot) => ({
+    badge: row.fields['合作权益'] || spot.badge,
+    ...admissionPrices(row.fields['合作权益'] || ''),
+    summary: row.description || spot.summary, intro: row.description || spot.intro,
+    openHours: row.fields['开市时段'] || row.fields['营业时间'] || spot.openHours,
+    tags: row.fields['景区标签']?.split(/[、,，]/).filter(Boolean) ?? spot.tags,
+  }),
+  { 空山洞: 'spot-kongshan', 京山天沐温泉: 'spot-tianmu' },
+)
+
 const tennisCenter = INITIAL_COURTS.find(court => court.id === 'venue-international')!
 const spring = TOUR_SPOTS.find(spot => spot.id === 'spot-tianmu')!
 const lulin = TOUR_SPOTS.find(spot => spot.id === 'spot-lulin')!
@@ -748,7 +774,7 @@ const yandi: PackageStop = { id: 'yandi', name: '随州炎帝故里', address: '
 const wudang: PackageStop = { id: 'wudang', name: '武当山风景区游客入口', address: '十堰市丹江口市武当路26号', lat: 32.504488, lng: 111.094566 }
 const sanxia: PackageStop = { id: 'sanxia', name: '三峡大坝游客换乘中心', address: '宜昌市夷陵区神女路10号', lat: 30.835108, lng: 111.052482 }
 
-export const TOUR_PACKAGES: TourPackageItem[] = [
+const originalPackages: TourPackageItem[] = [
   {
     id: 'pkg-spa-3d',
     stops: [tennisCenter, spring],
@@ -882,6 +908,22 @@ export const TOUR_PACKAGES: TourPackageItem[] = [
     lng: 113.1135,
     lat: 31.0172,
   },
+]
+
+// Agencies and guides appear as service options within the original local travel offers.
+const localPackage = originalPackages.find(pkg => pkg.scope === '京山本地')!
+export const TOUR_PACKAGES: TourPackageItem[] = [
+  ...originalPackages,
+  ...resourceCatalog.filter(row => row.code === '0308' || row.code === '0310').map(row => {
+    const service = row.fields['服务角色'] || '旅行社服务'
+    return {
+      ...localPackage, id: row.id, resourceId: row.id, title: row.name, badge: row.fields['等级'] || service,
+      subtitle: [service, row.description || row.address || row.region].filter(Boolean).join(' · '),
+      photo: row.image || localPackage.photo,
+      address: row.address || row.region, lng: row.longitude ?? localPackage.lng, lat: row.latitude ?? localPackage.lat,
+      hasLocation: row.longitude !== null, stops: [],
+    }
+  }),
 ]
 
 export interface ReturnRouteNode {

@@ -1,0 +1,285 @@
+{
+  "resource-0301-247": {
+    "name": "京山农场",
+    "address": "荆门市京山市京绿线",
+    "region": "新市街道",
+    "positionGcj02": [
+      113.106369,
+      31.1310338
+    ],
+    "hours": "全年 08:30-18:00开放",
+    "descriptionSha256": "4395228dbf41a95103982b3da3cda907aae40e99cd2d96c7b43747e98b08109d",
+    "reference": {
+      "name": "京山农场",
+      "sequence": 8,
+      "address": "京山市杨集镇双墩村",
+      "town": "杨集镇",
+      "positionWgs84": [
+        112.934979,
+        31.28243
+      ],
+      "precision": "停车场",
+      "source": "百度地图 · 京山农场-地上停车场（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-491": {
+    "name": "鸳鸯溪漂流",
+    "address": "绿林镇厂河村一组9号",
+    "region": "绿林景区",
+    "positionGcj02": [
+      113.0808444,
+      31.3091159
+    ],
+    "hours": "全年 08:30-16:00开放",
+    "descriptionSha256": "19e9969978df71f0cdd1c033372c91321fe16b1bca2e2ebc1a4fb98289532792"
+  },
+  "resource-0301-492": {
+    "name": "美人谷",
+    "address": "荆门市京山市坪客线绿林山风景区",
+    "region": "绿林景区",
+    "positionGcj02": [
+      113.0809016,
+      31.3090915
+    ],
+    "hours": "全年 08:30-16:00开放（16:00停止入园）",
+    "descriptionSha256": "b3baf2609c2fff30f74e1e8d3a9acde6566d74335ffd9480e7be8b6ce5d14535"
+  },
+  "resource-0301-493": {
+    "name": "绿林寨",
+    "address": "湖北省荆门市京山市绿林镇天门观村",
+    "region": "绿林镇",
+    "positionGcj02": [
+      113.6000672,
+      36.2067657
+    ],
+    "hours": "全年 08:30-16:30开放",
+    "descriptionSha256": "0535bb306b2aebe50ba8153e73274726318b531e9704e9e83137a8858069406f"
+  },
+  "resource-0301-494": {
+    "name": "通天峡景区",
+    "address": "029乡道西150米",
+    "region": "绿林景区",
+    "positionGcj02": [
+      113.0377657,
+      30.9734348
+    ],
+    "hours": "全年 08:30-16:00开放（16:00停止入园）、春秋季(3月、4月、9月、10 月、11月) 夏季(5月、6月、7月、8 月) 冬季(12 月、1 月、2月)",
+    "descriptionSha256": "7d19cc504241708050956861ebb6d492d93c938e486e2dddf3fe623a026aa75c"
+  },
+  "resource-0301-495": {
+    "name": "空山洞",
+    "address": "温泉街道温泉路32号",
+    "region": "温泉街道",
+    "positionGcj02": [
+      113.1478795,
+      30.9710052
+    ],
+    "hours": "特殊营业时间：节日 10:00-22:00开放;3月20日-12月31日 周一-周五 14:00-22:00开放;7月20日-12月31日 周六-周日 10:00-22:00开放",
+    "descriptionSha256": "555c5d1ba24192810be31faf33849597f2ba85c9cbec5d22300ae1f4a449f7a5",
+    "reference": {
+      "name": "空山洞景区",
+      "sequence": 10,
+      "address": "钱场镇七宝山村",
+      "town": "钱场镇",
+      "positionWgs84": [
+        113.035062,
+        30.976448
+      ],
+      "precision": "入口",
+      "source": "百度地图 · 空山洞景区-入口售票处（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-496": {
+    "name": "京山天沐温泉",
+    "address": "湖北省荆门市京山市杨集镇双墩村",
+    "region": "杨集镇",
+    "positionGcj02": [
+      112.9427477,
+      31.2814899
+    ],
+    "hours": "全年 09:00-18:00开放",
+    "descriptionSha256": "7db450ed8c99ef1c121a35bac3ab72f748994c15bf2b8b8b7d004858f80a4337",
+    "reference": {
+      "name": "京山天沐温泉",
+      "sequence": 12,
+      "address": "京山市温泉街道汤堰村 5 组（温泉路 32 号）",
+      "town": "温泉街道",
+      "positionWgs84": [
+        113.145502,
+        30.972223
+      ],
+      "precision": "停车场",
+      "source": "京山市已发布充电设施 · 天沐温泉酒店停车场慢充站"
+    }
+  },
+  "resource-0301-497": {
+    "name": "山中小猪亲子农场",
+    "address": "农谷大道西200米",
+    "region": "石龙镇",
+    "positionGcj02": [
+      112.860452,
+      30.9509368
+    ],
+    "hours": "全年 08:30-17:00开放",
+    "descriptionSha256": "ef8c853786e1b98e164192cb4250ffb82bf5d381f9ed6aeada8482e13063b26f"
+  },
+  "resource-0301-498": {
+    "name": "太子山野生动物园",
+    "address": "湖北省荆门市京山市石龙镇太子山",
+    "region": "太子山林场",
+    "positionGcj02": [
+      112.9277206,
+      30.9304978
+    ],
+    "hours": "全年 08:30-17:30开放",
+    "descriptionSha256": "94db6b186b24b5c59d8cf6a4a776b10707bd96fb4f7572063951c0230e01d88d"
+  },
+  "resource-0301-499": {
+    "name": "太子山生态旅游区",
+    "address": "湖北省荆门市京山市石龙镇张湾村",
+    "region": "石龙镇",
+    "positionGcj02": [
+      112.9012536,
+      31.0094298
+    ],
+    "hours": "全年 08:00-18:00开放（18:00停止售票，18:00停止入园）、18:30清园",
+    "descriptionSha256": "c2ab27244e5478e2a00ac2cc6f951e6affb58b1f402133f0e41f5cb8a5c75007",
+    "reference": {
+      "name": "京山市太子山生态旅游区",
+      "sequence": 2,
+      "address": "京山市石龙镇太子山",
+      "town": "石龙镇",
+      "positionWgs84": [
+        112.898835,
+        30.922037
+      ],
+      "precision": "入口",
+      "source": "百度地图 · 太子山生态旅游区-游客服务中心（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-500": {
+    "name": "潼泉湖休闲旅游区",
+    "address": "湖北省荆门市京山市杨树塆东南",
+    "region": "曹武镇",
+    "positionGcj02": [
+      113.2677926,
+      30.9943193
+    ],
+    "hours": "全年 10:00-20:00开放",
+    "descriptionSha256": "ccf1e24743b25bbc52b32aee82588eb7085a5c4d7766b0f8c1f82058464fd25e",
+    "reference": {
+      "name": "京山市潼泉湖休闲旅游区",
+      "sequence": 4,
+      "address": "京山市石龙镇张湾村",
+      "town": "石龙镇",
+      "positionWgs84": [
+        112.895593,
+        31.011922
+      ],
+      "precision": "场所",
+      "source": "百度地图 · 潼泉湖休闲旅游区（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-501": {
+    "name": "花台山景区",
+    "address": "荆门市京山市石龙镇太子山国家森林公园",
+    "region": "石龙镇",
+    "positionGcj02": [
+      112.84727,
+      30.9323908
+    ],
+    "hours": "1/1-12/31 07:30-18:00开放;1/1-12/31 08:00-11:30开放;1/1-12/31 14:00-17:30开放",
+    "descriptionSha256": "7aada857ea4a63af5e869888d3e565b0dfc70ffbaa859896f16daa3f7e4dc61a",
+    "reference": {
+      "name": "京山市花台山景区",
+      "sequence": 3,
+      "address": "京山市曹武镇花台山村",
+      "town": "曹武镇",
+      "positionWgs84": [
+        113.261517,
+        30.996598
+      ],
+      "precision": "入口",
+      "source": "百度地图 · 花台山景区地上停车场-出入口（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-502": {
+    "name": "太子山月季园",
+    "address": "湖北省荆门市京山市石龙镇仙女紫薇园(东南角)",
+    "region": "石龙镇",
+    "positionGcj02": [
+      112.9249084,
+      30.9441334
+    ],
+    "hours": "全年 08:00-17:30开放",
+    "descriptionSha256": "190f981f6ac693f733aeeedf256fe7a21d1d74e1ef27d8742eb62bb8a7ec7a06",
+    "reference": {
+      "name": "京山市太子山月季园",
+      "sequence": 6,
+      "address": "京山市石龙镇太子山林场",
+      "town": "石龙镇",
+      "positionWgs84": [
+        112.843709,
+        30.934007
+      ],
+      "precision": "入口",
+      "source": "百度地图 · 太子山月季园-东门（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0301-503": {
+    "name": "仙女紫薇园（红杉林）",
+    "address": "湖北省荆门市京山市景观大道东侧岭尚山河院内",
+    "region": "景观大道",
+    "positionGcj02": [
+      113.1710035,
+      30.9857919
+    ],
+    "hours": "全年 10:00-23:59开放（23:00停止售票，23:00停止入园）",
+    "descriptionSha256": "ca3e645a1d086e800a1b89ec6e4520d59eea4ac38e54898711daa325481d8491",
+    "reference": {
+      "name": "京山市仙女紫薇园",
+      "sequence": 5,
+      "address": "京山市石龙镇仙女林场东马队",
+      "town": "石龙镇",
+      "positionWgs84": [
+        112.919697,
+        30.94669
+      ],
+      "precision": "停车场",
+      "source": "百度地图 · 仙女紫薇园-东门地上停车场（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0303-566": {
+    "name": "京山玉龙温泉",
+    "address": "窑山小区党群服务中心3-302",
+    "region": "新市大道",
+    "positionGcj02": [
+      null,
+      null
+    ],
+    "hours": "全年 09:00-21:30开放",
+    "descriptionSha256": "d94ecfea4f95ccba22784b9c8200be89a4097ec38e3b57978e9df7d2dbdf98c5",
+    "reference": {
+      "name": "京山玉珑温泉",
+      "sequence": 11,
+      "address": "京山市景观大道东侧领尚山河院内",
+      "town": "永兴街道",
+      "positionWgs84": [
+        113.165011,
+        30.988418
+      ],
+      "precision": "停车场",
+      "source": "百度地图 · 京山玉珑温泉-西侧地上停车场（BD09MC 转 WGS84）"
+    }
+  },
+  "resource-0305-564": {
+    "name": "山中小猪亲子农场",
+    "address": "农谷大道西200米",
+    "region": "石龙镇",
+    "positionGcj02": [
+      null,
+      null
+    ],
+    "hours": "全年 08:30-17:00开放"
+  }
+}

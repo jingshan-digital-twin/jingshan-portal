@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
+import { resourceCatalog } from '../../data/resourceCatalog'
+import { usePortalStore } from '../../store/usePortalStore'
 
 interface Partner {
+  id?: string
   name: string
   gender: string
   service: string
@@ -10,14 +13,26 @@ interface Partner {
   bio?: string
 }
 
-const partners: Partner[] = [
-  { name: '代万琼', gender: '女', service: '城市公交', phone: '15107261786',
+const previousPartners: Partner[] = [
+  { name: '代万琼', gender: '女', service: '城市公交', phone: '151****1786',
     bio: '2022年起在京山市公共交通有限公司担任公交车驾驶员。她会等老年乘客坐稳后再启动车辆，途中也会提醒换座的乘客注意安全，曾多次收到乘客来电表扬。' },
-  { name: '张强', gender: '男', service: '城市公交', phone: '13872640158', example: true },
-  { name: '梁诗明', gender: '男', service: '城市公交', phone: '15707244860', example: true },
-  { name: '陈松', gender: '男', service: '出租车', phone: '15908696004', example: true },
+  { name: '张强', gender: '男', service: '城市公交', phone: '138****0158', example: true },
+  { name: '梁诗明', gender: '男', service: '城市公交', phone: '157****4860', example: true },
+  { name: '陈松', gender: '男', service: '出租车', phone: '159****6004', example: true },
 ]
 
+const drivers = resourceCatalog.filter(row => row.code === '0404')
+const partners: Partner[] = drivers.map(row => {
+  const prior = previousPartners.find(person => person.name === row.name)
+  const type = row.fields['类型']
+  const service = type === '出租' ? '出租车' : type === '公交' ? '城市公交' : type
+  return {
+    ...prior, id: row.id, name: row.name, gender: prior?.gender ?? '', phone: prior?.phone ?? '',
+    service: service || prior?.service || '出行服务', bio: row.description || prior?.bio,
+  }
+})
+partners.push(...previousPartners.filter(person => !drivers.some(row => row.name === person.name)))
+const { state } = usePortalStore()
 const selected = ref<Partner>()
 const dialog = ref<HTMLDialogElement>()
 const feedback = ref('')
@@ -30,10 +45,18 @@ function showPartner(partner: Partner) {
 }
 
 function displayPhone(phone: string) {
-  return [phone.slice(0, 3), phone.slice(3, 7), phone.slice(7)].join(' ')
+  return phone ? [phone.slice(0, 3), phone.slice(3, 7), phone.slice(7)].join(' ') : '暂未提供'
 }
 
 const copiedPhone = ref('')
+watch(() => state.moduleQuery, async query => {
+  const id = new URLSearchParams(query).get('driver')
+  const person = id && partners.find(p => p.id === id)
+  if (person) {
+    await nextTick()
+    showPartner(person)
+  }
+}, { immediate: true })
 async function copyPhone(phone: string) {
   copiedPhone.value = phone
   try {
@@ -49,7 +72,7 @@ async function copyPhone(phone: string) {
   <section class="partners">
     <header class="section-heading"><h2>优质出行官</h2><span>{{ partners.length }} 位伙伴</span></header>
     <div class="partner-layout">
-      <article v-for="person in partners" :key="person.phone" class="partner-card">
+      <article v-for="person in partners" :key="person.id || person.name" class="partner-card">
         <div class="identity">
           <span class="service-badge">
             <span aria-hidden="true">{{ person.service === '出租车' ? '🚕' : '🚌' }}</span>
@@ -66,7 +89,7 @@ async function copyPhone(phone: string) {
           <button v-if="person.example" type="button" class="call" @click="copyPhone(person.phone)">
             {{ copiedPhone === person.phone && feedback === '号码已复制' ? '已复制' : '复制号码' }}
           </button>
-          <a v-else class="call" :href="'tel:' + person.phone">电话联系</a>
+          <button v-else type="button" class="call" disabled>电话联系</button>
         </div>
         <small v-if="copiedPhone === person.phone && feedback" role="status" :class="{ 'sr-only': feedback === '号码已复制' }">{{ feedback }}</small>
       </article>
@@ -82,8 +105,8 @@ async function copyPhone(phone: string) {
         <h4>联系电话</h4>
         <p class="number">{{ displayPhone(selected.phone) }}</p>
         <div class="contact-actions">
-          <button class="btn-ghost" @click="copyPhone(selected.phone)">复制号码</button>
-          <a v-if="!selected.example" class="call" :href="'tel:' + selected.phone">电话联系</a>
+          <button class="btn-ghost" :disabled="!selected.phone" @click="copyPhone(selected.phone)">复制号码</button>
+          <button v-if="!selected.example" type="button" class="call" disabled>电话联系</button>
         </div>
         <small role="status">{{ feedback }}</small>
       </div>

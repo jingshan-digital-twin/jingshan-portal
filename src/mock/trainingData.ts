@@ -1,3 +1,4 @@
+import { resourceCatalog, resourceCategoryLabel } from '../data/resourceCatalog'
 import type { LightboxPayload } from '../types/portal'
 
 export interface CampProgram {
@@ -36,6 +37,7 @@ export interface ClubReview {
 }
 
 export interface TennisClub {
+  category?: string
   id: string
   name: string
   badge: string
@@ -211,7 +213,7 @@ export const CAMP_PROGRAMS: CampProgram[] = [
   },
 ]
 
-export const INITIAL_CLUBS: TennisClub[] = [
+const originalClubs: TennisClub[] = [
   {
     id: 'club-jingcai',
     name: '京彩网球俱乐部（室内空调旗舰馆）',
@@ -284,6 +286,19 @@ export const INITIAL_CLUBS: TennisClub[] = [
     ],
   },
 ]
+
+const clubRecords = resourceCatalog.filter(row => row.code === '0106' || row.code === '0107')
+export const INITIAL_CLUBS: TennisClub[] = clubRecords.map((row, i) => {
+  const base = originalClubs.find(c => c.name === row.name) ?? originalClubs[i % originalClubs.length]!
+  return {
+    ...base, id: row.id, name: row.name, category: resourceCategoryLabel(row.code),
+    photo: row.image || base.photo, address: row.address || base.address,
+    lng: row.longitude ?? base.lng, lat: row.latitude ?? base.lat,
+    courtsInfo: row.fields['场地情况'] || base.courtsInfo,
+    intro: row.description || base.intro, badge: resourceCategoryLabel(row.code),
+  }
+})
+INITIAL_CLUBS.push(...originalClubs.filter(club => !clubRecords.some(r => r.name === club.name)))
 
 export const INITIAL_YOUTH_TOURNAMENTS: YouthTournament[] = [
   {
@@ -463,5 +478,43 @@ export function rehabDetail(center: RehabCenter): LightboxPayload {
       desc: '专业康复师一对一评估与赛后放松理疗',
     })),
     reviews: [center.quote],
+  }
+}
+
+export function clubDetail(club: TennisClub): LightboxPayload {
+  const minPrice = Math.min(...club.courses.map((c) => c.memberPrice))
+  return {
+    resourceId: club.id.startsWith('resource-') ? club.id : undefined,
+    title: club.name,
+    category: club.category ?? '官方认证网球俱乐部',
+    photo: club.photo,
+    rating: club.rating,
+    reviewCount: club.reviewCount,
+    subtitle: `${club.badge} ｜ ${club.courtsInfo} · ${club.coachCount}位教练`,
+    intro: `${club.intro} 场馆配置：${club.courtsInfo}，配备 ${club.coachCount} 位官方认证专业教练。咨询电话：${club.phone}。`,
+    openHours: '08:00 – 22:00',
+    priceInfo: `课程 ¥${minPrice} 起`,
+    priceNum: minPrice,
+    priceUnit: ' / 期起',
+    actionKind: 'club',
+    orderCategory: '课程',
+    phone: club.phone,
+    address: club.address,
+    lng: club.lng,
+    lat: club.lat,
+    tags: club.tags,
+    hotItemsTitle: '🎓 俱乐部在售精品课程',
+    hotItems: club.courses.map((c) => ({
+      name: c.name,
+      price: `会员价 ¥${c.memberPrice}`,
+      tag: `${c.tag} · ${c.lessons}`,
+      desc: `门市价 ¥${c.price}，含场地与基础装备体验`,
+    })),
+    reviews: club.reviews.map((r) => ({
+      user: r.user,
+      score: r.score,
+      date: r.date,
+      content: r.content,
+    })),
   }
 }

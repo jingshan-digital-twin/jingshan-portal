@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { featuredRestaurantCards } from '../../data/restaurantCatalog'
 import { computed, ref } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import eventNews from '../../data/news.json'
@@ -49,7 +50,7 @@ const visibleNews = computed(() => {
   return eventNews.slice(start, start + newsPageSize)
 })
 
-const hotRestaurants = [
+const hotRestaurants = featuredRestaurantCards([
   {
     name: '桥米公馆 · 京山非遗特色鄂菜',
     photo: '/images/storefronts/qiaomi-restaurant.webp',
@@ -86,31 +87,12 @@ const hotRestaurants = [
     lng: 113.1135,
     lat: 31.0172,
   },
-]
+])
 
 const hotHotels = computed(() => HOTEL_PROFILES.slice(0, 3))
 
 function openRestaurantMenu(r: (typeof hotRestaurants)[number]) {
-  openPhoto({
-    title: r.name,
-    category: '京网推荐美食详情',
-    photo: r.photo,
-    rating: r.rating,
-    subtitle: `${r.badge} ｜ ${r.dist}`,
-    intro: `${r.name}为「京山网球」官方认证联盟餐饮，招牌推荐：${r.summary}。出示订场/参赛电子票根进店扫码即享专属折扣。`,
-    openHours: '10:30 – 21:30',
-    priceInfo: `人均 ¥${r.avg} · 票根专享优惠`,
-    priceNum: r.avg,
-    priceUnit: ' / 人均',
-    distance: r.dist,
-    driveMin: '约 6 分钟',
-    address: r.address,
-    lng: r.lng,
-    lat: r.lat,
-    actionKind: 'restaurant',
-    tags: [r.badge, '网球联盟商家', '明厨亮灶A级食安'],
-    reviews: [],
-  })
+  openDetailPage({ kind: 'restaurant', restaurantId: r.id })
 }
 
 function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
@@ -124,9 +106,9 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
       <figure class="card overview-film">
         <video
           class="overview-film-player"
-          src="/videos/jingshan.mp4"
+          src="/videos/jingshan-c-position.mp4"
           poster="/images/hero.jpg"
-          aria-label="生态京山城市宣传片"
+          aria-label="京山网球宣传片《与京山C位相遇》"
           autoplay
           muted
           playsinline
@@ -134,7 +116,6 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           controls
           preload="metadata"
         ></video>
-        <figcaption>以球塑城、以赛兴业：欢迎来到生态京山</figcaption>
       </figure>
 
       <section class="card card-pad event-news" aria-labelledby="event-news-heading">
@@ -239,7 +220,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
         <div class="home-mini-list">
           <div
             v-for="r in hotRestaurants"
-            :key="r.name"
+            :key="r.id"
             class="home-mini-item"
             @click="openRestaurantMenu(r)"
           >
@@ -366,17 +347,6 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.overview-film figcaption {
-  position: absolute;
-  bottom: 64px;
-  left: 24px;
-  right: 24px;
-  color: #fff;
-  font-size: 23px;
-  font-weight: 900;
-  text-shadow: 0 1px 6px #071d16;
-  pointer-events: none;
 }
 .event-news ul {
   display: grid;

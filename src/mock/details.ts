@@ -1,4 +1,5 @@
 import type { CinemaMovie, HotelProfile, LiveMatch, ProductItem } from '../types/portal'
+import { visitorProfiles } from '../data/visitorProfiles'
 
 export const ENRICHED_MATCHES: LiveMatch[] = [
   {
@@ -111,7 +112,7 @@ export const ENRICHED_MATCHES: LiveMatch[] = [
   },
 ]
 
-export const HOTEL_PROFILES: HotelProfile[] = [
+const originalHotels: HotelProfile[] = [
   {
     id: 'hotel-apt-1',
     category: '公寓',
@@ -280,6 +281,24 @@ export const HOTEL_PROFILES: HotelProfile[] = [
     ],
   },
 ]
+
+export const HOTEL_PROFILES = visitorProfiles(
+  originalHotels, ['0202', '0203', '0204'],
+  row => originalHotels.find(h => h.category === ({ '0203': '民宿', '0204': '公寓' }[row.code] ?? '赛事优惠'))!,
+  (row, hotel) => {
+    const benefit = row.fields['合作权益']
+    const rate = benefit?.match(/^门市价([1-9](?:\.\d+)?)折$/)
+    return {
+      badge: row.fields['类型'] || hotel.badge,
+      subBadge: benefit || row.fields['营业时间'] || hotel.subBadge,
+      intro: row.description || hotel.intro,
+      rooms: rate ? hotel.rooms.map(room => ({
+        ...room, eventPrice: Math.round(room.originalPrice * Number(rate[1]) * 10) / 100,
+      })) : hotel.rooms,
+      policies: row.fields['营业时间'] ? [`营业时间 ${row.fields['营业时间']}`, ...hotel.policies] : hotel.policies,
+    }
+  },
+)
 
 export const PRODUCT_CATALOG: ProductItem[] = [
   {

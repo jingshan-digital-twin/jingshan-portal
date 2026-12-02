@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import { entertainmentDetail } from '../../data/visitorDetail'
 import { ENTERTAINMENT_ITEMS } from '../../mock/data'
 import { CINEMA_MOVIES } from '../../mock/details'
 import { usePortalStore } from '../../store/usePortalStore'
 
-const { openPhoto, openCinemaDetail, openNavigation } = usePortalStore()
+const { openDetailPage, openPhoto, openCinemaDetail, openNavigation } = usePortalStore()
 const PAGE_SIZE = 8
-const entCategory = ref<'全部' | '农庄' | '采摘' | '亲子' | '康养' | 'KTV/电影'>('全部')
+const entCategory = ref<'全部' | '农庄' | '采摘' | '亲子' | '康养' | 'KTV/电影' | '上网服务'>('全部')
 const entScene = ref<'全部' | '亲子家庭' | '赛后放松' | '好友聚会'>('全部')
 const entBudget = ref<'全部' | '80以下' | '80-150' | '150以上'>('全部')
 const entSort = ref<'default' | 'rating' | 'price'>('default')
@@ -32,30 +33,13 @@ function resetEntFilters() {
 }
 
 function openEntDetail(e: (typeof ENTERTAINMENT_ITEMS)[number]) {
-  if (e.id === 'ent-6') {
-    openCinemaDetail()
-    return
-  }
-  openPhoto({
-    title: e.name,
-    category: `${e.cat} · 点位详情`,
-    photo: e.photo,
-    rating: e.rating,
-    subtitle: `${e.dist} ｜ ${e.desc}`,
-    intro: e.intro,
-    openHours: e.openHours,
-    priceInfo: e.price,
-    distance: e.dist,
-    driveMin: e.driveMin,
-    address: e.address,
-    lng: e.lng,
-    lat: e.lat,
-    actionKind: 'entertainment',
-    tags: e.tags,
-    hotItemsTitle: '🔥 热门必体验项目与消费参考',
-    hotItems: e.hotItems,
-    reviews: e.detailedReviews.length ? e.detailedReviews : [e.quote],
-  })
+  if (e.id === 'ent-6') openCinemaDetail()
+  else if (e.resourceId) openDetailPage({ kind: 'resource', resourceId: e.resourceId })
+  else openPhoto(entertainmentDetail(e))
+}
+
+function isCinema(e: (typeof ENTERTAINMENT_ITEMS)[number]) {
+  return e.id === 'ent-6' || e.cat === '影院'
 }
 
 const visibleItems = computed(() => {
@@ -123,6 +107,7 @@ watch(visibleItems, () => {
             <option value="亲子">亲子</option>
             <option value="康养">康养 / 温泉</option>
             <option value="KTV/电影">KTV / 电影</option>
+            <option v-if="ENTERTAINMENT_ITEMS.some(item => item.catKey === '上网服务')" value="上网服务">上网服务</option>
           </select>
         </label>
 
@@ -168,7 +153,7 @@ watch(visibleItems, () => {
         :key="e.id"
         class="card"
         style="display: grid; grid-template-columns: 256px 1fr; overflow: hidden"
-        :style="e.id === 'ent-6' ? 'border: 2px solid #6f42c1' : ''"
+        :style="isCinema(e) ? 'border: 2px solid #6f42c1' : ''"
       >
         <div
           class="photo-box"
@@ -196,9 +181,9 @@ watch(visibleItems, () => {
           </div>
 
           <div
-            v-if="e.id === 'ent-6'"
+            v-if="isCinema(e)"
             style="background: #f6f1fc; border: 1px solid #dfd1f5; border-radius: 0; padding: 9px 12px; font-size: 13.5px; color: #4b238a; margin: 10px 0; cursor: pointer"
-            @click="openCinemaDetail()"
+            @click="openEntDetail(e)"
           >
             <strong>🎬 今日热映：</strong>{{ CINEMA_MOVIES.map((m) => `《${m.title}》`).join(' / ') }}
           </div>
@@ -207,9 +192,9 @@ watch(visibleItems, () => {
             <span class="price" style="font-size: 20px">{{ cardPrice(e.price) }}</span>
             <div class="flex-row" style="gap: 8px">
               <button
-                v-if="e.id === 'ent-6'"
+                v-if="isCinema(e)"
                 class="btn-orange"
-                @click="openCinemaDetail()"
+                @click="openEntDetail(e)"
               >
                 🎬 排片与选座
               </button>
@@ -222,6 +207,7 @@ watch(visibleItems, () => {
               </button>
               <button
                 class="btn-primary"
+                :disabled="e.hasLocation === false"
                 @click="
                   openNavigation({
                     placeName: e.name,

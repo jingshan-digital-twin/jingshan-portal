@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue'
+import { isCourtHourOpen } from '../../data/sportResources'
 import MapResultsLayout from '../../components/MapResultsLayout.vue'
 import MultiSelectDropdown from '../../components/MultiSelectDropdown.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -56,7 +57,7 @@ const activeRadius = computed<RadiusOption>({
 })
 
 // ===== 场地预约多维筛选 =====
-const venueKeyword = ref(state.courts.find(venue => venue.id === initialQuery.get('venue'))?.name ?? '')
+const venueKeyword = ref(state.courts.find(venue => venue.id === initialQuery.get('venue'))?.name ?? initialQuery.get('q') ?? '')
 const courtDates = getCourtBookingDates()
 const selectedCourtDate = ref((courtDates.find(day => day.iso === initialQuery.get('date')) ?? courtDates[0]!).iso)
 const initialPeriod = initialQuery.get('period')
@@ -67,7 +68,8 @@ const venueSort = ref<'distance' | 'price' | 'rating' | 'slots'>('distance')
 const selectedEnv = ref<'全部' | '室内' | '室外' | '风雨棚'>('全部')
 const onlyBookable = ref(true)
 const selectedVenueAmenities = ref<string[]>([])
-const surfaces: ('全部' | '硬地' | '红土' | '室内风雨' | '匹克球')[] = ['全部', '硬地', '红土', '室内风雨', '匹克球']
+const surfaces = [...new Set(['全部', '硬地', '红土', '室内风雨', '匹克球', ...state.courts.flatMap(v => v.surfaces)])]
+const regions = [...new Set(state.courts.map(v => v.region))]
 const venueAmenityOptions = ['免费停车', '有充电桩', '有空调', '灯光夜场']
 
 const hasActiveCourtFilters = computed(
@@ -94,7 +96,7 @@ function getVenueAvailableCount(venueId: string, dateIso: string, period: '全�
   let count = 0
   for (const ct of venue.courts) {
     for (const h of hours) {
-      if (!state.bookedCourtKeys.includes(`${venueId}|${dateIso}|${ct.id}|${h}`)) count++
+      if (isCourtHourOpen(ct, h) && !state.bookedCourtKeys.includes(`${venueId}|${dateIso}|${ct.id}|${h}`)) count++
     }
   }
   return count
@@ -108,7 +110,7 @@ function getVenuePreviewHours(venueId: string) {
   return sample.map((h) => {
     const isNight = Number(h.split(':')[0]) >= 18
     const freeCourts = venue.courts.filter(
-      (ct) => !state.bookedCourtKeys.includes(`${venueId}|${selectedCourtDate.value}|${ct.id}|${h}`),
+      (ct) => isCourtHourOpen(ct, h) && !state.bookedCourtKeys.includes(`${venueId}|${selectedCourtDate.value}|${ct.id}|${h}`),
     )
     const firstCourt = freeCourts[0] ?? venue.courts[0]!
     const rawPrice = isNight ? firstCourt.nightPrice : firstCourt.dayPrice
@@ -127,7 +129,7 @@ function getVenuePreviewHours(venueId: string) {
 const filteredCourts = computed(() => {
   const q = venueKeyword.value.trim().toLowerCase()
   const list = state.courts.filter((c) => {
-    const okQ = !q || c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q) || c.region.includes(q)
+    const okQ = !q || c.name.toLowerCase().includes(q) || c.address.toLowerCase().includes(q) || c.region.includes(q) || c.courts.some(court => court.name.toLowerCase().includes(q))
     const okSurface = state.courtSurfaceFilter === '全部' || c.surfaces.includes(state.courtSurfaceFilter)
     const okRegion = state.courtRegionFilter === '全部' || c.region === state.courtRegionFilter
     const okEnv = selectedEnv.value === '全部' || c.envs.includes(selectedEnv.value)
@@ -177,13 +179,12 @@ function isCourtHourBooked(venueId: string, courtId: string, hour: string): bool
 }
 
 function openQuickCourtBooking(venue: CourtVenue, court?: CourtUnit, slotHour?: string) {
-  const targetCourt = court ?? venue.courts[0]
-  if (!targetCourt) return
   const periodHours = getPeriodHours(courtTimePeriod.value)
-  const targetHour =
-    slotHour ??
-    periodHours.find((h) => !isCourtHourBooked(venue.id, targetCourt.id, h)) ??
-    '16:00'
+  const hours = slotHour ? [slotHour] : periodHours
+  const available = (c: CourtUnit, h: string) => isCourtHourOpen(c, h) && !isCourtHourBooked(venue.id, c.id, h)
+  const targetCourt = court ?? venue.courts.find(c => hours.some(h => available(c, h)))
+  const targetHour = targetCourt && hours.find(h => available(targetCourt, h))
+  if (!targetCourt || !targetHour) return openVenueDetail(venue.id, { date: selectedCourtDate.value })
   const isNight = Number(targetHour.split(':')[0]) >= 18
   const rawPrice = isNight ? targetCourt.nightPrice : targetCourt.dayPrice
   openBookingModal({
@@ -236,7 +237,7 @@ watch([selectedVenue, activeRadius, mapPoiCategory], () => {
 
 const courtMapItems = computed(() => filteredCourts.value.map((venue) => ({
   id: venue.id,
-  title: venue.name.split('（')[0] ?? venue.name,
+  title: venue.name,
   photo: venue.photo,
   rating: String(venue.rating),
   description: `${venue.distanceKm}km`,
@@ -279,7 +280,7 @@ const rehabRadiusMeters = 1000
 const nearbyRehabCenters = computed(() => {
   const venue = state.courts.find((court) => court.id === rehabVenueId.value)
   if (!venue) return []
-  const venueName = venue.name.split('（')[0]
+  const venueName = venue.name
   return REHAB_CENTERS.map((center) => {
     const meters = haversineMeters(venue.lat, venue.lng, center.lat, center.lng)
     return { ...center, meters, minPrice: Math.min(...center.services.map(service => service.price)), distance: `距${venueName}直线约 ${formatDistanceMeters(meters)}` }
@@ -410,7 +411,7 @@ function submitNewGame() {
   publishMatchmakingGame({
     title: publishForm.title.trim(),
     venueId: venue.id,
-    venueName: venue.name.split('（')[0] ?? venue.name,
+    venueName: venue.name,
     region: venue.region,
     distanceKm: venue.distanceKm,
     date: publishForm.date,
@@ -498,9 +499,7 @@ function submitNewGame() {
             <span class="dd-field-label">所属区域</span>
             <select v-model="state.courtRegionFilter" class="dd-select" :class="{ active: state.courtRegionFilter !== '全部' }">
               <option value="全部">全部区域</option>
-              <option value="温泉街道">温泉街道</option>
-              <option value="新市街道">新市街道</option>
-              <option value="永兴街道">永兴街道</option>
+              <option v-for="region in regions" :key="region" :value="region">{{ region }}</option>
             </select>
           </label>
 
@@ -582,7 +581,7 @@ function submitNewGame() {
           <div v-if="selectedVenue" class="court-map-head">
             <div class="court-map-head-info">
               <strong class="court-map-title">
-                📍 {{ selectedVenue.name.split('（')[0] ?? selectedVenue.name }}
+                📍 {{ selectedVenue.name }}
               </strong>
               <button
                 type="button"

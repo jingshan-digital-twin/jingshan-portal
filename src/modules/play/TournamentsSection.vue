@@ -95,6 +95,10 @@ function openTournament(t: PortalTournament, tab: typeof activeDetailTab.value =
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const initialEvent = new URLSearchParams(window.location.search).get('event')
+const linkedEvent = initialEvent && PORTAL_TOURNAMENTS.find(event => event.id === initialEvent || event.resourceId === initialEvent)
+if (linkedEvent) openTournament(linkedEvent)
+
 function backToList() {
   selectedTournamentId.value = null
 }

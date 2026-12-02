@@ -91,8 +91,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             <div style="font-size: 13.5px; color: var(--ink-2); margin-top: 5px">同步网球记实时比分与赛期交通指引</div>
           </div>
           <div style="background: #fff6f2; border: 1px solid #ffd5c2; border-radius: 0; padding: 14px">
-            <strong style="font-size: 15px; color: var(--accent)">🏠 购房直减 5 万元</strong>
-            <div style="font-size: 13.5px; color: var(--ink-2); margin-top: 5px">市房管局联合品质楼盘凭凭证直减</div>
+            <strong style="font-size: 15px; color: var(--accent)">🏠 购房补贴 · 5 万元</strong>
+            <div style="font-size: 13.5px; color: var(--ink-2); margin-top: 5px">保存后可在个人中心查看活动信息</div>
           </div>
           <div style="background: #eef5ff; border: 1px solid #c9defc; border-radius: 0; padding: 14px">
             <strong style="font-size: 15px; color: var(--blue)">🎫 联盟商家 85 折</strong>
@@ -107,7 +107,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           </label>
           <div class="flex-row">
             <button type="button" class="btn-ghost" @click="handleClose">暂不查看</button>
-            <button type="button" class="btn-ghost" @click="goHomeSubsidy">领取购房补贴</button>
+            <button type="button" class="btn-ghost" @click="goHomeSubsidy">{{ state.claimedHomeSubsidy ? '已保存补贴信息' : '保存购房补贴信息' }}</button>
             <button type="button" class="btn-orange" @click="goLiveScore">查看赛况与订场</button>
           </div>
         </div>

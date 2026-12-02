@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { packageDetail } from '../../data/visitorDetail'
 import PlacePhotoAlbum from '../../components/PlacePhotoAlbum.vue'
 import { placeAlbum } from '../../mock/photoAlbums'
 import StarText from '../../components/StarText.vue'
@@ -195,35 +196,7 @@ function openSpotDetail(spot: (typeof TOUR_SPOTS)[number]) {
 }
 
 function openPackageDetail(pkg: (typeof TOUR_PACKAGES)[number]) {
-  openPhoto({
-    title: pkg.title,
-    category: `网旅套餐 · ${pkg.scope}`,
-    photo: pkg.photo,
-    rating: pkg.rating,
-    subtitle: `${pkg.scope} ｜ ${pkg.duration} ｜ ${pkg.subtitle}`,
-    intro: `${pkg.title}（${pkg.duration}）：${pkg.subtitle}。套餐包含：${pkg.includes.join('、')}。由京山市文旅局认证持证旅行社提供全程标准化履约保障。`,
-    openHours: `天天发团 · ${pkg.duration}`,
-    priceInfo: `¥${pkg.price}/人起`,
-    priceNum: pkg.price,
-    priceUnit: ' / 人起',
-    distance: pkg.scope,
-    driveMin: pkg.duration,
-    address: pkg.address,
-    lng: pkg.lng,
-    lat: pkg.lat,
-    actionKind: 'package',
-    packageId: pkg.id,
-    packageSelection: { date: pkgDate.value, people: isBookingQuantity(pkgPeople.value) ? pkgPeople.value : '' },
-    tags: pkg.includes,
-    highlights: pkg.highlights,
-    hotItemsTitle: '✨ 套餐核心权益与行程亮点',
-    hotItems: pkg.highlights.map((h, i) => ({
-      name: `行程亮点 ${i + 1}`,
-      tag: '已含在套餐内',
-      desc: h,
-    })),
-    reviews: [],
-  })
+  openPhoto(packageDetail(pkg, { date: pkgDate.value, people: isBookingQuantity(pkgPeople.value) ? pkgPeople.value : '' }))
 }
 
 // 4. 网球文旅专线 & 骑行徒步
@@ -520,6 +493,7 @@ const visibleTrails = computed(() =>
                     class="btn-ghost"
                     style="padding: 6px 10px; font-size: 13px"
                     title="导航"
+                    :disabled="spot.hasLocation === false"
                     @click="
                       openNavigation({
                         placeName: spot.name,
@@ -620,6 +594,7 @@ const visibleTrails = computed(() =>
               <div class="flex-row" style="gap: 8px">
                 <button
                   class="btn-ghost"
+                  :disabled="pkg.hasLocation === false"
                   @click="openNavigation({ placeName: pkg.title, address: pkg.address, lng: pkg.lng, lat: pkg.lat, distance: pkg.scope, driveMin: pkg.duration, tip: pkg.highlights.join('；') })"
                 >
                   🧭 导航

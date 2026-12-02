@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { restaurantCatalog, featuredRestaurantCards } from '../data/restaurantCatalog'
+import { resourceCatalog } from '../data/resourceCatalog'
+import { courtCodes } from '../data/sportResources'
 import { computed } from 'vue'
 import { ENTERTAINMENT_ITEMS, TOUR_ROUTES } from '../mock/data'
 import { HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
@@ -12,6 +15,7 @@ const {
   switchModule,
   openModuleInNewWindow,
   openPhoto,
+  openDetailPage,
   openHotelDetail,
   openProductDetail,
   openVenueDetail,
@@ -24,12 +28,13 @@ const {
 
 const currentMeta = computed(() => getModuleMeta(state.activeModule))
 
+const courtCount = resourceCatalog.filter(row => courtCodes.includes(row.code)).length || 356
 const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
   1: [],
-  2: ['全市356片球场', '今日84片可约', `实时${state.liveMatches.length}场焦点赛`],
+  2: [`全市${courtCount}片球场`, '今日84片可约', `实时${state.liveMatches.length}场焦点赛`],
   3: ['3大旅游圈层', '配智能语音导览', '持证社保障'],
-  4: ['79家联盟餐饮', '打球票根85折', '夜市夜宵'],
-  5: ['6家精选住宿', '百套短长租公寓', '购房直减¥50,000'],
+  4: [`${restaurantCatalog.length}家餐饮门店`, '打球票根85折', '夜市夜宵'],
+  5: [`${HOTEL_PROFILES.length}家精选住宿`, '百套短长租公寓', '购房直减¥50,000'],
   6: ['赛期限行避堵', `P1车位剩${state.parkingLots[0]?.remain ?? 84}`, `超充桩闲${state.parkingLots[1]?.remain ?? 14}`],
   7: ['产地直发包邮', '积分100分=¥10', '票根满150减30'],
   8: ['6大娱乐品类', '天沐温泉立减¥60', 'IMAX在线选座'],
@@ -79,7 +84,7 @@ const overviewThemes = [
   },
 ]
 
-const hotRestaurants = [
+const hotRestaurants = featuredRestaurantCards([
   {
     name: '桥米公馆 · 京山非遗特色鄂菜',
     photo: '/images/storefronts/qiaomi-restaurant.webp',
@@ -119,7 +124,7 @@ const hotRestaurants = [
     lng: 113.1135,
     lat: 31.0172,
   },
-]
+])
 
 const hotHotels = computed(() => HOTEL_PROFILES.slice(0, 3))
 const hotProducts = computed(() => PRODUCT_CATALOG.slice(0, 4))
@@ -180,26 +185,7 @@ function openCurrentFullPage() {
 }
 
 function openRestaurantDetail(r: (typeof hotRestaurants)[number]) {
-  openPhoto({
-    title: r.name,
-    category: '京网推荐美食详情',
-    photo: r.photo,
-    rating: r.rating,
-    subtitle: `${r.badge} ｜ ${r.dist}`,
-    intro: `${r.name}为「京山网球」官方认证联盟餐饮，招牌推荐：${r.summary}。出示订场/参赛电子票根进店扫码即享专属折扣并累计京网积分。`,
-    openHours: '10:30 – 21:30',
-    priceInfo: `人均 ¥${r.avg} · 票根专享优惠`,
-    priceNum: r.avg,
-    priceUnit: ' / 人均',
-    distance: r.dist,
-    driveMin: '约 6 分钟',
-    address: r.address,
-    lng: r.lng,
-    lat: r.lat,
-    actionKind: 'restaurant',
-    tags: [r.badge, '网球联盟商家', '明厨亮灶A级食安', '免费停车'],
-    reviews: [r.quote],
-  })
+  openDetailPage({ kind: 'restaurant', restaurantId: r.id })
 }
 
 function openTourRouteDetail(route: (typeof TOUR_ROUTES)[number]) {
@@ -299,12 +285,12 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
             <div
               class="photo-box"
               style="height: 256px"
-              @click="openActionModal({ type: 'video', title: '《中国网球之城 · 生态京山》官方城市宣传片', duration: '02:15' })"
+              @click="openActionModal({ type: 'video', title: '京山网球宣传片《与京山C位相遇》', src: '/videos/jingshan-c-position.mp4', duration: '07:08' })"
             >
               <img src="/images/hero.jpg" alt="京山网球城市名片宣传片" />
-              <div class="badge-tl"><span class="live-dot" />官方城市宣传片 · 02:15</div>
+              <div class="badge-tl"><span class="live-dot" />官方城市宣传片 · 07:08</div>
               <div class="summary-hero-overlay">
-                <div style="font-size: 22px; font-weight: 900; margin-bottom: 8px">以球塑城、以赛兴业：欢迎来到生态京山</div>
+                <div style="font-size: 22px; font-weight: 900; margin-bottom: 8px">京山网球宣传片《与京山C位相遇》</div>
                 <div class="flex-between">
                   <span style="font-size: 14px; color: rgba(255, 255, 255, 0.9)">
                     全市 356 片标准网球场 · 电子票根享 79 家联盟商家特惠
@@ -313,7 +299,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
                     <button
                       class="btn-orange"
                       style="padding: 7px 15px"
-                      @click.stop="openActionModal({ type: 'video', title: '《中国网球之城 · 生态京山》官方城市宣传片', duration: '02:15' })"
+                      @click.stop="openActionModal({ type: 'video', title: '京山网球宣传片《与京山C位相遇》', src: '/videos/jingshan-c-position.mp4', duration: '07:08' })"
                     >
                       ▶ 宣传片
                     </button>
@@ -333,11 +319,11 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div style="display: flex; flex-direction: column; gap: 12px; min-height: 256px">
             <div class="popup-preview" style="padding: 14px 18px">
               <div class="flex-between" style="margin-bottom: 6px">
-                <span class="tag orange">市房管局惠民政策</span>
+                <span class="tag orange">赛事安居活动</span>
                 <button class="home-more-link" @click="switchModule(5)">查看详情</button>
               </div>
               <div style="font-size: 16.5px; font-weight: 900; color: #472500">
-                🏠 网球公开赛期间购房直减 ¥50,000
+                🏠 购房补贴 ¥50,000
               </div>
             </div>
 
@@ -496,14 +482,14 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
           <div>
             <strong style="font-size: 14px">🎫 打球电子票根（{{ state.ticketStubCode }}）· 吃美食直享 85 折</strong>
             <div style="font-size: 11.5px; color: rgba(255, 255, 255, 0.82)">
-              全市 79 家网球联盟餐饮支持票根核销满减，包厢与夜市桌位可在线预约
+              全市网球联盟餐饮支持票根核销满减，包厢与夜市桌位可在线预约
             </div>
           </div>
           <button class="btn-orange" @click="openActionModal({ type: 'stub', code: state.ticketStubCode })">出示电子票根</button>
         </div>
 
         <div class="grid-3 summary-stretch-grid">
-          <div v-for="r in hotRestaurants" :key="r.name" class="card home-hot-card summary-fill-card">
+          <div v-for="r in hotRestaurants" :key="r.id" class="card home-hot-card summary-fill-card">
             <div class="photo-box" style="height: 196px" @click="openRestaurantDetail(r)">
               <img :src="r.photo" :alt="r.name" />
             </div>
@@ -527,9 +513,9 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
       <!-- 05 住 · 住宿服务摘要 -->
       <div v-else-if="state.activeModule === 5" class="summary-view-col">
         <div class="promo-banner" style="flex-shrink: 0">
-          <strong style="font-size: 16.5px; color: #542600">🏠 京山市房管局重磅活动：赛事期间购房直减 ¥50,000</strong>
+          <strong style="font-size: 16.5px; color: #542600">🏠 赛事安居活动 · 购房补贴 ¥50,000</strong>
           <button class="btn-orange" @click="claimHomeSubsidy">
-            {{ state.claimedHomeSubsidy ? '✅ 已领5万补贴券' : '领取5万购房补贴券' }}
+            {{ state.claimedHomeSubsidy ? '已保存补贴信息' : '保存购房补贴信息' }}
           </button>
         </div>
 

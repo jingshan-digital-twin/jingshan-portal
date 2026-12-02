@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import PortalSearch from './PortalSearch.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { accountPlayers } from '../store/playerRoster'
 import { PORTAL_ACCOUNTS, usePortalStore } from '../store/usePortalStore'
 
-const { state, players, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage, handleSearch } =
+const { state, players, currentAccount, switchAccount, memberTier, switchModule, navigateToModulePage } =
   usePortalStore()
+const searchPanel = ref<InstanceType<typeof PortalSearch>>()
 
 const emit = defineEmits<{ logout: [] }>()
 
@@ -70,7 +72,7 @@ onUnmounted(() => {
           v-model="state.searchQuery"
           type="text"
           placeholder="搜索球场、赛事、酒店、美食或文旅线路…"
-          @keyup.enter="handleSearch"
+          @keyup.enter="searchPanel?.search()"
         />
         <button
           v-if="state.searchQuery"
@@ -82,8 +84,9 @@ onUnmounted(() => {
         >
           ×
         </button>
-        <button type="button" class="search-btn" @click="handleSearch">搜索</button>
+        <button type="button" class="search-btn" @click="searchPanel?.search()">搜索</button>
       </div>
+      <PortalSearch ref="searchPanel" />
 
       <nav class="header-right" aria-label="快捷服务入口">
         <button

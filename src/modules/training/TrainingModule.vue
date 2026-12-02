@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import StarText from '../../components/StarText.vue'
-import practicePartners from "../../mock/practicePartners.json"
+import practicePartners from '../../data/practicePartners'
 import { computed, reactive, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { BOOKING_DATES, formatHourRange } from '../../mock/schedules'
@@ -10,6 +10,7 @@ import {
   REHAB_CENTERS,
   rehabDetail,
   campDetail,
+  clubDetail,
   type TennisClub,
 } from '../../mock/trainingData'
 import { isBookingQuantity } from '../../store/reservationFlow'
@@ -252,40 +253,8 @@ function openCampDetail(item: (typeof CAMP_PROGRAMS)[number]) {
 }
 
 function openClubDetail(club: TennisClub) {
-  const minPrice = Math.min(...club.courses.map((c) => c.memberPrice))
-  openPhoto({
-    title: club.name,
-    category: '官方认证网球俱乐部',
-    photo: club.photo,
-    rating: club.rating,
-    reviewCount: club.reviewCount,
-    subtitle: `${club.badge} ｜ ${club.courtsInfo} · ${club.coachCount}位教练`,
-    intro: `${club.intro} 场馆配置：${club.courtsInfo}，配备 ${club.coachCount} 位官方认证专业教练。咨询电话：${club.phone}。`,
-    openHours: '08:00 – 22:00',
-    priceInfo: `课程 ¥${minPrice} 起`,
-    priceNum: minPrice,
-    priceUnit: ' / 期起',
-    actionKind: 'club',
-    orderCategory: '课程',
-    phone: club.phone,
-    address: club.address,
-    lng: club.lng,
-    lat: club.lat,
-    tags: club.tags,
-    hotItemsTitle: '🎓 俱乐部在售精品课程',
-    hotItems: club.courses.map((c) => ({
-      name: c.name,
-      price: `会员价 ¥${c.memberPrice}`,
-      tag: `${c.tag} · ${c.lessons}`,
-      desc: `门市价 ¥${c.price}，含场地与基础装备体验`,
-    })),
-    reviews: club.reviews.map((r) => ({
-      user: r.user,
-      score: r.score,
-      date: r.date,
-      content: r.content,
-    })),
-  })
+  if (club.id.startsWith('resource-')) return openDetailPage({ kind: 'resource', resourceId: club.id })
+  openPhoto(clubDetail(club))
 }
 </script>
 
@@ -660,7 +629,7 @@ function openClubDetail(club: TennisClub) {
           </ul>
         </div>
         <footer>
-          <a :href="'tel:' + person.phone" :aria-label="'致电' + person.name + '约球'">电话约球</a>
+          <a v-if="person.phone" :href="'tel:' + person.phone" :aria-label="'致电' + person.name + '约球'">电话约球</a>
           <button type="button" :aria-label="'查看' + person.name + '的详情'"
             @click="openDetailPage({ kind: 'practice-game', name: person.name })">查看详情</button>
         </footer>
@@ -772,7 +741,7 @@ function openClubDetail(club: TennisClub) {
       <div>
         <div class="card flex-between tr-sec-bar">
           <div class="flex-row" style="gap: 8px">
-            <strong class="tr-sec-title">🏟️ 官方认证网球俱乐部</strong>
+            <strong class="tr-sec-title">🏟️ 网球俱乐部与培训机构</strong>
             <span class="tag gold tr-tag">五星认证</span>
           </div>
           <span class="dd-count-pill">共 {{ clubs.length }} 家</span>

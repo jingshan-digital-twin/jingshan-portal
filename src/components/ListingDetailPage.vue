@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import PracticePartners from '../modules/play/PracticePartners.vue'
 import { practiceVenues } from '../modules/play/practiceVenues'
-import practicePartners from '../mock/practicePartners.json'
+import practicePartners from '../data/practicePartners'
+import { isCourtHourOpen } from '../data/sportResources'
 import { practiceGameTitle } from '../modules/play/practiceGameTitle'
 import StayDateCalendar from '../modules/stay/StayDateCalendar.vue'
 import PlaceContactInfo from './PlaceContactInfo.vue'
@@ -11,7 +12,7 @@ import { dishAlbum, dishPhotos } from '../mock/dishPhotos'
 import ProductPurchasePanel from './ProductPurchasePanel.vue'
 import StarText from './StarText.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RESTAURANT_MENUS } from '../mock/data'
+import { ENTERTAINMENT_ITEMS, RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
 import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, formatHourRange } from '../mock/schedules'
 import { TOUR_PACKAGES, TOUR_SPOTS, TOUR_VISIT_SLOTS } from '../mock/tourData'
@@ -37,6 +38,11 @@ const {
 } = usePortalStore()
 
 const detail = computed(() => state.activeDetail)
+const cinema = computed(() => {
+  const selection = detail.value
+  return selection?.kind === 'cinema' && selection.resourceId
+    ? ENTERTAINMENT_ITEMS.find(item => item.resourceId === selection.resourceId) : undefined
+})
 const moduleMeta = computed(() => getModuleMeta(state.activeModule))
 
 // ===== Scroll-activated sticky sub-nav =====
@@ -87,7 +93,7 @@ const product = computed(() => {
 const venue = computed(() => {
   const d = detail.value
   if (d?.kind !== 'venue') return null
-  return state.courts.find((c) => c.id === d.venueId) ?? state.courts[0]!
+  return state.courts.find((c) => c.id === d.venueId)
 })
 
 const place = computed(() => (detail.value?.kind === 'place' ? detail.value.data : null))
@@ -203,7 +209,7 @@ function isOccupied(courtId: string, hour: string) {
   return state.bookedCourtKeys.includes(`${venue.value.id}|${venueDate.value}|${courtId}|${hour}`)
 }
 function toggleVenueCell(court: CourtUnit, hour: string) {
-  if (isOccupied(court.id, hour)) return
+  if (!isCourtHourOpen(court, hour) || isOccupied(court.id, hour)) return
   const key = `${court.id}|${hour}`
   const idx = venueCells.value.indexOf(key)
   if (idx >= 0) venueCells.value.splice(idx, 1)
@@ -215,7 +221,7 @@ const venueSlotDetails = computed(() => {
     .map((key) => {
       const [courtId, hour] = key.split('|')
       const court = venue.value!.courts.find((c) => c.id === courtId)
-      if (!court || !hour) return null
+      if (!court || !hour || !isCourtHourOpen(court, hour)) return null
       const { base, member } = getCellPrice(court, hour)
       return { courtId: court.id, courtName: court.name, hour, price: base, memberPrice: member }
     })
@@ -270,7 +276,7 @@ async function submitCinemaOrder() {
   const total = cinemaShowtime.value.memberPrice * cinemaSeats.value.length
   const booked = await createQuickOrder(
     '门票',
-    `京山国际影城 · 《${cinemaMovie.value.title}》(${cinemaSeats.value.length}张)`,
+    `${cinema.value?.name ?? '京山国际影城'} · 《${cinemaMovie.value.title}》(${cinemaSeats.value.length}张)`,
     `今日 ${cinemaShowtime.value.time} ${cinemaShowtime.value.hall} · 座位：${cinemaSeats.value.join('、')}`,
     total,
     30,
@@ -295,7 +301,7 @@ const audioProgress = ref(28)
 
 const placeMenuDishes = computed<MenuDish[]>(() => {
   if (!place.value) return []
-  return RESTAURANT_MENUS[place.value.title] ?? []
+  return RESTAURANT_MENUS[place.value.title] ?? RESTAURANT_MENUS[place.value.menuKey ?? ''] ?? []
 })
 const isRestaurantBooking = computed(() => placeMenuDishes.value.length > 0 || place.value?.actionKind === 'restaurant')
 const selectedProjectNames = ref<string[]>([])
@@ -402,7 +408,7 @@ watch(
         const targetHour = COURT_HOURS.includes(val.slotTime as (typeof COURT_HOURS)[number])
           ? val.slotTime!
           : '16:00'
-        if (!state.bookedCourtKeys.includes(`${v.id}|${venueDate.value}|${targetCourt.id}|${targetHour}`)) {
+        if (isCourtHourOpen(targetCourt, targetHour) && !state.bookedCourtKeys.includes(`${v.id}|${venueDate.value}|${targetCourt.id}|${targetHour}`)) {
           venueCells.value = [`${targetCourt.id}|${targetHour}`]
         }
       }
@@ -425,7 +431,7 @@ const displayTitle = computed(() => {
   if (hotel.value) return hotel.value.name
   if (product.value) return product.value.name
   if (venue.value) return venue.value.name
-  if (detail.value?.kind === 'cinema') return '京山国际影城（IMAX / 杜比激光厅）'
+  if (detail.value?.kind === 'cinema') return cinema.value?.name ?? '京山国际影城（IMAX / 杜比激光厅）'
   return place.value?.title ?? ''
 })
 
@@ -434,7 +440,7 @@ const displaySubtitle = computed(() => {
   if (game) return `${game.activityType} · ${game.format} ｜ 已报 ${game.currentPlayers}/${game.maxPlayers} 人`
   if (hotel.value) return `湖北京山 · ${hotel.value.distanceToCourt} · ${hotel.value.openYear}`
   if (venue.value) return `湖北京山 · ${venue.value.region} · 共 ${venue.value.courts.length} 片标准场 · 距您 ${venue.value.distanceKm} km`
-  if (detail.value?.kind === 'cinema') return '京山市新市街道文峰广场 4F · 距文峰公园球场 500m'
+  if (detail.value?.kind === 'cinema') return cinema.value?.address || '京山市新市街道文峰广场 4F · 距文峰公园球场 500m'
   return place.value?.subtitle ?? ''
 })
 
@@ -442,7 +448,7 @@ const displayRating = computed(() => {
   if (hotel.value) return hotel.value.rating
   if (product.value) return product.value.rating
   if (venue.value) return venue.value.rating
-  if (detail.value?.kind === 'cinema') return 4.9
+  if (detail.value?.kind === 'cinema') return cinema.value?.rating ?? 4.9
   return place.value?.rating ?? 4.9
 })
 
@@ -458,7 +464,7 @@ const displayAddress = computed(() => {
   if (practiceCoach.value) return practiceVenue.value?.address ?? practiceCoach.value.club
   if (hotel.value) return hotel.value.address
   if (venue.value) return venue.value.address
-  if (detail.value?.kind === 'cinema') return '湖北省荆门市京山市新市街道京源大道88号文峰广场4F'
+  if (detail.value?.kind === 'cinema') return cinema.value?.address || '湖北省荆门市京山市新市街道京源大道88号文峰广场4F'
   return contactVenue.value?.address || place.value?.address || ''
 })
 
@@ -479,6 +485,7 @@ const displayCoords = computed(() => {
   }
   if (hotel.value) return { lat: hotel.value.lat, lng: hotel.value.lng }
   if (contactVenue.value) return { lat: contactVenue.value.lat, lng: contactVenue.value.lng }
+  if (cinema.value) return cinema.value.hasLocation === false ? undefined : { lat: cinema.value.lat, lng: cinema.value.lng }
   if (detail.value?.kind === 'cinema') return { lat: 31.0195, lng: 113.1162 }
   if (place.value?.lat && place.value?.lng) return { lat: place.value.lat, lng: place.value.lng }
   return undefined
@@ -500,7 +507,7 @@ const scenicSpot = computed(() => {
   const p = place.value
   if (p?.actionKind !== 'spot') return undefined
   const spotId = detail.value?.kind === 'place' ? detail.value.spotId : undefined
-  return TOUR_SPOTS.find(spot => (spot.id === spotId || spot.name === p.title)
+  return TOUR_SPOTS.find(spot => spot.hasLocation !== false && (spot.id === spotId || spot.name === p.title)
     && (spot.category === '景区' || spot.category === '乡村景点'))
 })
 const hasNearbyMap = computed(() => Boolean(venue.value || hotel.value || scenicSpot.value))
@@ -519,6 +526,7 @@ const detailLocationIcon = computed(() => {
 })
 
 const displayIntro = computed(() => {
+  if (cinema.value) return cinema.value.intro
   if (activeMatchmakingGame.value) return activeMatchmakingGame.value.note
   if (hotel.value) return hotel.value.intro
   if (detail.value?.kind === 'cinema') return '京山国际影城位于文峰广场 4 楼，配备 IMAX 巨幕厅与杜比全景声激光厅，距文峰公园网球场步行仅 6 分钟。凭「京山网球」电子票根及会员身份享专属特惠票价，文峰广场地下车库凭影票免费停车 3 小时。'
@@ -528,8 +536,8 @@ const displayIntro = computed(() => {
 const galleryPhotos = computed(() => {
   if (practiceCoach.value) return ['/images/hero.jpg']
   if (hotel.value) return placeAlbum(hotel.value.name, hotel.value.photo)
-  if (venue.value) return placeAlbum(venue.value.name, venue.value.photo)
-  if (detail.value?.kind === 'cinema') return placeAlbum('京山国际影城（IMAX厅）', '/images/illustrations/cinema.webp')
+  if (venue.value) return venue.value.gallery?.length ? venue.value.gallery : placeAlbum(venue.value.name, venue.value.photo)
+  if (detail.value?.kind === 'cinema') return placeAlbum(cinema.value?.name ?? '京山国际影城（IMAX厅）', cinema.value?.photo ?? '/images/illustrations/cinema.webp')
   if (!place.value) return []
 
   const photos = [place.value.photo, ...(place.value.gallery ?? [])]
@@ -538,6 +546,12 @@ const galleryPhotos = computed(() => {
     if (photo) photos.push(photo)
   }
   return placeAlbum(place.value.title, place.value.photo, photos)
+})
+
+const venueHoursText = computed(() => {
+  const hours = venue.value?.openHours
+  if (hours === '不开放') return '暂不开放'
+  return hours === '全天开放' ? hours : `每日开放 ${hours ?? ''}`
 })
 
 const featureHighlights = computed<{ icon: string; title: string; desc?: string }[]>(() => {
@@ -567,7 +581,7 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
     return [
       { icon: '🏟️', title: `${venue.value.courts.length} 片专业网球场地` },
       { icon: '🅿️', title: `预约车位 · ${venue.value.parkingName}` },
-      { icon: '🕒', title: `每日开放 ${venue.value.openHours}` },
+      { icon: '🕒', title: venueHoursText.value },
       { icon: '🛡️', title: '开场前 2 小时免费退改' },
     ]
   }
@@ -882,7 +896,13 @@ function triggerPrimaryNav() {
 </script>
 
 <template>
-  <div v-if="detail" class="dp-page" :class="{ 'dp-tour-page': isTourDetail }">
+  <div v-if="detail?.kind === 'resource' || detail?.kind === 'registeredVenue' || detail?.kind === 'restaurant' || (detail?.kind === 'venue' && !venue)" class="dp-page">
+    <div class="dp-container">
+      <button type="button" class="dp-back-btn" @click="closeDetailPage">返回</button>
+      <p class="dp-section-block" role="status">当前资料暂不可用。</p>
+    </div>
+  </div>
+  <div v-else-if="detail" class="dp-page" :class="{ 'dp-tour-page': isTourDetail }">
     <!-- 1. Scroll-Activated Sticky Anchor Sub-Nav (matches Airbnb sticky nav) -->
     <div v-if="showStickyBar && !product" class="dp-sticky-nav">
       <div class="dp-container dp-sticky-inner">
@@ -1139,14 +1159,15 @@ function triggerPrimaryNav() {
                           type="button"
                           class="matrix-cell"
                           :class="{
-                            busy: isOccupied(ct.id, h),
+                            busy: !isCourtHourOpen(ct, h) || isOccupied(ct.id, h),
                             picked: venueCells.includes(`${ct.id}|${h}`),
-                            free: !isOccupied(ct.id, h) && !venueCells.includes(`${ct.id}|${h}`),
+                            free: isCourtHourOpen(ct, h) && !isOccupied(ct.id, h) && !venueCells.includes(`${ct.id}|${h}`),
                           }"
-                          :disabled="isOccupied(ct.id, h)"
+                          :disabled="!isCourtHourOpen(ct, h) || isOccupied(ct.id, h)"
                           @click="toggleVenueCell(ct, h)"
                         >
-                          <template v-if="isOccupied(ct.id, h)">已订</template>
+                          <template v-if="!isCourtHourOpen(ct, h)">未开放</template>
+                          <template v-else-if="isOccupied(ct.id, h)">已订</template>
                           <template v-else-if="getCellPrice(ct, h).member === 0">免费</template>
                           <template v-else>¥{{ getCellPrice(ct, h).member }}</template>
                         </button>
@@ -1477,7 +1498,7 @@ function triggerPrimaryNav() {
                   <dt>开球时间</dt><dd>电话商定</dd>
                   <dt>陪练费用</dt><dd>电话询价</dd></dl>
               </div>
-              <a class="dp-bc-cta practice-call" :href="'tel:' + practiceCoach.phone">电话预约陪练</a>
+              <a v-if="practiceCoach.phone" class="dp-bc-cta practice-call" :href="'tel:' + practiceCoach.phone">电话预约陪练</a>
             </template>
             <template v-else-if="place && activeMatchmakingGame">
               <div class="game-booking-summary">
@@ -1595,7 +1616,7 @@ function triggerPrimaryNav() {
           :lat="displayCoords?.lat"
           :lng="displayCoords?.lng"
           :icon="detailLocationIcon"
-          :photo="place?.photo"
+          :photo="cinema?.photo ?? place?.photo"
           :stops="packageStops"
           @navigate="navigateLocation"
         />
@@ -1753,7 +1774,7 @@ function triggerPrimaryNav() {
               14:00 后办理入住，次日 12:00 前退房；赛事期间支持延退至 14:00。前台电话：{{ hotel.phone }}。
             </p>
             <p v-else-if="venue">
-              每日开放 {{ venue.openHours }}，请提前 10 分钟到达场馆核销入场。咨询电话：{{ venue.phone }}。
+              {{ venue.openHours === '不开放' ? '场馆暂不开放。' : `${venueHoursText}，请提前 10 分钟到达场馆核销入场。` }}<template v-if="venue.phone">咨询电话：{{ venue.phone }}。</template>
             </p>
             <p v-else-if="product">
               {{ product.shipping }}

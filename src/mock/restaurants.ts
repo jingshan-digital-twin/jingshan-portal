@@ -2,6 +2,7 @@ import type { LightboxPayload } from '../types/portal'
 
 export const restaurants = [
   {
+    id: 'food-demo-qiaomi-restaurant',
     name: '桥米公馆 · 京山非遗特色鄂菜',
     cat: '联盟85折',
     address: '湖北省荆门市京山市温泉街道京山大道96号（国际网球中心西侧）',
@@ -35,6 +36,7 @@ export const restaurants = [
     avg: 78,
   },
   {
+    id: 'food-demo-lvlin-farmhouse',
     name: '绿林山水农家土菜馆',
     cat: '农家菜',
     address: '湖北省荆门市京山市绿林镇绿林山风景区南门200米处',
@@ -69,6 +71,7 @@ export const restaurants = [
     avg: 65,
   },
   {
+    id: 'food-demo-wenfeng-barbecue',
     name: '文峰河畔老字号碳火烧烤 & 轻食街',
     cat: '夜市',
     address: '湖北省荆门市京山市新市街道文峰河滨夜市街区A区12号',
@@ -103,6 +106,7 @@ export const restaurants = [
     avg: 58,
   },
   {
+    id: 'food-demo-xiquan-fish',
     name: '硒泉鱼庄 · 温泉小镇店',
     cat: '联盟85折',
     address: '湖北省荆门市京山市温泉街道温泉大道18号',
@@ -130,6 +134,7 @@ export const restaurants = [
     avg: 72,
   },
   {
+    id: 'food-demo-qiaomi-claypot',
     name: '桥米煲仔饭 · 文峰店',
     cat: '联盟85折',
     address: '湖北省荆门市京山市新市街道文峰路22号',
@@ -157,6 +162,7 @@ export const restaurants = [
     avg: 38,
   },
   {
+    id: 'food-demo-laowan-lakeside',
     name: '老湾土菜馆 · 惠亭湖畔',
     cat: '农家菜',
     address: '湖北省荆门市京山市新市街道惠亭湖东岸老湾村',
@@ -184,6 +190,7 @@ export const restaurants = [
     avg: 58,
   },
   {
+    id: 'food-demo-taizishan-courtyard',
     name: '太子山下的院子 · 柴火灶',
     cat: '农家菜',
     address: '湖北省荆门市京山市太子山林场路6号',
@@ -211,6 +218,7 @@ export const restaurants = [
     avg: 65,
   },
   {
+    id: 'food-demo-laozhang-grill',
     name: '老张烤鱼大排档 · 新市大道',
     cat: '夜市',
     address: '湖北省荆门市京山市新市大道夜市B区12号',
@@ -238,6 +246,7 @@ export const restaurants = [
     avg: 48,
   },
   {
+    id: 'food-demo-wenquan-crayfish',
     name: '温泉夜市 · 米茶与小龙虾铺',
     cat: '夜市',
     address: '湖北省荆门市京山市温泉街道温泉小镇商业街A区',

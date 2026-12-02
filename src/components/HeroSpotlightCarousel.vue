@@ -39,7 +39,7 @@ function triggerSlideAction(action: (typeof HERO_SLIDES)[number]['primaryAction'
   if ('moduleId' in action && action.moduleId !== undefined) {
     switchModule(action.moduleId, 'tab' in action ? { tab: action.tab } : undefined)
   } else if ('kind' in action && action.kind === 'video') {
-    openActionModal({ type: 'video', title: '《中国网球之城 · 生态京山》城市宣传短片', duration: '00:23' })
+    openActionModal({ type: 'video', title: '京山城市宣传片《遇见京山》', src: '/videos/meet-jingshan.mp4', duration: '07:19' })
   } else if ('kind' in action && action.kind === 'subsidy') {
     claimHomeSubsidy()
     switchModule(5)

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { restaurantCatalog } from '../data/restaurantCatalog'
+import { resourceCatalog } from '../data/resourceCatalog'
+import { courtCodes } from '../data/sportResources'
 import { computed } from 'vue'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { ModuleId } from '../types/portal'
@@ -24,11 +27,13 @@ const moduleVisualMap: Record<ModuleId, { bg: string; desc: string }> = {
   13: { bg: 'linear-gradient(135deg,#D89922,#A66D09)', desc: '会员权益、京网积分、电子票根与全部服务订单管理' },
 }
 
+const courtCount = resourceCatalog.filter(row => courtCodes.includes(row.code)).length || 356
+const merchantCount = resourceCatalog.filter(row => row.code === '0207').length || 79
 const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
-  1: ['356片标准球场', '79家联盟商家'],
-  2: ['全市356片球场', '今日84片可约', `实时${state.liveMatches.length}场焦点赛`],
+  1: [`${courtCount}片标准球场`, `${merchantCount}家联盟商家`],
+  2: [`全市${courtCount}片球场`, '今日84片可约', `实时${state.liveMatches.length}场焦点赛`],
   3: ['3大旅游圈层', '智能语音导览', '持证社保障'],
-  4: ['79家联盟餐饮', '打球票根85折', '河畔夜市'],
+  4: [`${restaurantCatalog.length}家餐饮门店`, '打球票根85折', '河畔夜市'],
   5: ['精选品质住宿', '网球公寓长短租', '购房直减¥50,000'],
   6: ['赛期限行避堵', `P1车位剩${state.parkingLots[0]?.remain ?? 84}`, `超充桩闲${state.parkingLots[1]?.remain ?? 14}`],
   7: ['产地直发包邮', '积分100分=¥10', '票根满减'],
