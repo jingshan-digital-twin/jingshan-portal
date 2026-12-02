@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TennisScoreboard from "../../components/TennisScoreboard.vue"
 import { featuredRestaurantCards } from '../../data/restaurantCatalog'
 import { computed, ref } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -160,18 +161,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
                 {{ m.status }}
               </span>
             </div>
-            <div class="sc-row">
-              <span>{{ m.playerA }}</span>
-              <div class="sc-sets">
-                <span v-for="(s, idx) in m.setsA" :key="idx" :class="{ cur: idx > 0 && m.status !== '已完赛' }">{{ s }}</span>
-              </div>
-            </div>
-            <div class="sc-row">
-              <span>{{ m.playerB }}</span>
-              <div class="sc-sets">
-                <span v-for="(s, idx) in m.setsB" :key="idx">{{ s }}</span>
-              </div>
-            </div>
+            <TennisScoreboard :match="m" />
           </div>
         </div>
       </div>

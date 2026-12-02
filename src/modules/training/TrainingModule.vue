@@ -619,10 +619,10 @@ function openClubDetail(club: TennisClub) {
           <div>
             <h3>{{ person.name }}</h3>
             <p>{{ person.club }}</p>
-            <span class="partner-level">{{ person.qualifications.find(q => q.startsWith('NTRP')) }}</span>
+            <span v-if="person.qualifications.some(q => q.startsWith('NTRP'))" class="partner-level">{{ person.qualifications.find(q => q.startsWith('NTRP')) }}</span>
           </div>
         </header>
-        <div class="partner-skills">
+        <div v-if="person.skills" class="partner-skills">
           <h4>擅长项目</h4>
           <ul>
             <li v-for="skill in person.skills.split('·')" :key="skill">{{ skill }}</li>
@@ -714,16 +714,9 @@ function openClubDetail(club: TennisClub) {
             <span class="school-reg-tag">官方通道</span>
             <h3>2026年预招生登记</h3>
           </div>
-          <a
-            class="school-qr-frame"
-            href="/images/hubei-tennis-school-registration.png"
-            target="_blank"
-            rel="noopener"
-            aria-label="查看报名二维码原图"
-            title="点击查看高清二维码"
-          >
+          <div class="school-qr-frame">
             <img src="/images/hubei-tennis-school-registration.png" width="184" height="184" alt="湖北省网球学校2026年预招生登记二维码" />
-          </a>
+          </div>
           <p class="school-reg-tip">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
@@ -1149,7 +1142,6 @@ function openClubDetail(club: TennisClub) {
   background: #ffffff;
   border: 1px solid rgba(11, 115, 82, 0.15);
   box-shadow: 0 6px 16px rgba(11, 115, 82, 0.09);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .school-qr-frame::before,
 .school-qr-frame::after {
@@ -1173,11 +1165,6 @@ function openClubDetail(club: TennisClub) {
   bottom: 4px;
   border-width: 0 2px 2px 0;
   border-bottom-right-radius: 5px;
-}
-.school-qr-frame:hover {
-  transform: translateY(-2px);
-  border-color: rgba(11, 115, 82, 0.35);
-  box-shadow: 0 10px 22px rgba(11, 115, 82, 0.14);
 }
 .school-qr-frame img {
   display: block;

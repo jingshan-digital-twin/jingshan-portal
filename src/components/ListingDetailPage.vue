@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quoteRoom } from '../modules/stay/roomPricing'
 import PracticePartners from '../modules/play/PracticePartners.vue'
 import { practiceVenues } from '../modules/play/practiceVenues'
 import practicePartners from '../data/practicePartners'
@@ -65,6 +66,13 @@ function onScroll() {
       break
     }
   }
+}
+
+const nearbyMap = ref<InstanceType<typeof VenueNearbyMap>>()
+
+function showCourtFacility(kind: 'parking' | 'charger') {
+  scrollToSection('dp-location')
+  nearbyMap.value?.focusVenueFacility(kind)
 }
 
 function scrollToSection(id: string) {
@@ -145,12 +153,8 @@ const selectedRoom = computed(() => {
 const selectedRoomIsLongStay = computed(() => selectedRoom.value?.leaseUnit === '/月' || selectedRoom.value?.leaseUnit === '/周')
 const canBookSelectedRoom = computed(() => selectedRoom.value && isBookingQuantity(roomCount.value, selectedRoom.value.remaining))
 
-const hotelTotalPrice = computed(() => {
-  if (!selectedRoom.value) return 0
-  return selectedRoomIsLongStay.value
-    ? selectedRoom.value.eventPrice * roomQuantity.value
-    : selectedRoom.value.eventPrice * hotelNights.value * roomQuantity.value
-})
+const hotelQuote = computed(() => selectedRoom.value && quoteRoom(selectedRoom.value, hotelNights.value, roomQuantity.value))
+const hotelTotalPrice = computed(() => hotelQuote.value?.total ?? 0)
 
 function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'][number]) {
   if (!hotel.value) return
@@ -161,7 +165,7 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
     return
   }
   const isLong = rm.leaseUnit === '/月' || rm.leaseUnit === '/周'
-  const total = rm.eventPrice * count * (isLong ? 1 : hotelNights.value)
+  const quote = quoteRoom(rm, hotelNights.value, count)
   const inLabel = checkIn.value.slice(5).replace('-', '/')
   const outLabel = checkOut.value.slice(5).replace('-', '/')
   const periodDesc = isLong
@@ -171,7 +175,7 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
     '住宿',
     `${hotel.value.name} · ${rm.name}`,
     `${periodDesc} · ${rm.breakfast} · 票根专享价`,
-    total,
+    quote.total,
     60 * count,
     0,
     {
@@ -183,6 +187,7 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
           : [{ label: '退房日期', value: outLabel }, { label: '住宿晚数', value: `${hotelNights.value} 晚` }]),
         { label: '房间数量', value: `${count} ${isLong ? '套' : '间'}` },
         { label: '房型权益', value: rm.breakfast },
+        ...quote.fields,
       ],
     },
   )
@@ -192,8 +197,6 @@ function submitHotelBooking(targetRoom?: NonNullable<typeof hotel.value>['rooms'
 const courtDates = getCourtBookingDates()
 const venueDate = ref(courtDates[0]!.iso)
 const venueCells = ref<string[]>([])
-const venueBookParking = ref(true)
-const venueBookCharger = ref(true)
 const venueUsePoints = ref(false)
 
 function isNightHour(hour: string) {
@@ -244,8 +247,6 @@ async function submitVenueBooking() {
     venueId: venue.value.id,
     date: venueDate.value,
     selectedSlots: venueSlotDetails.value,
-    bookParking: venueBookParking.value,
-    bookCharger: venueBookCharger.value,
     usePoints: venueUsePoints.value,
   })
   if (booked) venueCells.value = []
@@ -304,6 +305,19 @@ const placeMenuDishes = computed<MenuDish[]>(() => {
   return RESTAURANT_MENUS[place.value.title] ?? RESTAURANT_MENUS[place.value.menuKey ?? ''] ?? []
 })
 const isRestaurantBooking = computed(() => placeMenuDishes.value.length > 0 || place.value?.actionKind === 'restaurant')
+const recommendationCategory = computed(() => {
+  if (hotel.value) return hotel.value.category === '赛事优惠' ? '酒店' : hotel.value.category
+  if (venue.value) return '球场'
+  if (detail.value?.kind === 'cinema') return '影院'
+  if (isRestaurantBooking.value) return '美食'
+  const kind = place.value?.actionKind
+  if (!kind) return place.value?.category
+  return {
+    spot: '景区', package: '游览路线', restaurant: '美食', entertainment: '休闲娱乐',
+    camp: '训练营', club: '俱乐部', rehab: '康复服务', amenity: '便民服务',
+    store: '门店', theme: '主题活动', matchmaking: '约球活动',
+  }[kind]
+})
 const selectedProjectNames = ref<string[]>([])
 const hasBookableProjects = computed(() => !!place.value?.hotItems?.length &&
   ['club', 'rehab', 'camp'].includes(place.value.actionKind ?? ''))
@@ -580,7 +594,7 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
   if (venue.value) {
     return [
       { icon: '🏟️', title: `${venue.value.courts.length} 片专业网球场地` },
-      { icon: '🅿️', title: `预约车位 · ${venue.value.parkingName}` },
+      { icon: '🅿️', title: `推荐${venue.value.parkingName.replace(/车位$/, '停车场')}` },
       { icon: '🕒', title: venueHoursText.value },
       { icon: '🛡️', title: '开场前 2 小时免费退改' },
     ]
@@ -619,7 +633,8 @@ const amenitiesList = computed<{ icon: string; label: string }[]>(() => {
     return hotel.value.facilities.map((f) => ({ icon: '✓', label: f }))
   }
   if (venue.value) {
-    return [...venue.value.amenities, ...venue.value.tags].map((a) => ({ icon: '✓', label: a }))
+    const facilities = venue.value.amenities.filter(label => /停车|充电|灯光|休息|空调|更衣|淋浴|卫生间|饮水|无障碍/.test(label))
+    return [...new Set(facilities)].map(label => ({ icon: '✓', label }))
   }
   if (detail.value?.kind === 'cinema') {
     return [
@@ -902,6 +917,15 @@ function triggerPrimaryNav() {
       <p class="dp-section-block" role="status">当前资料暂不可用。</p>
     </div>
   </div>
+  <div v-else-if="practiceCoach" class="dp-page">
+    <div class="dp-container">
+      <div class="dp-breadcrumb-bar">
+        <button type="button" class="dp-back-btn" @click="closeDetailPage">返回</button>
+        <span>教练介绍</span>
+      </div>
+      <div class="coach-profile"><PracticePartners :partner="practiceCoach" /></div>
+    </div>
+  </div>
   <div v-else-if="detail" class="dp-page" :class="{ 'dp-tour-page': isTourDetail }">
     <!-- 1. Scroll-Activated Sticky Anchor Sub-Nav (matches Airbnb sticky nav) -->
     <div v-if="showStickyBar && !product" class="dp-sticky-nav">
@@ -926,6 +950,7 @@ function triggerPrimaryNav() {
           <button
             type="button"
             class="dp-anchor-tab"
+            v-if="amenitiesList.length"
             :class="{ active: activeAnchor === 'dp-amenities' }"
             @click="scrollToSection('dp-amenities')"
           >
@@ -1034,14 +1059,13 @@ function triggerPrimaryNav() {
                 <strong><span class="gold-star">★</span> {{ displayRating.toFixed(1) }}</strong>
                 <span>· {{ displayReviewCount }} 条评价</span>
               </button>
-              <span v-if="!isTourDetail" class="dp-benefit-badge">🎫 京山官方认证 · 电子票根专享礼遇</span>
+              <span v-if="recommendationCategory" class="dp-benefit-badge">京网推荐{{ recommendationCategory }}</span>
             </div>
           </div>
 
           <section v-if="!venue && displayIntro" id="dp-about" class="dp-section-block">
             <h2 class="dp-h2" style="margin-bottom: 14px">简介</h2>
-            <PracticePartners v-if="practiceCoach" :partner="practiceCoach" />
-            <p v-else class="dp-about-text">{{ displayIntro }}</p>
+            <p class="dp-about-text">{{ displayIntro }}</p>
             <template v-if="relatedPracticePartner">
               <h3 style="margin: 22px 0 12px">可联系的多球陪练</h3>
               <PracticePartners :partner="relatedPracticePartner" />
@@ -1086,10 +1110,10 @@ function triggerPrimaryNav() {
                     <div class="flex-between" style="margin-top: 10px">
                       <div>
                         <strong class="dp-room-price">
-                          {{ roomQuantity ? `¥${rm.eventPrice * roomQuantity * (rm.leaseUnit === '/月' || rm.leaseUnit === '/周' ? 1 : hotelNights)}` : '—' }}
+                          {{ roomQuantity ? `¥${rm.eventPrice}` : '—' }}
                         </strong>
                         <span class="dp-room-unit">
-                          {{ rm.leaseUnit ? rm.leaseUnit : ` / ${hotelNights} 晚` }}
+                          {{ rm.leaseUnit ?? '/晚' }}
                         </span>
                         <s class="dp-room-orig">¥{{ rm.originalPrice }}</s>
                       </div>
@@ -1325,7 +1349,7 @@ function triggerPrimaryNav() {
           </section>
 
           <!-- Amenities / Specifications 2-Col Grid (#dp-amenities) -->
-          <section id="dp-amenities" class="dp-section-block">
+          <section v-if="amenitiesList.length" id="dp-amenities" class="dp-section-block">
             <h2 class="dp-h2" style="margin-bottom: 18px">
               配套设施与服务
             </h2>
@@ -1349,12 +1373,6 @@ function triggerPrimaryNav() {
 
         <!-- ===== RIGHT STICKY BOOKING / ACTION COLUMN ===== -->
         <aside class="dp-right-col">
-          <!-- Top Promo Pill Card (matches Airbnb travel credit card) -->
-          <div v-if="!isTourDetail && !isGameDetail && !place?.facts" class="dp-promo-pill-card">
-            <span style="font-size: 20px">🎫</span>
-            <span>凭电子票根 <strong>{{ state.ticketStubCode }}</strong> 享联盟优待并累计积分</span>
-          </div>
-
           <!-- Main Elevated Sticky Action Card -->
           <div :id="isGameDetail ? 'dp-options' : 'dp-booking'" class="dp-booking-card">
             <div class="dp-bc-header">
@@ -1397,13 +1415,17 @@ function triggerPrimaryNav() {
               </button>
               <div class="dp-bc-note">官方担保预订 · 入住前支持免费取消</div>
 
-              <div v-if="canBookSelectedRoom" class="dp-bc-breakdown">
+              <div v-if="canBookSelectedRoom && hotelQuote" class="dp-bc-breakdown">
                 <div class="flex-between">
-                  <span>单价 ¥{{ selectedRoom?.eventPrice }} × {{ selectedRoomIsLongStay ? `${roomCount}套` : `${hotelNights}晚 × ${roomCount}间` }}</span>
-                  <span>¥{{ hotelTotalPrice }}</span>
+                  <span>门市价 ¥{{ selectedRoom?.originalPrice }} × {{ selectedRoomIsLongStay ? `${roomCount}套` : `${hotelNights}晚 × ${roomCount}间` }}</span>
+                  <span>¥{{ hotelQuote.subtotal }}</span>
+                </div>
+                <div v-if="hotelQuote.savings > 0" class="flex-between">
+                  <span>{{ hotelQuote.discountLabel }}</span>
+                  <strong>−¥{{ hotelQuote.savings }}</strong>
                 </div>
                 <div class="flex-between dp-bc-total">
-                  <strong>总计（票根专享价）</strong>
+                  <strong>实付金额</strong>
                   <strong>¥{{ hotelTotalPrice }}</strong>
                 </div>
               </div>
@@ -1429,17 +1451,15 @@ function triggerPrimaryNav() {
                   <div class="dp-ub-static">{{ memberTier.code }} {{ memberTier.name }}（{{ Math.round(memberTier.discount * 100) / 10 }}折）</div>
                 </div>
               </div>
+              <div v-if="displayCoords && (venue.parkingName || venue.chargerName)" class="court-facility-links">
+                <span>推荐</span>
+                <button v-if="venue.parkingName" type="button" @click="showCourtFacility('parking')">{{ venue.parkingName.replace(/车位$/, '停车场') }}</button>
+                <span v-if="venue.parkingName && venue.chargerName">、</span>
+                <button v-if="venue.chargerName" type="button" @click="showCourtFacility('charger')">{{ venue.chargerName }}</button>
+              </div>
 
-              <div class="dp-check-list">
+              <div v-if="state.points >= 200" class="dp-check-list">
                 <label class="dp-check-row">
-                  <span><input v-model="venueBookParking" type="checkbox" /> 预约{{ venue.parkingName }}</span>
-                  <span class="tag blue">免费</span>
-                </label>
-                <label class="dp-check-row">
-                  <span><input v-model="venueBookCharger" type="checkbox" /> 预约{{ venue.chargerName }}</span>
-                  <span class="tag green">锁桩</span>
-                </label>
-                <label v-if="state.points >= 200" class="dp-check-row">
                   <span><input v-model="venueUsePoints" type="checkbox" /> 200 积分抵 ¥20</span>
                   <span class="tag gold">-¥20</span>
                 </label>
@@ -1490,16 +1510,6 @@ function triggerPrimaryNav() {
             </template>
 
             <!-- MATCHMAKING ACTIVITY Right Card Form -->
-            <template v-else-if="practiceCoach">
-              <div class="game-booking-summary">
-                <dl><dt>陪练教练</dt><dd>{{ practiceCoach.name }}</dd>
-                  <dt>参考场馆</dt><dd>{{ practiceCoach.club }}</dd>
-                  <dt>可约人数</dt><dd>请向教练确认</dd>
-                  <dt>开球时间</dt><dd>电话商定</dd>
-                  <dt>陪练费用</dt><dd>电话询价</dd></dl>
-              </div>
-              <a v-if="practiceCoach.phone" class="dp-bc-cta practice-call" :href="'tel:' + practiceCoach.phone">电话预约陪练</a>
-            </template>
             <template v-else-if="place && activeMatchmakingGame">
               <div class="game-booking-summary">
                 <div class="game-quota" aria-live="polite">
@@ -1601,13 +1611,13 @@ function triggerPrimaryNav() {
         <h2 class="dp-h2" style="margin-bottom: 10px">{{ hasNearbyMap ? '周边业态' : '位置' }}</h2>
         <VenueNearbyMap
           v-if="hasNearbyMap"
+          ref="nearbyMap"
           :key="venue?.id ?? hotel?.id ?? scenicSpot?.id"
           :spot="scenicSpot"
           :venue="venue"
           :hotel="hotel"
           @book="scrollToSection('dp-options')"
         />
-        <p v-else-if="practiceCoach && !displayCoords" class="dp-about-text">{{ practiceCoach.club }} · 联系教练确认集合地点。</p>
         <DetailLocationMap
           v-else
           class="dp-location-pin-map"
@@ -1624,8 +1634,8 @@ function triggerPrimaryNav() {
 
       <!-- 7. Full-Width Reviews Summary, 7-Column Breakdown, Mention Chips & 2-Column Grid (#dp-reviews) -->
       <section v-if="!isGameDetail" id="dp-reviews" class="dp-full-section">
-        <div class="flex-between" style="margin-bottom: 24px">
-          <h2 class="dp-h2" style="font-size: 24px">
+        <div class="flex-between dp-review-heading">
+          <h2 class="dp-h2">
             <span class="gold-star">★</span> {{ displayRating.toFixed(1) }} · {{ displayReviewCount }} 条评价
           </h2>
           <button type="button" class="dp-outline-btn" @click="showReviewForm = !showReviewForm">
@@ -1805,6 +1815,10 @@ function triggerPrimaryNav() {
 </template>
 
 <style scoped>
+.coach-profile { max-width: 900px; margin: 0 auto 24px; padding: clamp(16px, 3vw, 32px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.court-facility-links { display: flex; flex-wrap: wrap; align-items: baseline; margin: 8px 0; font-size: 14px; }
+.court-facility-links button { padding: 3px 0; border: 0; background: transparent; color: var(--primary-dark); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
 .game-booking-summary { margin: 16px 0; }
 .game-quota { display: flex; align-items: baseline; justify-content: space-between; color: var(--primary-dark); }
 .game-quota b { font-size: 23px; }

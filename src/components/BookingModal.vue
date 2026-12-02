@@ -8,8 +8,6 @@ const { state, memberTier, confirmCourtBooking } = usePortalStore()
 
 const selectedDate = ref(BOOKING_DATES[0]!.iso)
 const selectedCells = ref<string[]>([]) // key: `${courtId}|${hour}`
-const bookParking = ref(true)
-const bookCharger = ref(true)
 const usePoints = ref(false)
 
 const currentVenue = computed(() =>
@@ -50,8 +48,6 @@ watch(
   (draft) => {
     if (!draft) return
     selectedDate.value = draft.date ?? BOOKING_DATES[0]!.iso
-    bookParking.value = true
-    bookCharger.value = true
     usePoints.value = false
     selectedCells.value = []
 
@@ -110,8 +106,6 @@ function submitBooking() {
   confirmCourtBooking({
     date: selectedDate.value,
     selectedSlots: selectedSlotDetails.value,
-    bookParking: bookParking.value,
-    bookCharger: bookCharger.value,
     usePoints: usePoints.value,
   })
 }
@@ -224,24 +218,7 @@ function submitBooking() {
           </div>
         </div>
 
-        <!-- 车位/充电桩/积分联动 -->
-        <div class="grid-3" style="gap: 10px">
-          <label class="flex-between" style="background: #eef6ff; padding: 11px 13px; border-radius: 0; cursor: pointer">
-            <span style="font-size: 13.5px; font-weight: 700; color: #164c96">
-              <input v-model="bookParking" type="checkbox" style="margin-right: 6px" />
-              预约{{ currentVenue.parkingName }}
-            </span>
-            <span class="tag blue">免费</span>
-          </label>
-
-          <label class="flex-between" style="background: #eef6ff; padding: 11px 13px; border-radius: 0; cursor: pointer">
-            <span style="font-size: 13.5px; font-weight: 700; color: #164c96">
-              <input v-model="bookCharger" type="checkbox" style="margin-right: 6px" />
-              预约{{ currentVenue.chargerName }}
-            </span>
-            <span class="tag green">锁桩</span>
-          </label>
-
+        <div>
           <label
             v-if="state.points >= 200"
             class="flex-between"

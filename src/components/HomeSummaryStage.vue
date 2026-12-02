@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TennisScoreboard from "./TennisScoreboard.vue"
 import { restaurantCatalog, featuredRestaurantCards } from '../data/restaurantCatalog'
 import { resourceCatalog } from '../data/resourceCatalog'
 import { courtCodes } from '../data/sportResources'
@@ -383,18 +384,7 @@ function openEntDetail(ent: (typeof ENTERTAINMENT_ITEMS)[number]) {
                   {{ m.status }}
                 </span>
               </div>
-              <div class="sc-row">
-                <span>{{ m.playerA }}</span>
-                <div class="sc-sets">
-                  <span v-for="(s, idx) in m.setsA" :key="idx" :class="{ cur: idx > 0 && m.status !== '已完赛' }">{{ s }}</span>
-                </div>
-              </div>
-              <div class="sc-row">
-                <span>{{ m.playerB }}</span>
-                <div class="sc-sets">
-                  <span v-for="(s, idx) in m.setsB" :key="idx">{{ s }}</span>
-                </div>
-              </div>
+              <TennisScoreboard :match="m" />
             </div>
           </div>
         </div>

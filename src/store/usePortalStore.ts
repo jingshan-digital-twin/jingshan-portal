@@ -1,3 +1,4 @@
+import { awardPoint } from '../mock/tennisScoring'
 import { findRestaurant, restaurantCatalog, restaurantPlace } from '../data/restaurantCatalog'
 import { resourceCatalog } from '../data/resourceCatalog'
 import { courtVenueId, getRegisteredVenueById, isCourtHourOpen } from '../data/sportResources'
@@ -726,8 +727,8 @@ export function usePortalStore() {
   const memberTier = computed(() => {
     if (state.points >= 1500) return { code: 'Lv.4', name: '冠军黑金会员', discount: 0.8 }
     if (state.points >= 1000) return { code: 'Lv.3', name: '京网精英会员', discount: 0.85 }
-    if (state.points >= 500) return { code: 'Lv.2', name: '城市球友会员', discount: 0.92 }
-    return { code: 'Lv.1', name: '挥拍新星会员', discount: 0.98 }
+    if (state.points >= 500) return { code: 'Lv.2', name: '挥拍新星会员', discount: 0.92 }
+    return { code: 'Lv.1', name: '城市球友会员', discount: 0.98 }
   })
 
   const activeOrdersCount = computed(
@@ -950,6 +951,11 @@ export function usePortalStore() {
     openModulePage(id, { newWindow: false, params })
   }
 
+  function newOrderIdentity() {
+    const random = Array.from(crypto.getRandomValues(new Uint8Array(10)), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()
+    return { id: 'ORD-' + random, createdAt: new Date().toISOString() }
+  }
+
   function openOrderSuccess(payload: OrderSuccessModalPayload) {
     state.orderSuccessModal = payload
   }
@@ -1084,24 +1090,20 @@ export function usePortalStore() {
   }
 
   function refreshLiveScores() {
-    const m = state.liveMatches[0]
-    if (!m) return
-    const scoreSeq = ['0', '15', '30', '40']
-    const idx = scoreSeq.indexOf(m.setsA[2] ?? '30')
-    if (idx < 3) {
-      m.setsA[2] = scoreSeq[idx + 1] ?? '40'
-    } else {
-      m.setsA[1] = String(Number(m.setsA[1]) + 1)
-      m.setsA[2] = '0'
-      m.setsB[2] = '0'
-      m.playByPlay.unshift({
-        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }),
-        setInfo: `第2盘 局分 ${m.setsA[1]}-${m.setsB[1]}`,
-        tag: '关键分',
-        text: `${m.playerA} 保发成功，网球记实时战报已同步更新！`,
+    const active = state.liveMatches.filter(match => match.status !== '已完赛')
+    for (const match of active) {
+      const side = Math.random() < 0.5 ? 'A' : 'B'
+      awardPoint(match, side)
+      const total = match.stats.find(stat => stat.label === '总得分')
+      if (total) total[side === 'A' ? 'valA' : 'valB']++
+      match.playByPlay.unshift({
+        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+        setInfo: match.setsA.slice(0, -1).map((s, i) => s + '-' + match.setsB[i]).join(' / '),
+        tag: '模拟得分',
+        text: match[side === 'A' ? 'playerA' : 'playerB'] + '赢得这一分。',
       })
     }
-    showToast(`已从「网球记」同步最新局分：${m.playerA} ${m.setsA.join('-')} vs ${m.playerB} ${m.setsB.join('-')}`)
+    showToast(active.length ? '模拟比分已更新' : '比赛均已结束')
   }
 
   function navigateToParkingLot(id: string) {
@@ -1113,8 +1115,6 @@ export function usePortalStore() {
     venueId?: string
     date?: string
     selectedSlots?: { courtId: string; courtName: string; hour: string; price: number; memberPrice: number }[]
-    bookParking: boolean
-    bookCharger: boolean
     usePoints: boolean
   }) {
     const venueFromId = opts.venueId ? state.courts.find((c) => c.id === opts.venueId) : null
@@ -1155,22 +1155,16 @@ export function usePortalStore() {
     const memberSum = picked.reduce((acc, s) => acc + s.memberPrice, 0)
     const discountFromPoints = opts.usePoints && state.points >= 200 ? 20 : 0
     const finalPrice = Math.max(0, memberSum - discountFromPoints)
-    const linked = [
-      opts.bookParking ? draft.parkingName : '',
-      opts.bookCharger ? draft.chargerName : '',
-    ]
-      .filter(Boolean)
-      .join(' + ')
-
     const slotSummary = picked
       .map((s) => `${s.courtName} ${formatHourRange(s.hour)}`)
       .join('、')
 
     const newOrder: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}`,
+      ...newOrderIdentity(),
       category: '场地',
+      venueId: draft.venueId,
       title: `${draft.venueName} · ${dateLabel}（${picked.length}小时）`,
-      subtitle: `${slotSummary}${linked ? ` ｜ 已预约：${linked}` : ''}`,
+      subtitle: slotSummary,
       time: `${dateLabel} ${formatHourRange(picked[0]!.hour)}`,
       amount: finalPrice,
       status: '待核销',
@@ -1178,14 +1172,14 @@ export function usePortalStore() {
     }
 
     const slotKeys = picked.map((slot) => `${draft.venueId}|${dateIso}|${slot.courtId}|${slot.hour}`)
-    return requestReservation({
-      title: draft.venueName,
-      fields: [
+    newOrder.receiptFields = [
         { label: '预约日期', value: dateLabel },
         { label: '场地与时段', value: picked.map((slot) => `${slot.courtName} ${formatHourRange(slot.hour)}`).join('\n') },
-        ...(linked ? [{ label: '配套预约', value: linked }] : []),
         ...(discountFromPoints > 0 ? [{ label: '积分抵扣', value: '200 积分抵扣 ¥20' }] : []),
-      ],
+    ]
+    return requestReservation({
+      title: draft.venueName,
+      fields: newOrder.receiptFields,
       amount: finalPrice,
       successMessage: `已同步至个人中心，获赠 ${50 * picked.length} 积分。`,
     }, async () => {
@@ -1233,9 +1227,10 @@ export function usePortalStore() {
     }
     const dateLabel = BOOKING_DATES.find((d) => d.iso === g.date)?.shortDate ?? g.date
     const order: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}`,
+      ...newOrderIdentity(),
       category: '场地',
       matchmakingGameId: g.id,
+      venueId: g.venueId,
       title: `约球：${g.title}`,
       subtitle: `${g.venueName} · CUTR ${g.cutrBand} · ${g.format}`,
       time: `${dateLabel} ${g.startTime}-${g.endTime}`,
@@ -1291,7 +1286,7 @@ export function usePortalStore() {
     }
     const dateLabel = BOOKING_DATES.find((d) => d.iso === cls.date)?.shortDate ?? cls.date
     const order: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}`,
+      ...newOrderIdentity(),
       category: '课程',
       title: `团体课：${cls.title}`,
       subtitle: `${cls.coachName} · ${cls.venueName}`,
@@ -1331,7 +1326,7 @@ export function usePortalStore() {
     const dateLabel = BOOKING_DATES.find((d) => d.iso === dateIso)?.shortDate ?? dateIso
     const range = formatHourRange(hour)
     const order: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}`,
+      ...newOrderIdentity(),
       category: '课程',
       title: `私教课：${coach.name}（${coach.specialty}）`,
       subtitle: `${coach.venueName} · ${coach.tier} · 1对1专属指导`,
@@ -1382,11 +1377,12 @@ export function usePortalStore() {
       return false
     }
     const order: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}`,
+      ...newOrderIdentity(),
       category,
       title,
       subtitle,
-      time: '刚刚下单',
+      time: new Date().toLocaleString('zh-CN', { hour12: false }),
+      receiptFields: reservation?.fields,
       amount,
       status: category === '住宿' ? '已确认' : category === '商品' ? '已确认' : '待使用',
       cancellable: true,
@@ -1398,7 +1394,8 @@ export function usePortalStore() {
       if (actualSpent > 0) recordPoints(-actualSpent, `购物抵扣：${title}`, '抵现')
       recordPoints(pointsGain, title, '购物')
       openOrderSuccess({
-        headline: '下单成功 · 快递到家',
+        headline: '购买成功',
+        time: order.time,
         orderId: order.id,
         category,
         title,
@@ -1647,11 +1644,12 @@ export function usePortalStore() {
   async function prepareTournamentPackage(packageOrder: TournamentPackageOrder) {
     if (hasTournamentPackage(packageOrder)) throw new ReservationUnavailable('该出行日期的套餐已下单，请返回查看订单。')
     const order: PortalOrder = {
-      id: `ORD-${Date.now().toString().slice(-6)}-PKG`,
+      ...newOrderIdentity(),
       category: '门票',
       title: packageOrder.title,
       subtitle: packageOrder.subtitle,
-      time: '刚刚下单',
+      time: new Date().toLocaleString('zh-CN', { hour12: false }),
+      receiptFields: packageOrder.fields,
       amount: packageOrder.amount,
       status: '待使用',
       cancellable: true,
@@ -1720,7 +1718,7 @@ export function usePortalStore() {
         if (issue) throw new ReservationUnavailable(issue)
         const addOn = packageOrder ? await prepareTournamentPackage(packageOrder) : undefined
         const orders: PortalOrder[] = selected.map(p => ({
-          id: 'ORD-' + crypto.randomUUID(),
+          ...newOrderIdentity(),
           category: '门票', title, subtitle: p.name + ' · JSTR ' + p.level.toFixed(1) + ' · ' + group.name,
           time: event.dateRange, amount: group.fee, status: '已确认', cancellable: true,
           tournamentEntry: { eventId, groupId, accountId, playerId: p.id, playerName: p.name, origin: p.origin, unit: p.origin ?? '', level: 'JSTR ' + p.level.toFixed(1) },

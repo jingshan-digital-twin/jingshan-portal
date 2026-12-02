@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quoteRoom } from '../modules/stay/roomPricing'
 import PlaceContactInfo from './PlaceContactInfo.vue'
 import { computed, ref } from 'vue'
 import { HOTEL_PROFILES } from '../mock/details'
@@ -32,7 +33,7 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
   const count = roomCount.value
   if (!isBookingQuantity(count, room.remaining)) return
   const isLongTerm = room.leaseUnit === '/月' || room.leaseUnit === '/周'
-  const total = room.eventPrice * count * (isLongTerm ? 1 : nights.value)
+  const quote = quoteRoom(room, nights.value, count)
   const inLabel = BOOKING_DATES.find((d) => d.iso === checkIn.value)?.shortDate ?? checkIn.value
   const outLabel = BOOKING_DATES.find((d) => d.iso === checkOut.value)?.shortDate ?? checkOut.value
   const periodDesc = isLongTerm
@@ -42,8 +43,10 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
     '住宿',
     `${hotel.value.name} · ${room.name}`,
     `${periodDesc} · ${room.breakfast} · 票根专享价`,
-    total,
+    quote.total,
     60 * count,
+    0,
+    { fields: [{ label: '住宿信息', value: periodDesc }, { label: '房型', value: room.name }, ...quote.fields] },
   )
   if (booked) close()
 }
@@ -122,7 +125,7 @@ async function bookRoom(room: NonNullable<typeof hotel.value>['rooms'][number]) 
               <div class="flex-row" style="gap: 14px">
                 <div style="text-align: right">
                   <div class="price" style="font-size: 21px">
-                    {{ roomQuantity ? `¥${room.eventPrice * roomQuantity * (room.leaseUnit === '/月' || room.leaseUnit === '/周' ? 1 : nights)}` : '—' }}
+                    {{ roomQuantity ? `¥${quoteRoom(room, nights, roomQuantity).total}` : '—' }}
                     <small>{{ room.leaseUnit === '/月' || room.leaseUnit === '/周' ? room.leaseUnit : `/${nights}晚` }}</small>
                   </div>
                   <div style="font-size: 13px; color: var(--ink-3)">单价 ¥{{ room.eventPrice }}{{ room.leaseUnit ?? '/晚' }}</div>

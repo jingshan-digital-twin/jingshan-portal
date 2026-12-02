@@ -4,7 +4,7 @@ import news from '../data/news.json'
 import { usePortalStore } from '../store/usePortalStore'
 
 const props = defineProps<{ articleId: string }>()
-const { switchModule } = usePortalStore()
+const { switchModule, closeDetailPage } = usePortalStore()
 const article = computed(() => news.find(item => item.id === props.articleId))
 watchEffect(() => { document.title = (article.value?.title ?? '资讯未收录') + ' - 京山网球' })
 </script>
@@ -12,6 +12,7 @@ watchEffect(() => { document.title = (article.value?.title ?? '资讯未收录')
 <template>
   <main class="news-reader">
     <nav aria-label="当前位置">
+      <button type="button" class="btn-ghost" @click="closeDetailPage">返回</button>
       <a href="./" @click.exact.prevent="switchModule(1)">首页</a>
       <span aria-hidden="true"> / </span>网球资讯
     </nav>
@@ -31,7 +32,7 @@ watchEffect(() => { document.title = (article.value?.title ?? '资讯未收录')
 <style scoped>
 .news-reader { max-width: 900px; margin: 28px auto 64px; }
 .news-reader nav, .byline { color: var(--ink-2); font-size: 14px; }
-.news-reader nav { margin-bottom: 16px; }
+.news-reader nav { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
 .news-reader a { color: var(--primary); }
 .news-reader article { background: #fff; padding: 44px 64px; border: 1px solid var(--line); }
 .news-reader header { border-bottom: 1px solid var(--line); padding-bottom: 22px; }

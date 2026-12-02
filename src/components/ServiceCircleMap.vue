@@ -15,7 +15,7 @@ import {
 } from '../mock/venuePois'
 import { INITIAL_COURTS } from '../mock/data'
 import { HOTEL_PROFILES } from '../mock/details'
-import type { CourtVenue, HotelProfile, RadiusOption } from '../types/portal'
+import type { CourtVenue, HotelProfile, HotelRoom, RadiusOption } from '../types/portal'
 import MapBasemapSwitch from './MapBasemapSwitch.vue'
 import {
   addMapBadgeLabel,
@@ -30,7 +30,7 @@ import {
   type MapPinTone,
 } from './portalMap'
 
-const { openVenueDetail, openHotelDetail, openCinemaDetail, navigateToParkingLot, openDetailPage } = usePortalStore()
+const { state, openVenueDetail, openHotelDetail, openCinemaDetail, navigateToParkingLot, openDetailPage } = usePortalStore()
 
 export interface AmenityMapPoint {
   key: '卫生间' | '医疗点' | '充电桩' | 'ATM' | '母婴室'
@@ -69,7 +69,9 @@ interface FocusedHudInfo {
 const props = withDefaults(defineProps<{
   mode: 'courts' | 'traffic' | 'amenities'
   radius?: RadiusOption
+  selectedPlace?: Pick<CourtVenue, 'id' | 'name' | 'lat' | 'lng' | 'address'>
   selectedSpot?: TourSpot
+  hotelListings?: { hotel: HotelProfile; room: HotelRoom; location: string }[]
   selectedHotel?: HotelProfile | null
   selectedVenue?: CourtVenue | null
   courtDate?: string
@@ -77,7 +79,6 @@ const props = withDefaults(defineProps<{
   poiCategory?: MapPoiCategory
   nearbyPois?: NearbyPoi[]
   selectedPoiName?: string
-  hidePoiDetailAction?: boolean
   showNearbyRing?: boolean
   customAmenities?: AmenityMapPoint[]
   parkingLocations?: { id: string; name: string; address: string; lat: number; lng: number; remain: number; total: number; note?: string; isCharger?: boolean }[]
@@ -89,6 +90,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   (e: 'amenity-detail', name: string): void
+  (e: 'select-hotel', id: string): void
+  (e: 'hotel-detail', id: string, room: string): void
   (e: 'select-venue', venueId: string): void
   (e: 'book-venue', venueId: string): void
   (e: 'select-poi', poiName: string | undefined): void
@@ -126,7 +129,7 @@ const amenityIcons: Record<AmenityMapPoint['key'], string> = {
 }
 
 const categoryToneMap: Record<Exclude<MapPoiCategory, '全部'>, MapPinTone> = {
-  网球服务: 'court', 商户: 'amenity', 便民: 'amenity',
+  球场: 'court', 网球服务: 'court', 商户: 'amenity', 便民: 'amenity',
   停车场: 'parking',
   美食: 'food',
   住宿: 'hotel',
@@ -136,6 +139,9 @@ const categoryToneMap: Record<Exclude<MapPoiCategory, '全部'>, MapPinTone> = {
 }
 
 const courtLegend = [
+  { icon: MAP_ICONS.equipment, label: '网球服务', color: '#0b7352' },
+  { icon: MAP_ICONS.shop, label: '商户', color: '#0f766e' },
+  { icon: MAP_ICONS.serviceDesk, label: '便民', color: '#0f766e' },
   { icon: MAP_ICONS.parking, label: '停车场', color: '#2563eb' },
   { icon: MAP_ICONS.court, label: '球场', color: '#0b7352' },
   { icon: MAP_ICONS.food, label: '美食', color: '#e85525' },
@@ -162,7 +168,7 @@ const VENUE_FACILITY_COORDS: Record<string, { parking: [number, number]; charger
   'venue-yongxing': { parking: [31.0088, 113.1592], charger: [31.0138, 113.1636] },
 }
 
-const origin = computed(() => props.selectedHotel ?? props.selectedSpot ?? props.selectedVenue)
+const origin = computed(() => props.selectedHotel ?? props.selectedSpot ?? props.selectedVenue ?? props.selectedPlace)
 const activeCenter = computed<[number, number]>(() =>
   origin.value ? [origin.value.lat, origin.value.lng] : JINGSHAN_MAP_CENTER,
 )
@@ -278,6 +284,17 @@ function openSelectedLocation() {
   highlightLocationEntry(id, true)
 }
 
+function fitCourtViewAt(center: L.LatLngExpression) {
+  if (!map) return
+  map.stop()
+  if (nearbyVisible.value) {
+    const bounds = L.latLng(center).toBounds(radiusMeters.value * 2)
+    map.fitBounds(bounds, { padding: [54, 42], maxZoom: 16, animate: false })
+  } else {
+    map.setView(center, 15, { animate: false })
+  }
+}
+
 function openVenueLocation(id: string) {
   clearFocusHighlight(true)
   if (id !== props.selectedVenue?.id) {
@@ -287,6 +304,7 @@ function openVenueLocation(id: string) {
   }
   const marker = venueMarkers.get(id)
   if (marker) {
+    if (props.mode === 'courts') fitCourtViewAt(marker.getLatLng())
     centerPortalMarker(marker)
     marker.openPopup()
   }
@@ -326,10 +344,14 @@ function focusVenueFacility(kind: 'parking' | 'charger') {
     parking: [venue.lat + 0.0022, venue.lng - 0.0025] as [number, number],
     charger: [venue.lat - 0.0018, venue.lng + 0.0028] as [number, number],
   }
-  const [lat, lng] = kind === 'parking' ? coords.parking : coords.charger
   const isCharger = kind === 'charger'
-  const title = isCharger ? venue.chargerName : venue.parkingName
-  const remainText = isCharger ? `空闲 ${venue.chargerRemain} 桩` : `空余 ${venue.parkingRemain} 车位`
+  const name = isCharger ? venue.chargerName : venue.parkingName
+  const facilityName = (value: string) => value.replace('免费', '').replace(/超充桩$/, '超充站')
+  const lot = state.parkingLots.find(item => Boolean(item.isCharger) === isCharger &&
+    (facilityName(item.name) === facilityName(name) || item.id.toUpperCase() + '车位' === name))
+  const [lat, lng] = lot ? [lot.lat, lot.lng] : coords[kind]
+  const title = name.replace(/车位$/, '停车场')
+  const remainText = isCharger ? `空闲 ${lot?.remain ?? venue.chargerRemain} 桩` : `空余 ${lot?.remain ?? venue.parkingRemain} 车位`
   const meters = haversineMeters(venue.lat, venue.lng, lat, lng)
   const travelTag = formatTravelTag(meters)
 
@@ -341,7 +363,7 @@ function focusVenueFacility(kind: 'parking' | 'charger') {
     tone: isCharger ? 'charger' : 'parking',
     label: remainText,
     pulse: true,
-    description: `${venue.name}配套 · ${venue.address}`,
+    description: lot?.address || `${venue.name}配套 · ${venue.address}`,
     highlight: `${remainText} · 距球场 ${formatDistanceMeters(meters)}`,
     actions: [
       ...mapNavigationActions(title, lat, lng),
@@ -422,6 +444,38 @@ function renderTraffic(layers: L.LayerGroup) {
   openSelectedLocation()
 }
 
+const hotelMarkers = new Map<string, L.Marker>()
+
+function openHotelLocation(id: string) {
+  const marker = hotelMarkers.get(id)
+  if (!marker) return
+  clearFocusHighlight(true)
+  fitCourtViewAt(marker.getLatLng())
+  centerPortalMarker(marker)
+  marker.openPopup()
+}
+
+function renderHotels(layers: L.LayerGroup) {
+  for (const { hotel, room, location } of props.hotelListings ?? []) {
+    const active = hotel.id === props.selectedHotel?.id
+    if (!active && poiCategory.value !== '全部' && (poiCategory.value !== '住宿' ||
+      !activePois.value.some(poi => poi.name === hotel.name))) continue
+    const marker = addPortalMapMarker(layers, [hotel.lat, hotel.lng], {
+      title: hotel.name, icon: MAP_ICONS.hotel, tone: 'hotel', photo: hotel.photo,
+      label: active ? hotel.name : `¥${room.eventPrice}起`,
+      description: `★ ${hotel.rating.toFixed(1)} · ${location}`,
+      highlight: `余 ${hotel.rooms.reduce((sum, item) => sum + item.remaining, 0)} 间 · ¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
+      actions: [
+        { label: '详情与选房', run: () => emit('hotel-detail', hotel.id, room.id) },
+        ...mapNavigationActions(hotel.name, hotel.lat, hotel.lng),
+      ],
+    }, active ? 750 : 300)
+    marker.getElement()?.classList.toggle('is-context', active)
+    marker.on('click', () => emit('select-hotel', hotel.id))
+    hotelMarkers.set(hotel.id, marker)
+  }
+}
+
 function renderVenues(layers: L.LayerGroup) {
   const selected = props.selectedVenue
   const venues = props.venues ?? []
@@ -440,12 +494,14 @@ function renderVenues(layers: L.LayerGroup) {
       description: `${openHours} · ${venue.courts.length}片场地`,
       highlight: formatVenueTierSummary(venue),
       actions: [
-        { label: '一键预订', run: () => emit('book-venue', id) },
-        { label: '场馆详情', secondary: true, run: () => openVenueDetail(id, { date: props.courtDate }) },
+        { label: '立即预订', run: () => emit('book-venue', id) },
         ...mapNavigationActions(shortName, lat, lng),
       ],
     }, active ? 750 : 220)
     marker.getElement()?.classList.toggle('is-context', active)
+    marker.on('click', () => {
+      if (props.mode === 'courts' && active) openVenueLocation(id)
+    })
     marker.on('popupopen', () => {
       if (id === props.selectedVenue?.id) return
       venueToReopen = id
@@ -507,10 +563,9 @@ function openPoiDetail(poi: NearbyPoi) {
   if (poi.resourceId) return openDetailPage({ kind: 'resource', resourceId: poi.resourceId })
   if (poi.registeredVenueId) return openDetailPage({ kind: 'registeredVenue', venueId: poi.registeredVenueId })
   if (poi.restaurantId) return openDetailPage({ kind: 'restaurant', restaurantId: poi.restaurantId })
-  if (poi.hotelId) return openHotelDetail(poi.hotelId)
+  if (poi.hotelId && hotelPhotos.has(poi.hotelId)) return openHotelDetail(poi.hotelId)
   if (poi.isCinema) return openCinemaDetail()
-  const origin = props.selectedVenue ?? props.selectedHotel ?? props.selectedSpot
-  if (origin) openDetailPage({ kind: 'map-point', source: origin.id, id: poi.name })
+  openDetailPage({ kind: 'map-point', source: 'nearby', id: poi.name })
 }
 
 const POI_NAME_ZOOM = 16
@@ -526,20 +581,20 @@ function updatePoiLabels() {
 function renderCourtPois(layers: L.LayerGroup) {
   if (!nearbyVisible.value) return
   for (const poi of activePois.value) {
+    if (props.hotelListings?.some(({ hotel }) => hotel.name === poi.name)) continue
     if ('registeredVenueId' in poi && poi.registeredVenueId && props.venues?.some(v => v.name === poi.name && v.lat === poi.lat && v.lng === poi.lng)) continue
     const key = nearbyPoiKey(poi)
     const isRegisteredVenue = 'registeredVenueId' in poi && !!poi.registeredVenueId
-    const hasCatalogDetail = poi.category === '美食' || ('resourceId' in poi && !!poi.resourceId) || isRegisteredVenue
     const marker = addPortalMapMarker(layers, [poi.lat, poi.lng], {
       title: poi.name,
       icon: poi.badgeIcon,
       tone: categoryToneMap[poi.category],
       label: poi.name,
       photo: 'hotelId' in poi && poi.hotelId ? hotelPhotos.get(poi.hotelId) : 'photo' in poi ? poi.photo : undefined,
-      description: `${poi.category} · 距${props.selectedHotel ? '酒店' : props.selectedSpot ? '景区' : '球场'} ${poi.distanceText} · ${poi.address}`,
+      description: `${poi.category} · 距${props.selectedHotel ? '酒店' : props.selectedSpot ? '景区' : props.selectedPlace ? '订单地点' : '球场'} ${poi.distanceText} · ${poi.address}`,
       highlight: nearbyPoiSummary(poi),
       actions: [
-        ...(props.hidePoiDetailAction && !hasCatalogDetail ? [] : [{ label: isRegisteredVenue ? '查看球馆详情' : '查看', run: () => openPoiDetail(poi) }]),
+        { label: isRegisteredVenue ? '查看球馆详情' : '查看详情', run: () => openPoiDetail(poi) },
         ...mapNavigationActions(poi.name, poi.lat, poi.lng),
       ],
     }, 'starLevel' in poi && poi.starLevel === 5 ? 380 : 280)
@@ -560,13 +615,14 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
   clearFocusHighlight(false)
   locationMarkers.clear()
   venueMarkers.clear()
+  hotelMarkers.clear()
   poiMarkers.clear()
 
   if (props.mode === 'traffic') {
     renderTraffic(overlayGroup)
     return
   }
-  if (props.mode === 'courts' && !props.selectedHotel && !props.selectedSpot && !props.venues?.length) {
+  if (props.mode === 'courts' && !props.selectedHotel && !props.selectedSpot && !props.selectedPlace && !props.venues?.length) {
     map.setView(JINGSHAN_MAP_CENTER, 14)
     return
   }
@@ -582,9 +638,8 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
     else map.setView(center, targetZoom)
   }
 
-  let serviceCircle: L.Circle | null = null
   if (nearbyVisible.value) {
-    serviceCircle = L.circle(center, {
+    L.circle(center, {
       radius: meters,
       color: '#657bda',
       weight: 2,
@@ -601,19 +656,16 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
     }
   }
 
-  if (props.mode === 'courts' && fitCourtView && !focusedVenueId) {
-    if (serviceCircle) {
-      map.fitBounds(serviceCircle.getBounds(), { padding: [54, 42], maxZoom: 16, animate: false })
-    } else {
-      map.setView(center, 15, { animate: false })
-    }
-  }
+  if (props.mode === 'courts' && (fitCourtView || focusedVenueId)) fitCourtViewAt(center)
 
-  const destination = props.selectedHotel ?? props.selectedSpot
-  if (destination) {
-    const { name, address, photo, lat, lng } = destination
+  const destination = props.selectedHotel ?? props.selectedSpot ?? props.selectedPlace
+  if (props.hotelListings) {
+    renderHotels(overlayGroup)
+  } else if (destination) {
+    const { name, address, lat, lng } = destination
+    const photo = 'photo' in destination ? destination.photo as string : undefined
     const marker = addPortalMapMarker(overlayGroup, [lat, lng], {
-      title: name, label: name.split('（')[0] || name, icon: props.selectedSpot ? MAP_ICONS.scenic : MAP_ICONS.hotel, tone: props.selectedSpot ? 'scenic' : 'hotel',
+      title: name, label: name.split('（')[0] || name, icon: props.selectedPlace ? MAP_ICONS.scenic : props.selectedSpot ? MAP_ICONS.scenic : MAP_ICONS.hotel, tone: props.selectedSpot ? 'scenic' : 'hotel',
       photo, description: address, actions: mapNavigationActions(name, lat, lng),
     }, 750)
     marker.getElement()?.classList.add('is-context')
@@ -664,6 +716,7 @@ watch(
     props.parkingLocations,
     props.trafficRoads,
     props.nearbyPois,
+    props.hotelListings,
   ] as const,
   ([, venueId, mode, radius, , showRing], [, previousVenueId, previousMode, previousRadius, , prevShowRing]) => {
     const venueChanged = venueId !== previousVenueId
@@ -675,6 +728,8 @@ watch(
 )
 watch(() => props.selectedLocationId, openSelectedLocation)
 defineExpose({
+  openHotelLocation,
+  openPoiDetail,
   openSelectedLocation,
   openVenueLocation,
   openPoiLocation,

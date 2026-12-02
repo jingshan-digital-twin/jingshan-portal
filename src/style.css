@@ -3316,19 +3316,6 @@ button {
   position: sticky;
   top: 164px;
 }
-.dp-promo-pill-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e2ebe7;
-  box-shadow: 0 4px 16px rgba(16, 37, 31, 0.06);
-  font-size: 14px;
-  color: var(--ink);
-  margin-bottom: 16px;
-}
 .dp-booking-card {
   background: #ffffff;
   border: 1px solid #d7e5de;
@@ -3530,12 +3517,19 @@ button {
 }
 
 /* 7-Column Airbnb Rating Breakdown */
+.dp-review-heading {
+  margin-bottom: 14px;
+}
+.dp-review-heading .dp-h2 {
+  font-size: 20px;
+  margin: 0;
+}
 .dp-rating-breakdown {
   display: grid;
   grid-template-columns: 1.25fr repeat(6, 1fr);
   border-bottom: 1px solid #e5eeea;
-  padding-bottom: 28px;
-  margin-bottom: 28px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
 }
 .dp-rb-overall {
   padding-right: 22px;
@@ -3544,15 +3538,15 @@ button {
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 .dp-rb-bars {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 1px;
 }
 .dp-rb-bar-row {
+  line-height: 14px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3573,20 +3567,35 @@ button {
 }
 .dp-rb-cat {
   border-left: 1px solid #e5eeea;
-  padding: 0 20px;
+  padding: 0 14px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 112px;
+  gap: 4px;
 }
 .dp-rb-score {
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 1.2;
   font-weight: 900;
   color: var(--ink);
 }
 .dp-rb-icon {
+  margin-top: auto;
   color: var(--ink);
-  margin-top: 14px;
+}
+.dp-rb-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 700px) {
+  .dp-rating-breakdown {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  .dp-rb-overall {
+    grid-column: 1 / -1;
+    padding-right: 0;
+  }
 }
 
 /* Guest Mention Pills */

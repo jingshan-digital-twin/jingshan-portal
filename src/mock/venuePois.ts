@@ -4,17 +4,24 @@ import { restaurantCatalog } from '../data/restaurantCatalog'
 import { MAP_ICONS } from '../components/portalMap'
 import type { CourtVenue, RadiusOption } from '../types/portal'
 
-export const VENUE_POI_FILTERS = [
+const POI_CATEGORIES = [
   { value: '全部', label: '全部业态', icon: '' },
+  { value: '球场', label: '球场', icon: MAP_ICONS.court },
   { value: '美食', label: '美食', icon: MAP_ICONS.food },
   { value: '住宿', label: '住宿', icon: MAP_ICONS.hotel },
   { value: '景区', label: '景区', icon: MAP_ICONS.scenic },
   { value: '娱乐', label: '娱乐', icon: MAP_ICONS.entertainment },
   { value: '停车场', label: '停车场', icon: MAP_ICONS.parking },
   { value: '亲子', label: '亲子', icon: MAP_ICONS.family },
+  { value: '网球服务', label: '网球服务', icon: MAP_ICONS.equipment },
+  { value: '商户', label: '商户', icon: MAP_ICONS.shop },
+  { value: '便民', label: '便民', icon: MAP_ICONS.serviceDesk },
 ] as const
 
-export type MapPoiCategory = (typeof VENUE_POI_FILTERS)[number]['value'] | '网球服务' | '商户' | '便民'
+export type MapPoiCategory = (typeof POI_CATEGORIES)[number]['value']
+export const VENUE_POI_FILTERS = POI_CATEGORIES.filter(({ value }) =>
+  value !== '网球服务' && value !== '商户' && value !== '便民',
+)
 
 export interface MapPoi {
   name: string
@@ -635,8 +642,7 @@ const registeredPois = resourceCatalog.flatMap((r): MapPoi[] => {
   return [{
     resourceId: r.id, name: r.name, address: r.address, category,
     lat: r.latitude, lng: r.longitude, photo: r.image ?? undefined,
-    badgeIcon: category === '网球服务' ? MAP_ICONS.court : category === '商户' ? MAP_ICONS.shop :
-      VENUE_POI_FILTERS.find(filter => filter.value === category)?.icon || MAP_ICONS.serviceDesk,
+    badgeIcon: POI_CATEGORIES.find(item => item.value === category)?.icon || MAP_ICONS.serviceDesk,
     desc: r.description, priceOrMeta: label,
   }]
 })
@@ -644,7 +650,7 @@ const registeredPois = resourceCatalog.flatMap((r): MapPoi[] => {
 const registeredVenuePois = registeredVenueGroups().flatMap((venue): MapPoi[] => {
   if (venue.latitude === null || venue.longitude === null) return []
   return [{
-    registeredVenueId: venue.id, name: venue.name, address: venue.address, category: '网球服务',
+    registeredVenueId: venue.id, name: venue.name, address: venue.address, category: '球场',
     lat: venue.latitude, lng: venue.longitude, photo: venue.photos[0], badgeIcon: MAP_ICONS.court,
     desc: venue.region, priceOrMeta: venue.courts.length + ' 片球场',
   }]
@@ -708,4 +714,26 @@ export function getRankedVenuePois(
       if (sort === '评分最高') return rating || stars || distance
       return stars || rating || distance
     })
+}
+
+
+export function getNearbyServicePois(
+  origin: Pick<CourtVenue, 'lat' | 'lng' | 'name'>,
+  radius: RadiusOption,
+  category: MapPoiCategory,
+  parkingLots: readonly { id: string; name: string; address: string; lat: number; lng: number; remain: number; total: number; isCharger?: boolean }[],
+): NearbyPoi[] {
+  const businesses = getRankedVenuePois(origin, radius, category)
+  if (category !== '全部' && category !== '停车场') return businesses
+  const parking = parkingLots.filter(lot => !lot.isCharger).map(lot => {
+    const distanceMeters = haversineMeters(origin.lat, origin.lng, lot.lat, lot.lng)
+    return {
+      name: lot.name, address: lot.address, lat: lot.lat, lng: lot.lng,
+      parkingId: lot.id, category: '停车场' as const, badgeIcon: MAP_ICONS.parking,
+      distanceMeters, distanceText: formatDistanceMeters(distanceMeters),
+      priceOrMeta: `剩余 ${lot.remain} / ${lot.total} 个车位`,
+    }
+  }).filter(lot => lot.distanceMeters <= radiusOptionToMeters(radius))
+    .sort((a, b) => a.distanceMeters - b.distanceMeters)
+  return [...businesses, ...parking]
 }

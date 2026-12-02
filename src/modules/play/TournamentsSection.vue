@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TennisScoreboard from "../../components/TennisScoreboard.vue"
 import { BOOKING_DATES } from '../../mock/schedules'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { getDivisionStatus, getTournamentEntries } from '../../mock/tournamentRegistration'
@@ -476,18 +477,7 @@ watch(activeTournament, (t) => {
                 <span :style="{ color: m.status === '已完赛' ? 'var(--lime)' : '#FF7B6B' }">{{ m.status }}</span>
               </div>
               <div style="font-size: 12px; color: rgba(255, 255, 255, 0.72); margin-bottom: 7px">{{ m.round }} · 耗时 {{ m.duration }}</div>
-              <div class="sc-row">
-                <span>{{ m.playerA }}</span>
-                <div class="sc-sets">
-                  <span v-for="(s, idx) in m.setsA" :key="idx" :class="{ cur: idx > 0 && m.status !== '已完赛' }">{{ s }}</span>
-                </div>
-              </div>
-              <div class="sc-row">
-                <span>{{ m.playerB }}</span>
-                <div class="sc-sets">
-                  <span v-for="(s, idx) in m.setsB" :key="idx">{{ s }}</span>
-                </div>
-              </div>
+              <TennisScoreboard :match="m" />
             </div>
           </div>
         </div>

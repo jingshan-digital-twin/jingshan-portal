@@ -25,7 +25,7 @@ export interface MatchStatRow {
 export interface MatchPlayLog {
   time: string
   setInfo: string
-  tag: '破发点' | 'ACE' | '关键分' | '盘点' | '精彩多拍'
+  tag: '破发点' | 'ACE' | '关键分' | '盘点' | '精彩多拍' | '模拟得分'
   text: string
 }
 
@@ -267,6 +267,9 @@ export interface CinemaMovie {
 }
 
 export interface PortalOrder {
+  venueId?: string
+  createdAt?: string
+  receiptFields?: { label: string; value: string }[]
   matchmakingGameId?: string
   id: string
   category: '场地' | '住宿' | '门票' | '课程' | '商品'

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { quoteRoom } from './roomPricing'
 import { computed, defineAsyncComponent, nextTick, reactive, ref, toRefs, watch } from 'vue'
 import { recommendationStars } from './hotelRecommendation'
 import StayDateCalendar from './StayDateCalendar.vue'
@@ -225,14 +226,17 @@ function navigateToHotel(hotel: HotelProfile) {
 }
 
 function bookStay(hotel: HotelProfile, room: HotelRoom) {
+  const quote = quoteRoom(room, nightsCount.value, 1)
   const arrival = BOOKING_DATES.find((day) => day.iso === checkInDate.value)?.shortDate
   const departure = BOOKING_DATES.find((day) => day.iso === checkOutDate.value)?.shortDate
   createQuickOrder(
     '住宿',
     `${hotel.name} · ${room.name}`,
     `${arrival}入住 - ${departure}离店（共${nightsCount.value}晚） · 已核销电子票根 ${state.ticketStubCode} · ${room.breakfast}`,
-    room.eventPrice * nightsCount.value,
+    quote.total,
     60,
+    0,
+    { fields: [{ label: '住宿日期', value: `${arrival} 至 ${departure}（${nightsCount.value}晚）` }, { label: '房型', value: room.name }, ...quote.fields] },
   )
 }
 </script>

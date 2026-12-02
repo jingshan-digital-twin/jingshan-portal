@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue'
+import type { PortalOrder } from '../types/portal'
 
 export interface ReservationField {
   label: string
@@ -19,6 +20,7 @@ interface ReservationView {
   phase: 'review' | 'submitting' | 'success'
   error?: string
   orderId?: string
+  history?: boolean
 }
 
 type Commit = () => string | void | Promise<string | void>
@@ -36,6 +38,20 @@ export function requestReservation(summary: ReservationSummary, commit: Commit):
     pending = { commit, resolve }
     reservationView.value = { summary, phase: 'review' }
   })
+}
+
+export function viewOrderReceipt(order: PortalOrder) {
+  if (reservationView.value) return
+  reservationView.value = {
+    phase: 'success', orderId: order.id, history: true,
+    summary: {
+      title: order.title, amount: order.amount, successTitle: '订单详情',
+      fields: order.receiptFields ?? [
+        { label: '订单内容', value: order.subtitle },
+        { label: '订单时间', value: order.time },
+      ],
+    },
+  }
 }
 
 export function dismissReservation() {

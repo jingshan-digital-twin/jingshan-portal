@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { viewOrderReceipt } from '../../store/reservationFlow'
 import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { usePortalStore } from '../../store/usePortalStore'
@@ -11,14 +12,14 @@ const { state, accountOrders, players, currentAccount, memberTier, switchModule,
 const MEMBER_TIERS = [
   {
     code: 'Lv.1',
-    name: '挥拍新星',
+    name: '城市球友',
     minPoints: 0,
     discount: '98折',
     perks: ['订场 98 折', '全行程消费积分'],
   },
   {
     code: 'Lv.2',
-    name: '城市球友',
+    name: '挥拍新星',
     minPoints: 500,
     discount: '92折',
     perks: ['订场 92 折', '联盟商户 88 折', '订场免费改签'],
@@ -394,7 +395,7 @@ function pointCatClass(cat: string) {
                 </span>
               </td>
               <td>
-                <strong>{{ o.title }}</strong>
+                <button type="button" class="order-detail-link" @click="viewOrderReceipt(o)">{{ o.title }}</button>
                 <div class="pf-order-sub">{{ o.subtitle }}</div>
               </td>
               <td style="white-space: nowrap">{{ o.time }}</td>
@@ -403,6 +404,7 @@ function pointCatClass(cat: string) {
                 <strong :style="{ color: o.status === '已取消' ? '#999' : 'var(--primary)' }">{{ o.status }}</strong>
               </td>
               <td style="white-space: nowrap">
+                <button type="button" class="btn-ghost order-view-btn" @click="viewOrderReceipt(o)">查看详情</button>
                 <button
                   v-if="o.cancellable && o.status !== '已取消'"
                   type="button"
@@ -961,4 +963,6 @@ function pointCatClass(cat: string) {
   color: var(--ink-3);
   font-size: 13.5px;
 }
+.order-detail-link { background: transparent; border: 0; padding: 0; color: var(--primary-dark); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.order-view-btn { margin-right: 6px; padding: 4px 10px; font-size: 12.5px; }
 </style>

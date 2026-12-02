@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { getOpenTournamentOptions } from '../mock/tournamentRegistration'
+import { getOpenTournamentOptions, getTournamentEntries } from '../mock/tournamentRegistration'
 import { getCourtBookingDates } from '../mock/schedules'
 import { HERO_SLIDES } from '../mock/data'
+import { eligibility } from '../store/playerProfiles'
 import { usePortalStore } from '../store/usePortalStore'
 
 const {
@@ -56,7 +57,19 @@ const courtDate = ref(courtDates[0]!)
 const courtPeriod = ref('上午')
 const courtSurface = ref('全部')
 
-const openEvents = computed(() => getOpenTournamentOptions(state.orders))
+const openEvents = computed(() => {
+  const self = players.value[0]
+  return getOpenTournamentOptions(state.orders).flatMap(({ event, divisions }) => {
+    const eligibleDivisions = self
+      ? divisions.filter((group) =>
+          !eligibility(self, group, event.dateRange.slice(0, 10))
+          && !getTournamentEntries(state.orders, event.id, group.id)
+            .some(entry => entry.playerId ? entry.playerId === self.id : entry.playerName === self.name),
+        )
+      : divisions
+    return eligibleDivisions.length ? [{ event, divisions: eligibleDivisions }] : []
+  })
+})
 const eventId = ref('')
 const eventGroup = ref('')
 const eventChoice = computed(() => openEvents.value.find(({ event }) => event.id === eventId.value) ?? openEvents.value[0])
@@ -252,6 +265,7 @@ function submitQuickEvent() {
             <div class="hw-field">
               <label for="hero-event-group">参赛组别</label>
               <select id="hero-event-group" v-model="eventGroup" :disabled="!eventChoice">
+                <option v-if="!eventChoice" value="">暂无可报名组别</option>
                 <option v-for="group in eventChoice?.divisions" :key="group.id" :value="group.id">{{ group.name }}</option>
               </select>
             </div>

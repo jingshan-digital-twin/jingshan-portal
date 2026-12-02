@@ -104,7 +104,7 @@ onMounted(() => {
 
     <!-- 业务专区页面：统一频道导航 + 完整业务模块 -->
     <template v-if="state.isStandalonePage">
-      <ModuleKingKongBar v-if="!state.activeDetail" />
+      <ModuleKingKongBar v-if="!state.activeDetail && !profilePage" />
       <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" :class="{ 'forum-stage': state.activeModule === 12 }" style="scroll-margin-top: 90px">
         <KeepAlive :key="state.activeModule" include="FoodModule,PlayModule,StayModule,AmenitiesModule,TransitModule,TourModule,ShopModule,TrainingModule,FeedbackModule" :max="1">
           <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent"
