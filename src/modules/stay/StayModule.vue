@@ -255,7 +255,7 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
           <button
             type="button"
             class="btn-orange"
-            @click="openActionModal({ type: 'inquiry', demo: true, title: '看房专车意向', subtitle: '温泉世家 / 网球新城', submitLabel: '提交看房意向' })"
+            @click="openActionModal({ type: 'inquiry', demo: true, title: '看房意向', subtitle: '温泉世家 / 网球新城', submitLabel: '提交看房意向' })"
           >
             填写看房意向
           </button>

@@ -12,16 +12,15 @@ interface Partner {
   gender: string
   service: string
   phone: string
-  example?: boolean
   bio?: string
 }
 
 const previousPartners: Partner[] = [
   { name: '代万琼', gender: '女', service: '城市公交', phone: '15107261786',
     bio: '2022年起在京山市公共交通有限公司担任公交车驾驶员。她会等老年乘客坐稳后再启动车辆，途中也会提醒换座的乘客注意安全，曾多次收到乘客来电表扬。' },
-  { name: '张强', gender: '男', service: '城市公交', phone: '13872640158', example: true },
-  { name: '梁诗明', gender: '男', service: '城市公交', phone: '15707244860', example: true },
-  { name: '陈松', gender: '男', service: '出租车', phone: '15908696004', example: true },
+  { name: '张强', gender: '男', service: '城市公交', phone: '13872640158' },
+  { name: '梁诗明', gender: '男', service: '城市公交', phone: '15707244860' },
+  { name: '陈松', gender: '男', service: '出租车', phone: '15908696004' },
 ]
 
 const drivers = resourceCatalog.filter(row => row.code === '0404')
@@ -30,7 +29,7 @@ const partners: Partner[] = drivers.map(row => {
   const type = row.fields['类型']
   const service = type === '出租' ? '出租车' : type === '公交' ? '城市公交' : type
   return {
-    ...prior, id: row.id, name: row.name, gender: prior?.gender ?? '', phone: prior?.phone ?? '',
+    ...prior, id: row.id, name: row.name, gender: prior?.gender ?? '', phone: row.servicePhone || row.fields['联系电话'] || prior?.phone || '',
     service: service || prior?.service || '出行服务', bio: row.description || prior?.bio,
   }
 })
@@ -43,7 +42,6 @@ const feedback = ref('')
 function showPartner(partner: Partner) {
   selected.value = partner
   feedback.value = ''
-  copiedPhone.value = ''
   dialog.value?.showModal()
 }
 
@@ -51,7 +49,6 @@ function displayPhone(phone: string) {
   return phone ? [phone.slice(0, 3), phone.slice(3, 7), phone.slice(7)].join(' ') : '暂未提供'
 }
 
-const copiedPhone = ref('')
 watch(() => state.moduleQuery, async query => {
   if (props.embedded) return
   const id = new URLSearchParams(query).get('driver')
@@ -62,7 +59,6 @@ watch(() => state.moduleQuery, async query => {
   }
 }, { immediate: true })
 async function copyPhone(phone: string) {
-  copiedPhone.value = phone
   try {
     await navigator.clipboard.writeText(phone)
     feedback.value = '号码已复制'
@@ -90,12 +86,9 @@ async function copyPhone(phone: string) {
         </div>
         <div class="card-actions">
           <button type="button" class="profile-link" :aria-label="'查看' + person.name + '的介绍'" @click="showPartner(person)">查看介绍 <span aria-hidden="true">›</span></button>
-          <button v-if="person.example" type="button" class="call" @click="copyPhone(person.phone)">
-            {{ copiedPhone === person.phone && feedback === '号码已复制' ? '已复制' : '复制号码' }}
-          </button>
+          <a v-if="person.phone" class="call" :href="'tel:' + person.phone">电话联系</a>
           <button v-else type="button" class="call" disabled>电话联系</button>
         </div>
-        <small v-if="copiedPhone === person.phone && feedback" role="status" :class="{ 'sr-only': feedback === '号码已复制' }">{{ feedback }}</small>
       </article>
     </div>
     <dialog ref="dialog" :aria-labelledby="titleId" @click="($event.target === dialog) && dialog?.close()">
@@ -110,7 +103,8 @@ async function copyPhone(phone: string) {
         <p class="number">{{ displayPhone(selected.phone) }}</p>
         <div class="contact-actions">
           <button class="btn-ghost" :disabled="!selected.phone" @click="copyPhone(selected.phone)">复制号码</button>
-          <button v-if="!selected.example" type="button" class="call" disabled>电话联系</button>
+          <a v-if="selected.phone" class="call" :href="'tel:' + selected.phone">电话联系</a>
+          <button v-else type="button" class="call" disabled>电话联系</button>
         </div>
         <small role="status">{{ feedback }}</small>
       </div>
@@ -139,8 +133,8 @@ async function copyPhone(phone: string) {
 .profile-link span { margin-left: 2px; }
 .profile-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .call { display: inline-flex; align-items: center; justify-content: center; min-width: 80px; padding: 8px 12px; border: 0; border-radius: 8px; background: #e9f3ed; color: #165a40; font-size: 13px; line-height: 20px; font-weight: 600; text-decoration: none; }
+.call:disabled, .contact-actions button:disabled { opacity: .55; cursor: not-allowed; }
 .call:hover { background: #dcece2; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .partners :is(a,button):focus-visible { outline: 2px solid #167553; outline-offset: 3px; }
 @container (max-width: 900px) { .partner-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 450px) { .partner-layout { grid-template-columns: 1fr; } }
@@ -155,7 +149,7 @@ async function copyPhone(phone: string) {
 .compact .phone-block { gap: 1px; margin: 6px 0; }
 .compact .phone-block strong { font-size: 16px; }
 .compact .card-actions { padding-top: 5px; gap: 4px; }
-.compact .card-actions button { min-height: 28px; font-size: 12px; padding-block: 3px; }
+.compact .card-actions :is(button,a) { min-height: 28px; font-size: 12px; padding-block: 3px; }
 .compact .card-actions .call { min-width: 0; padding-inline: 7px; }
 .partners dialog { margin: auto; padding: 0; width: min(420px,calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 16px; color: var(--ink); }
 .partners dialog::backdrop { background: #142b2559; }
