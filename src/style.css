@@ -1450,15 +1450,17 @@ button {
   padding: 4px 0;
 }
 .sc-sets {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 2.2em;
+  gap: 4px;
+  text-align: center;
   font-family: monospace;
   font-size: 15px;
 }
 .sc-sets .cur {
   color: var(--lime);
   background: rgba(196, 246, 61, 0.16);
-  padding: 0 7px;
   border-radius: 4px;
 }
 
@@ -4153,3 +4155,47 @@ button {
 }
 
 .gold-star { color: var(--star-gold); }
+
+@media (max-width: 1024px) {
+  body { min-width: 0; }
+  .header { position: relative; padding: 8px 0; height: auto; }
+  .header .container { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; }
+  .header-right { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .search-bar { max-width: none; min-width: 0; }
+  .hero-carousel-inner { flex-direction: column; align-items: stretch; gap: 18px; padding: 22px 0 42px; }
+  .hero-widget { width: 100%; min-width: 0; }
+  .hero-left { flex: auto; }
+}
+@media (max-width: 700px) {
+  .container, .home-channel-bar .container, .hero-carousel-inner {
+    max-width: calc(100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
+  }
+  .header { padding-top: max(8px, env(safe-area-inset-top)); }
+  .brand-name { font-size: 18px; }
+  .brand-logo { width: 32px; height: 32px; }
+  .brand { gap: 5px; }
+  .header-right .hdr-pill { padding: 5px; min-height: 40px; gap: 3px; }
+  .hdr-divider, .hdr-city-tag, .member-tier-badge { display: none; }
+  .hero-main-title { font-size: clamp(21px, 6vw, 34px); white-space: normal; }
+  .hero-cta-row { flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .hero-cta-row button { padding: 8px 10px; font-size: 14px; }
+  .hero-stats-bar { gap: 5px; margin-top: 12px; }
+  .hero-stat-cell { min-width: 0; padding: 6px; }
+  .hero-stat-num { font-size: 21px; }
+  .hero-widget { padding: 12px; }
+  .hero-carousel { min-height: 0; }
+  .carousel-arrow { display: none; }
+  .hw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-field, .hw-field select { min-width: 0; max-width: 100%; }
+  .kk-row-main, .home-channel-bar .kk-row-main { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .kk-btn, .home-channel-bar .kk-btn { flex-direction: column; min-height: 68px; padding: 4px; gap: 2px; }
+  .kk-icon { width: 34px; height: 34px; }
+  .kk-icon svg { width: 21px; height: 21px; }
+  .home-channel-bar .kk-label { font-size: 14px; }
+  .grid-2, .grid-3, .grid-split, .score-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-sec-head, .footer-row, .footer-meta { flex-wrap: wrap; gap: 8px; }
+  .footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+
+  .modal-backdrop { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .modal-backdrop .modal-box { max-height: 100%; overflow-y: auto; }
+}

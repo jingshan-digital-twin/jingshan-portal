@@ -51,8 +51,8 @@ export const HERO_SLIDES = [
     titleHighlight: '网球公寓',
     desc: '了解温泉世家、网球新城的安居活动，查看网球公寓的短租和长租房型。',
     image: '/images/hotel.jpg',
-    primaryAction: { label: '保存购房补贴信息', kind: 'subsidy' as const },
-    secondaryAction: { label: '看短/长租网球公寓', moduleId: 5 as const },
+    primaryAction: { label: '查看购房补贴信息', kind: 'subsidy' as const },
+    secondaryAction: { label: '看短/长租网球公寓', kind: 'hotel' as const, hotelId: 'hotel-apt-1' },
     stats: [
       { num: '¥5万', label: '购房补贴', sub: '活动信息可保存至个人中心' },
       { num: '100+', label: '精装网球公寓', sub: '日租¥168 / 月租¥1,680' },
@@ -68,7 +68,7 @@ export const HERO_SLIDES = [
     desc: '订场完赛自动生成电子票根，可在全市 79 家网球联盟商家核销满减！官方「四天三晚打网球+泡温泉」康养套餐热销1,240份，支持按来源地定制顺路返程游。',
     image: '/images/hero-river-boats.png',
     primaryAction: { label: '出示我的电子票根', kind: 'stub' as const },
-    secondaryAction: { label: '看全域延伸线路', moduleId: 3 as const },
+    secondaryAction: { label: '看周边游览路线', moduleId: 3 as const },
     stats: [
       { num: '¥2,999', label: '四天三晚康养套餐', sub: '含6h订场+温泉酒店+门票' },
       { num: '79家', label: '网球商业联盟', sub: '电子票根合作商家' },

@@ -10,7 +10,7 @@ const {
   switchModule,
   openTournamentRegistration,
   openActionModal,
-  claimHomeSubsidy,
+  openHotelDetail,
 } = usePortalStore()
 
 const slideIndex = ref(0)
@@ -41,8 +41,9 @@ function triggerSlideAction(action: (typeof HERO_SLIDES)[number]['primaryAction'
   } else if ('kind' in action && action.kind === 'video') {
     openActionModal({ type: 'video', title: '京山城市宣传片《遇见京山》', src: '/videos/meet-jingshan.mp4', duration: '07:19' })
   } else if ('kind' in action && action.kind === 'subsidy') {
-    claimHomeSubsidy()
     switchModule(5)
+  } else if ('kind' in action && action.kind === 'hotel') {
+    openHotelDetail(action.hotelId)
   } else if ('kind' in action && action.kind === 'stub') {
     openActionModal({ type: 'stub', code: state.ticketStubCode })
   }

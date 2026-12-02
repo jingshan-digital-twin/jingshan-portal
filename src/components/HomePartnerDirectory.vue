@@ -161,4 +161,10 @@ async function backToList() {
 .phone { font-variant-numeric: tabular-nums; color: #4b6557; user-select: all; }
 .call, .copy { display: inline-flex; align-items: center; padding: 7px 13px; border: 1px solid #16824a; border-radius: 20px; background: #16824a; color: white; font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; }
 .copy { background: white; color: #176b45; border-color: #cbdad0; }
+@media (max-width: 700px) {
+  .partner-tools { position: static; display: flex; justify-content: center; gap: 8px; padding: 8px 12px; background: white; }
+  .partner-tools button { display: flex; align-items: center; justify-content: center; width: auto; flex: 1; min-height: 42px; }
+  .partner-directory { width: calc(100% - 16px); margin: auto; }
+  .directory-shell { padding: 12px; }
+}
 </style>

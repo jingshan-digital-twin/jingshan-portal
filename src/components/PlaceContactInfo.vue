@@ -1,9 +1,11 @@
 <script setup lang="ts">
-defineProps<{ address?: string; phone?: string; onNavigate?: () => void }>()
+defineProps<{ eventDate?: string; eventVenue?: string; address?: string; phone?: string; onNavigate?: () => void }>()
 </script>
 
 <template>
   <dl class="place-contact">
+    <template v-if="eventDate"><dt>比赛时间</dt><dd>{{ eventDate }}</dd></template>
+    <template v-if="eventVenue"><dt>举办地点</dt><dd>{{ eventVenue }}</dd></template>
     <dt>具体位置</dt><dd class="address-row">
       <span>{{ address || '暂无地址' }}</span>
       <button v-if="onNavigate" type="button" class="contact-nav" @click="onNavigate"><span aria-hidden="true">➤</span> 导航</button>

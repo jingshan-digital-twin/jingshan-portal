@@ -711,10 +711,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
 
       <!-- 报名表单 -->
       <form v-if="!receipt" class="card-pad tourney-form" @submit.prevent="submitRegistration">
-        <div class="trm-event-strip">
-          <span class="trm-event-meta">{{ event.dateText }} · {{ event.venue }}</span>
-        </div>
-        <PlaceContactInfo v-if="venue" :address="venue.address" :phone="venue.phone" :on-navigate="() => { if (venue) { close(); openNavigation({ placeName: venue.name, address: venue.address, phone: venue.phone, lat: venue.lat, lng: venue.lng, distance: '', driveMin: '', tip: '' }) } }" />
+        <PlaceContactInfo :event-date="event.dateText" :event-venue="event.venue" :address="venue?.address" :phone="venue?.phone" :on-navigate="venue ? () => { if (venue) { close(); openNavigation({ placeName: venue.name, address: venue.address, phone: venue.phone, lat: venue.lat, lng: venue.lng, distance: '', driveMin: '', tip: '' }) } } : undefined" />
 
         <div class="grid-2 tourney-fields">
           <label class="dd-field">
@@ -1093,16 +1090,6 @@ function showModule(id: 4 | 5 | 6 | 13) {
 .tourney-heading p { margin: 3px 0 0; font-size: 13.5px; opacity: 0.92; }
 
 .tourney-form { display: grid; gap: 14px; }
-.trm-event-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 9px 12px;
-  background: #f3faf6;
-  border: 1px solid #d5e8df;
-}
-.trm-event-meta { font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .tourney-fields { gap: 12px; }
 .tourney-addon {
   display: grid;

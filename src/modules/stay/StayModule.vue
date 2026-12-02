@@ -10,7 +10,7 @@ import { usePortalStore } from '../../store/usePortalStore'
 import type { HotelProfile, HotelRoom } from '../../types/portal'
 
 const StayResultsMap = defineAsyncComponent(() => import('./StayResultsMap.vue'))
-const { state, openHotelDetail, openActionModal, openNavigation, createQuickOrder, claimHomeSubsidy } = usePortalStore()
+const { state, openHotelDetail, openActionModal, openNavigation, createQuickOrder } = usePortalStore()
 const PAGE_SIZE = 8
 const promotionMessage = '赛事安居活动 · 购房补贴 ¥50,000'
 const typeLabels: Record<HotelProfile['category'], string> = {
@@ -250,13 +250,10 @@ function bookStay(hotel: HotelProfile, room: HotelRoom) {
         <div class="stay-promo-actions">
           <button
             type="button"
-            class="btn-ghost"
-            @click="openActionModal({ type: 'inquiry', demo: true, title: '看房专车意向', subtitle: '温泉世家 / 网球新城', submitLabel: '确认看房意向' })"
+            class="btn-orange"
+            @click="openActionModal({ type: 'inquiry', demo: true, title: '看房专车意向', subtitle: '温泉世家 / 网球新城', submitLabel: '提交看房意向' })"
           >
             填写看房意向
-          </button>
-          <button type="button" class="btn-orange" @click="claimHomeSubsidy">
-            {{ state.claimedHomeSubsidy ? '已保存补贴信息' : '保存购房补贴信息' }}
           </button>
           <button
             ref="promoCloseButton"

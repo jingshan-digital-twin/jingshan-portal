@@ -63,4 +63,10 @@ const { openActionModal } = usePortalStore()
   cursor: pointer;
 }
 .service-row button:hover, .service-row button:focus-visible { color: #006747; text-decoration: underline; }
+@media (max-width: 700px) {
+  .services-layout { grid-template-columns: minmax(0, 1fr); }
+  .services-title { display: block; font-size: 17px; }
+  .service-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .service-row h3 { grid-column: 1 / -1; }
+}
 </style>

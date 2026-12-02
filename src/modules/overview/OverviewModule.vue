@@ -381,4 +381,12 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
   color: var(--ink-2);
   font-size: 13px;
 }
+@media (max-width: 1024px) {
+  .overview-feature { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .overview-feature > * { min-width: 0; }
+}
+@media (max-width: 700px) {
+  .overview-feature { grid-template-columns: minmax(0, 1fr); }
+  .overview-film { width: 100%; min-height: 0; aspect-ratio: 16 / 9; }
+}
 </style>
