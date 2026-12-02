@@ -466,7 +466,7 @@ function renderHotels(layers: L.LayerGroup) {
       description: `★ ${hotel.rating.toFixed(1)} · ${location}`,
       highlight: `余 ${hotel.rooms.reduce((sum, item) => sum + item.remaining, 0)} 间 · ¥${room.eventPrice}${room.leaseUnit ?? '/晚'}起`,
       actions: [
-        { label: '详情与选房', run: () => emit('hotel-detail', hotel.id, room.id) },
+        { label: '立即预订', run: () => emit('hotel-detail', hotel.id, room.id) },
         ...mapNavigationActions(hotel.name, hotel.lat, hotel.lng),
       ],
     }, active ? 750 : 300)

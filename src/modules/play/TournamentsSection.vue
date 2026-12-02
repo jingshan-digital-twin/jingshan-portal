@@ -23,9 +23,18 @@ const pageSize = 6
 const page = ref(1)
 const tournamentList = ref<HTMLElement | null>(null)
 
+const rankedTournaments = computed(() => PORTAL_TOURNAMENTS
+  .map(event => {
+    const canRegister = event.divisions.some(division => getDivisionStatus(event, division, state.orders) === '报名中')
+    const priority = canRegister ? 0 : event.status === '进行中' ? 1 : event.status === '已结束' ? 3 : 2
+    return { event, priority }
+  })
+  .sort((a, b) => a.priority - b.priority)
+  .map(({ event }) => event))
+
 const filteredTournaments = computed(() => {
   const q = searchKeyword.value.trim().toLowerCase()
-  return PORTAL_TOURNAMENTS.filter((t) => {
+  return rankedTournaments.value.filter((t) => {
     const okStatus = statusFilter.value === '全部' || t.status === statusFilter.value
     const okQ =
       !q ||

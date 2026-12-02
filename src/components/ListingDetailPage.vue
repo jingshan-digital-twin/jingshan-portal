@@ -617,7 +617,6 @@ const featureHighlights = computed<{ icon: string; title: string; desc?: string 
   return [
     ...summary,
     { icon: '✨', title: '核心体验亮点', desc: highlights[0] ?? place.value?.subtitle ?? '深受本地市民与外地球友好评' },
-    { icon: '🧭', title: '一键精准导航与票根互通', desc: place.value?.navTip ?? '支持高德/百度地图直达导航，消费同步累积积分' },
   ]
 })
 
@@ -921,7 +920,6 @@ function triggerPrimaryNav() {
     <div class="dp-container">
       <div class="dp-breadcrumb-bar">
         <button type="button" class="dp-back-btn" @click="closeDetailPage">返回</button>
-        <span>教练介绍</span>
       </div>
       <div class="coach-profile"><PracticePartners :partner="practiceCoach" /></div>
     </div>

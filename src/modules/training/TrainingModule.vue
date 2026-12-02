@@ -137,6 +137,11 @@ function enrollCamp(item: (typeof CAMP_PROGRAMS)[number]) {
 
 // ===== 3. 认证俱乐部（介绍 / 课程销售 / 评价与在线发评） =====
 const clubs = reactive<TennisClub[]>(structuredClone(INITIAL_CLUBS))
+const clubPage = ref(1)
+const pagedClubs = computed(() => {
+  const start = (clubPage.value - 1) * PAGE_SIZE
+  return clubs.slice(start, start + PAGE_SIZE)
+})
 
 // ===== 6. 详情页跳转 =====
 function openGroupClassDetail(cls: GroupClassItem) {
@@ -741,7 +746,7 @@ function openClubDetail(club: TennisClub) {
         </div>
 
         <div class="tr-grid-3">
-          <div v-for="club in clubs" :key="club.id" class="card tr-photo-card">
+          <div v-for="club in pagedClubs" :key="club.id" class="card tr-photo-card">
             <div>
               <div class="photo-box tr-photo" @click="openClubDetail(club)">
                 <img :src="club.photo" :alt="club.name" />
@@ -778,6 +783,13 @@ function openClubDetail(club: TennisClub) {
             </div>
           </div>
         </div>
+        <PaginationBar
+          v-if="clubs.length > PAGE_SIZE"
+          v-model:page="clubPage"
+          :total="clubs.length"
+          :page-size="PAGE_SIZE"
+          unit="家"
+        />
       </div>
 
       <!-- 2. 运动康复机构专区 -->

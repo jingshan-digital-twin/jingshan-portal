@@ -202,7 +202,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
         <div class="flex-between mb-16">
           <div class="home-sec-left">
             <span class="home-sec-badge" style="background: linear-gradient(135deg, #f25c43, #c93722)">吃</span>
-            <h2 class="home-panel-title">热门美食与票根联盟</h2>
+            <h2 class="home-panel-title">热门特色美食</h2>
           </div>
           <button class="home-jump-btn sm" @click="openNewPage(4)">全部美食</button>
         </div>
