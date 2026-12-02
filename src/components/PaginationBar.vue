@@ -21,7 +21,13 @@ const emit = defineEmits<{
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
 
-const pages = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1))
+const pages = computed(() => {
+  const last = totalPages.value
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1)
+  if (props.page <= 4) return [1, 2, 3, 4, 5, 'gap-right', last]
+  if (props.page >= last - 3) return [1, 'gap-left', last - 4, last - 3, last - 2, last - 1, last]
+  return [1, 'gap-left', props.page - 1, props.page, props.page + 1, 'gap-right', last]
+})
 
 function go(p: number) {
   const clamped = Math.min(totalPages.value, Math.max(1, p))
@@ -46,17 +52,19 @@ function go(p: number) {
       >
         ‹ 上一页
       </button>
-      <button
-        v-for="p in pages"
-        :key="p"
-        type="button"
-        class="pg-btn"
-        :class="{ active: p === page }"
-        :aria-current="p === page ? 'page' : undefined"
-        @click="go(p)"
-      >
-        {{ p }}
-      </button>
+      <template v-for="p in pages" :key="p">
+        <button
+          v-if="typeof p === 'number'"
+          type="button"
+          class="pg-btn"
+          :class="{ active: p === page }"
+          :aria-current="p === page ? 'page' : undefined"
+          @click="go(p)"
+        >
+          {{ p }}
+        </button>
+        <span v-else aria-hidden="true">…</span>
+      </template>
       <button
         type="button"
         class="pg-btn"
