@@ -34,15 +34,7 @@ import TransitModule from './modules/transit/TransitModule.vue'
 import { usePortalStore } from './store/usePortalStore'
 
 const { state, initHashRouting, returnFromModulePage, players, currentAccount } = usePortalStore()
-const sessionError = ref('')
 const onboarding = ref(false)
-async function logout() {
-  try {
-    const response = await fetch('/api/v1/session', { method: 'DELETE' })
-    if (!response.ok) throw new Error()
-    window.location.reload()
-  } catch { sessionError.value = '退出失败，请重试。' }
-}
 
 const profilePage = computed(() => state.isStandalonePage && state.activeModule === 13 && !state.activeDetail)
 const requestedAction = computed(() => state.tournamentRegistration ? 'registration' : profilePage.value ? 'profile' : null)
@@ -81,8 +73,7 @@ onMounted(() => {
 <template>
   <div :class="{ 'forum-page': state.isStandalonePage && state.activeModule === 12 && !state.activeDetail }">
     <PlayerWizard v-if="onboarding" :key="currentAccount.id" :account="currentAccount.id" first :continue-label="requestedAction === 'registration' ? '继续赛事报名' : '进入个人中心'" @cancel="cancelOnboarding" @saved="onboarding = false" />
-    <PortalHeader @logout="logout" />
-    <p v-if="sessionError" role="alert">{{ sessionError }}</p>
+    <PortalHeader />
 
     <!-- 独立全屏详情页模式 -->
     <template v-if="state.activeDetail">
