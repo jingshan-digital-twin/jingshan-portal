@@ -42,13 +42,9 @@ const originPerspective = computed<OriginPerspective>(() => {
 
 const bundleDate = ref(BOOKING_DATES[0]!.iso)
 const bundlePeople = 2
-const bundleIncludeHotel = reactive<Record<string, boolean>>({
-  'rt-wuhan-1': true,
-  'rt-wuhan-2': true,
-  'rt-beijing-1': true,
-  'rt-beijing-2': true,
-  'rt-shenzhen-1': true,
-})
+const bundleIncludeHotel = reactive<Record<string, boolean>>(
+  Object.fromEntries(RETURN_TRIP_BUNDLES.map(bundle => [bundle.id, true])),
+)
 const bundleRooms = reactive<Record<string, number>>({})
 
 function getRoomCount(bundleId: string) {
@@ -61,7 +57,7 @@ function adjustRooms(bundleId: string, delta: number) {
 }
 
 const visibleReturnBundles = computed(() =>
-  RETURN_TRIP_BUNDLES.filter((b) => b.originKey === originPerspective.value),
+  RETURN_TRIP_BUNDLES.filter((b) => b.originKey === 'all' || b.originKey === originPerspective.value),
 )
 
 const postHighlights = computed(() => {

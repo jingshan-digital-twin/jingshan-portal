@@ -936,7 +936,7 @@ export interface ReturnRouteNode {
 
 export interface ReturnTripBundle {
   id: string
-  originKey: 'wuhan' | 'beijing' | 'shenzhen'
+  originKey: 'all' | 'wuhan' | 'beijing' | 'shenzhen'
   originLabel: string
   badge: string
   sourceTag: string
@@ -956,6 +956,30 @@ export interface ReturnTripBundle {
 }
 
 export const RETURN_TRIP_BUNDLES: ReturnTripBundle[] = [
+  {
+    id: 'rt-jingshan-zhanghe-wuhan',
+    originKey: 'all',
+    originLabel: '各地客源',
+    badge: '返汉联游',
+    sourceTag: '京山 · 荆门 · 武汉',
+    title: '京山绿林山风景区 / 京山农场 → 荆门漳河风景名胜区 → 武汉黄鹤楼 返程联游合作套餐',
+    routeTitle: '京山绿林山风景区 / 京山农场 → 荆门漳河风景名胜区 → 武汉黄鹤楼',
+    transportTip: '武汉结束行程',
+    duration: '2天1晚',
+    ticketPrice: 198,
+    hotelRoomPrice: 380,
+    hotelNights: 1,
+    bundleDiscount: 108,
+    pointsGain: 160,
+    photo: '/images/albums/spot-lulin-1.webp',
+    hotelName: '荆门住宿 1晚',
+    ticketsIncluded: ['绿林山 / 京山农场二选一', '漳河景区门票', '黄鹤楼门票'],
+    nodes: [
+      { city: '京山', spot: '绿林山风景区 / 京山农场', tag: '二选一', driveOrRail: '起点', highlight: '' },
+      { city: '荆门', spot: '漳河风景名胜区', tag: '游览', driveOrRail: '前往荆门', highlight: '' },
+      { city: '武汉', spot: '黄鹤楼', tag: '终点', driveOrRail: '返汉', highlight: '' },
+    ],
+  },
   {
     id: 'rt-wuhan-1',
     originKey: 'wuhan',

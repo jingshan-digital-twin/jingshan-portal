@@ -393,13 +393,36 @@ const publishForm = reactive({
   startTime: '19:00',
   endTime: '21:00',
   cutrBand: '3.50-3.99' as CutrBand,
-  venueType: '室外' as '室内' | '室外' | '风雨棚' | '学练馆',
+  venueType: '室外' as CourtUnit['env'],
   activityType: '拉球' as '拉球' | '比赛' | '发球机' | '人工训练',
   gender: '不限' as '不限' | '男' | '女',
   format: '双打' as '单打' | '双打',
-  feePerPerson: 35,
-  maxPlayers: 4,
   note: '',
+})
+
+const publishVenue = computed(() => state.courts.find(venue => venue.id === publishForm.venueId))
+const publishEnvironments = computed(() => [...new Set(publishVenue.value?.courts.map(court => court.env))])
+watch(publishEnvironments, environments => {
+  if (environments.length && !environments.includes(publishForm.venueType)) {
+    publishForm.venueType = environments[0]!
+  }
+}, { immediate: true })
+
+const gameQuote = computed(() => {
+  const venue = publishVenue.value
+  const hours = COURT_HOURS.filter(hour => hour >= publishForm.startTime && hour < publishForm.endTime)
+  if (!venue || !hours.length) return null
+  const players = publishForm.format === '双打' ? 4 : 2
+  const choices = venue.courts.filter(court => court.env === publishForm.venueType &&
+    hours.every(hour => isCourtHourOpen(court, hour) &&
+      !state.bookedCourtKeys.includes(`${venue.id}|${publishForm.date}|${court.id}|${hour}`)))
+  return choices.map(court => {
+    const total = hours.reduce((sum, hour) => {
+      const rate = hour >= '18:00' ? court.nightPrice : court.dayPrice
+      return sum + Math.round(rate * memberTier.value.discount)
+    }, 0)
+    return { court, total, players, perPerson: Math.round(total * 100 / players) / 100 }
+  }).sort((a, b) => a.total - b.total)[0] ?? null
 })
 
 function submitNewGame() {
@@ -407,11 +430,16 @@ function submitNewGame() {
     showToast('请填写约球标题（例如：国际中心夜场双打拉球）')
     return
   }
-  const venue = state.courts.find((c) => c.id === publishForm.venueId) ?? state.courts[0]!
+  const venue = publishVenue.value
+  const quote = gameQuote.value
+  if (!venue || !quote) {
+    showToast('请选可用的场地和时段')
+    return
+  }
   publishMatchmakingGame({
     title: publishForm.title.trim(),
     venueId: venue.id,
-    venueName: venue.name,
+    venueName: `${venue.name} · ${quote.court.name}`,
     region: venue.region,
     distanceKm: venue.distanceKm,
     date: publishForm.date,
@@ -423,8 +451,8 @@ function submitNewGame() {
     gender: publishForm.gender,
     format: publishForm.format,
     amenities: venue.amenities.slice(0, 3),
-    feePerPerson: Number(publishForm.feePerPerson) || 0,
-    maxPlayers: Number(publishForm.maxPlayers) || 4,
+    feePerPerson: quote.perPerson,
+    maxPlayers: quote.players,
     note: publishForm.note.trim() || '欢迎同水平球友一起开心挥拍！',
   })
   publishForm.title = ''
@@ -943,14 +971,11 @@ function submitNewGame() {
               </select>
             </div>
           </div>
-          <div class="grid-4" style="gap: 10px">
+          <div class="grid-4 game-fee-row" style="gap: 10px">
             <div>
               <label class="f-label">环境</label>
               <select v-model="publishForm.venueType" class="f-input">
-                <option value="室外">室外</option>
-                <option value="室内">室内</option>
-                <option value="风雨棚">风雨棚</option>
-                <option value="学练馆">学练馆</option>
+                <option v-for="env in publishEnvironments" :key="env" :value="env">{{ env }}</option>
               </select>
             </div>
             <div>
@@ -970,10 +995,14 @@ function submitNewGame() {
               </select>
             </div>
             <div>
-              <label class="f-label">AA费用(元)</label>
-              <input v-model.number="publishForm.feePerPerson" type="number" min="0" class="f-input" />
+              <label class="f-label">AA费用（元/人）</label>
+              <output class="f-input" aria-live="polite">{{ gameQuote?.perPerson ?? '—' }}</output>
             </div>
           </div>
+          <p aria-live="polite">
+            <template v-if="gameQuote">{{ gameQuote.court.name }} · 场地费 ¥{{ gameQuote.total }} ÷ {{ gameQuote.players }} 人 = ¥{{ gameQuote.perPerson }}/人</template>
+            <template v-else>{{ publishForm.endTime <= publishForm.startTime ? '结束时间须晚于开始时间' : '该时段暂无可用场地，请调整选择' }}</template>
+          </p>
           <div>
             <label class="f-label">球局说明</label>
             <input v-model="publishForm.note" class="f-input" placeholder="例如：自带新球、欢迎球友一起玩" />
@@ -992,6 +1021,16 @@ function submitNewGame() {
 </template>
 
 <style scoped>
+.game-fee-row .f-input {
+  display: block;
+  height: 42px;
+}
+
+.game-fee-row output.f-input {
+  display: flex;
+  align-items: center;
+}
+
 .rehab-location { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
 
 .service-photo, .service-title { border: 0; padding: 0; background: transparent; cursor: pointer; }

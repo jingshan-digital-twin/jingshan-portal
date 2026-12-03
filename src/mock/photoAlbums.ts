@@ -1,5 +1,6 @@
 // Titles are also used by map and home-page detail links that carry no entity ID.
 const placeAlbums: Record<string, string[]> = {
+  '京山绿林山风景区 / 京山农场 → 荆门漳河风景名胜区 → 武汉黄鹤楼 返程联游合作套餐': ['spot-lulin'],
   '京山打球 + 绿林山景区 & 三阳乡村游': ['spot-lulin', 'spot-sanyang'],
   '京山网球 + 温泉 + 钟祥明显陵/漳河线': ['spot-tianmu', 'spot-xianling'],
   '文峰河畔夜市 & 湖北“网球+武当/三峡”线': ['spot-wenfeng-night', 'venue-international'],
