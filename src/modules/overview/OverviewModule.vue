@@ -154,7 +154,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
           <button class="home-live-jump" @click="navigateToModulePage(2, { tab: 'events' })">全部赛事信息</button>
         </div>
         <div class="score-grid">
-          <div v-for="m in state.liveMatches" :key="m.id" class="score-card" style="cursor: pointer" @click="navigateToModulePage(2, { tab: 'events' })">
+          <a v-for="m in state.liveMatches" :key="m.id" class="score-card" style="color: inherit; text-decoration: none" :href="`?module=2&tab=events&event=${m.tournamentId}`" @click.exact.prevent="navigateToModulePage(2, { tab: 'events', event: m.tournamentId })">
             <div class="sc-head">
               <span>{{ m.venue }} · <strong>{{ m.courtNo }}</strong></span>
               <span :style="{ color: m.status === '已完赛' ? 'var(--lime)' : '#FF7B6B' }">
@@ -162,7 +162,7 @@ function getLowestRoom(hotel: (typeof HOTEL_PROFILES)[number]) {
               </span>
             </div>
             <TennisScoreboard :match="m" />
-          </div>
+          </a>
         </div>
       </div>
 

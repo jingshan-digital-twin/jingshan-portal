@@ -40,6 +40,7 @@ export interface MatchFanComment {
 }
 
 export interface LiveMatch {
+  tournamentId: string
   id: string
   eventName: string
   round: string

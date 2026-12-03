@@ -96,7 +96,7 @@ export const INITIAL_BOOKED_COURT_KEYS: string[] = [
 export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   {
     id: 'mg-youth-1',
-    title: '中青赛 U14/U16 同龄球友赛间热身对拉局',
+    title: '小球友热身局',
     hostName: '李子涵（武汉参赛选手）',
     hostOrigin: '武汉',
     matchRole: '同龄球友',
@@ -121,7 +121,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
   {
     id: 'mg-1',
-    title: '文峰夜场本地球友以球会友双打局（赛后逛夜市）',
+    title: '夜场双打娱乐局',
     hostName: '球友阿泽（本地球友）',
     hostOrigin: '京山',
     matchRole: '本地球友',
@@ -146,7 +146,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
   {
     id: 'mg-2',
-    title: '国际网球中心红土单打积分对抗赛',
+    title: '单打切磋局',
     hostName: 'Alex（深圳球友）',
     hostOrigin: '深圳',
     matchRole: '同龄球友',
@@ -170,7 +170,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
   {
     id: 'mg-3',
-    title: '训练基地风雨棚发球机多球专练（2人拼场）',
+    title: '两人练球局',
     hostName: '欣然妈妈',
     hostOrigin: '长沙',
     matchRole: '同龄球友',
@@ -195,7 +195,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
   {
     id: 'mg-5',
-    title: '周六早鸟硬地双打友谊赛（本地球友局）',
+    title: '早起养生局',
     hostName: '京山老王（本地球友）',
     hostOrigin: '京山',
     matchRole: '本地球友',
@@ -219,7 +219,7 @@ export const INITIAL_MATCHMAKING_GAMES: MatchmakingGame[] = [
   },
   {
     id: 'mg-7',
-    title: '周一晚间新手友好慢球互拉（2.0-2.5）',
+    title: '新手休闲局',
     hostName: '小周（本地球友）',
     hostOrigin: '京山',
     matchRole: '本地球友',

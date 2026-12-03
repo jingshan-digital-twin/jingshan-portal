@@ -400,8 +400,9 @@ const initialSessionEarned = initialPointLogs.reduce((sum, item) => sum + (item.
 function restoreMatchmakingGames(games: MatchmakingGame[]) {
   return games.map(game => {
     const sample = INITIAL_MATCHMAKING_GAMES.find(item => item.id === game.id)
-    if (sample && !game.joinedByMe && game.date < BOOKING_DATES[0]!.iso) return { ...game, date: sample.date }
-    return game
+    if (!sample) return game
+    const date = !game.joinedByMe && game.date < BOOKING_DATES[0]!.iso ? sample.date : game.date
+    return { ...game, title: sample.title, date }
   })
 }
 
