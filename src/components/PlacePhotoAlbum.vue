@@ -32,7 +32,7 @@ watch(() => props.title, () => { dialog.value?.close(); index.value = 0 })
 
 <template>
   <div v-if="photos.length" class="album" :class="{ compact }">
-    <div class="preview" :class="{ single: compact || photos.length === 1, pair: photos.length === 2 }">
+    <div class="preview" :class="{ single: compact || photos.length === 1, pair: !compact && photos.length === 2 }">
       <button v-for="(src, i) in photos.slice(0, compact ? 1 : 3)" :key="src" type="button" :aria-label="title + '，查看第 ' + (i + 1) + ' 张图片'" @click.prevent.stop="open(i)">
         <img :src="src" :alt="title" loading="lazy" />
         <span v-if="i === 0" class="count">{{ photos.length }} 张</span>
