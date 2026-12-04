@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
-import { mockPortalApi } from './server/mockPortalApi'
+import { mockPortalApi } from './server/mockPortalApi.ts'
 import vue from '@vitejs/plugin-vue'
 
 // 前后端分离：开发时将 /api 代理到 Spring Boot 后端（默认 127.0.0.1:8080，可通过 API_TARGET 覆盖）

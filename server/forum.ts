@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFile
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { FORUM_SEED_COMMENTS, FORUM_SEED_POSTS } from './forumSeed'
+import { FORUM_SEED_COMMENTS, FORUM_SEED_POSTS } from './forumSeed.ts'
 
 interface Entry {
   id: string
