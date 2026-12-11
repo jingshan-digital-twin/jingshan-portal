@@ -2,7 +2,7 @@
 
 ## 2026-12-11 网球学校详情页
 
-- 学校位置与周边业态：将 `SCHOOL_BASIC` 与 `TrainingModule.vue` 中偏移至旧城区的学校坐标修正为温泉街道文峰大道真实坐标（`30.9958, 113.1392`，高德底图实测落于「湖北省网球学校新校区 / 文峰大道 / 温泉路 / 京山文体中心体育场」片区）；新建 `SchoolSurroundingSection.vue` 并在 `SchoolAdmissionsSection.vue` 中替换原单点地图为 `VenueNearbyMap` 真实周边业态地图（扩展支持 `placeLabel`、`placeIcon` 与自动扩圈 `locate`），补充中农储商业综合体周边网球关联业态点位（`中农储·网球主题咖啡店（球友社交空间）`、`辰光网球装备店（中农储旗舰店）`、`中农储·网球小镇餐饮夜市`，联动原有 `京山网球驿站民宿`、`美豪酒店`、`万达美华酒店` 及周边球场群，均直接在真实地图与左侧列表中呈现并支持查看详情），并修复 `MapPointDetailPage.vue` 内嵌地图高度。`npm run typecheck`、`npm run build` 及 `1440×900` 浏览器实测均通过（零 console 报错、零断图）。
+- 学校位置与周边业态：将 `SCHOOL_BASIC` 与 `TrainingModule.vue` 中偏移至旧城区的学校坐标修正为温泉街道文峰大道真实坐标（`30.9958, 113.1392`，高德底图实测落于「湖北省网球学校新校区 / 文峰大道 / 温泉路 / 京山文体中心体育场」片区）；新建 `SchoolSurroundingSection.vue` 并置于 `SchoolDetailPage.vue`「学校简介」页签最下方（顶部「校区位置」按钮同步跳转至学校简介下方地图锚点），使用 `VenueNearbyMap` 真实周边业态地图（扩展支持 `placeLabel`、`placeIcon` 与自动扩圈 `locate`），补充中农储商业综合体周边网球关联业态点位（`中农储·网球主题咖啡店（球友社交空间）`、`辰光网球装备店（中农储旗舰店）`、`中农储·网球小镇餐饮夜市`，联动原有 `京山网球驿站民宿`、`美豪酒店`、`万达美华酒店` 及周边球场群），并修复 `MapPointDetailPage.vue` 内嵌地图高度。`npm run typecheck`、`npm run build` 及浏览器实测均通过（零 console 报错、零断图）。
 
 - 学校简介正文、首图副标题与学校性质同步使用十五年一贯制。
 

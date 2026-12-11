@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import SchoolSurroundingSection from './SchoolSurroundingSection.vue'
 import {
   ADMISSIONS_2026_CONDITIONS,
   ADMISSIONS_2026_FEES,
@@ -12,7 +11,6 @@ import {
 const emit = defineEmits<{
   openAdmissionsPdf: []
   openSummerPdf: []
-  openNav: []
   openInquiry: [topic: string]
 }>()
 
@@ -22,7 +20,7 @@ const activeTab = ref<'regular' | 'summer'>('regular')
 <template>
   <section id="school-admissions" class="sd-section">
     <header class="sd-sec-head">
-      <h2>报名咨询与校区位置</h2>
+      <h2>报名咨询</h2>
       <div class="sd-seg" role="tablist" aria-label="招生项目切换">
         <button
           type="button"
@@ -164,48 +162,44 @@ const activeTab = ref<'regular' | 'summer'>('regular')
       </div>
     </div>
 
-    <!-- 学校真实位置与周边业态 + 报名咨询与预登记 -->
-    <div id="school-location" class="location-contact-stack">
-      <SchoolSurroundingSection @open-nav="emit('openNav')" />
+    <!-- 报名咨询与预登记 -->
+    <div class="ad-card contact-card">
+      <div class="ad-card-head">
+        <h3>报名咨询与预登记</h3>
+        <button type="button" class="btn-ghost btn-sm" @click="emit('openInquiry', '招生与实地探校预约')">
+          在线咨询
+        </button>
+      </div>
 
-      <div class="ad-card contact-card">
-        <div class="ad-card-head">
-          <h3>报名咨询与预登记</h3>
-          <button type="button" class="btn-ghost btn-sm" @click="emit('openInquiry', '招生与实地探校预约')">
-            在线咨询
-          </button>
-        </div>
-
-        <div class="contact-body-grid">
-          <div class="contact-col">
-            <div class="hotline-bar">
-              <div>
-                <span class="hotline-label">招生热线</span>
-                <a class="hotline-val" :href="`tel:${SCHOOL_BASIC.hotline.replace(/-/g, '')}`">{{ SCHOOL_BASIC.hotline }}</a>
-              </div>
-              <span class="hotline-time">{{ SCHOOL_BASIC.hotlineHours }}</span>
+      <div class="contact-body-grid">
+        <div class="contact-col">
+          <div class="hotline-bar">
+            <div>
+              <span class="hotline-label">招生热线</span>
+              <a class="hotline-val" :href="`tel:${SCHOOL_BASIC.hotline.replace(/-/g, '')}`">{{ SCHOOL_BASIC.hotline }}</a>
             </div>
-
-            <dl class="teacher-list">
-              <div v-for="c in SUMMER_CAMP.contacts" :key="c.name" class="teacher-row">
-                <dt>{{ c.role }}</dt>
-                <dd>
-                  <span>{{ c.name }}</span>
-                  <a :href="`tel:${c.tel}`">{{ c.phone }}</a>
-                </dd>
-              </div>
-            </dl>
+            <span class="hotline-time">{{ SCHOOL_BASIC.hotlineHours }}</span>
           </div>
 
-          <div class="qr-row">
-            <img :src="SCHOOL_BASIC.registrationQr" alt="湖北省网球学校2026年预招生登记二维码" />
-            <div>
-              <strong>2026年预招生登记</strong>
-              <p>微信扫码填写报名信息</p>
-              <div class="qr-doc-links">
-                <button type="button" class="link-btn" @click="emit('openAdmissionsPdf')">2026招生简章 PDF</button>
-                <button type="button" class="link-btn" @click="emit('openSummerPdf')">夏令营招生 PDF</button>
-              </div>
+          <dl class="teacher-list">
+            <div v-for="c in SUMMER_CAMP.contacts" :key="c.name" class="teacher-row">
+              <dt>{{ c.role }}</dt>
+              <dd>
+                <span>{{ c.name }}</span>
+                <a :href="`tel:${c.tel}`">{{ c.phone }}</a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="qr-row">
+          <img :src="SCHOOL_BASIC.registrationQr" alt="湖北省网球学校2026年预招生登记二维码" />
+          <div>
+            <strong>2026年预招生登记</strong>
+            <p>微信扫码填写报名信息</p>
+            <div class="qr-doc-links">
+              <button type="button" class="link-btn" @click="emit('openAdmissionsPdf')">2026招生简章 PDF</button>
+              <button type="button" class="link-btn" @click="emit('openSummerPdf')">夏令营招生 PDF</button>
             </div>
           </div>
         </div>
@@ -423,12 +417,6 @@ const activeTab = ref<'regular' | 'summer'>('regular')
   gap: 12px;
 }
 
-.location-contact-stack {
-  scroll-margin-top: 150px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
 .contact-body-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

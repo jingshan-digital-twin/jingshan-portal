@@ -5,6 +5,7 @@ import SchoolAdmissionsSection from './school/SchoolAdmissionsSection.vue'
 import SchoolHonorsGallery from './school/SchoolHonorsGallery.vue'
 import SchoolFeaturesBoard from './school/SchoolFeaturesBoard.vue'
 import SchoolFacultySection from './school/SchoolFacultySection.vue'
+import SchoolSurroundingSection from './school/SchoolSurroundingSection.vue'
 import {
   SCHOOL_BASIC,
   SCHOOL_FACILITIES,
@@ -60,7 +61,7 @@ function moveTab(event: KeyboardEvent, index: number) {
 }
 
 async function showCampusLocation() {
-  await selectSection('school-admissions')
+  await selectSection('school-intro')
   document.getElementById('school-location')?.scrollIntoView({ block: 'start' })
 }
 
@@ -235,6 +236,10 @@ onUnmounted(() => {
             </div>
           </article>
         </div>
+
+        <div id="school-location" class="school-location-anchor">
+          <SchoolSurroundingSection @open-nav="openSchoolNav" />
+        </div>
       </section>
 
       <!-- 2. 师资力量（独立组件 + 统一分页） -->
@@ -327,12 +332,11 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 5. 报名咨询与真实校区位置地图 -->
+      <!-- 5. 报名咨询 -->
       <SchoolAdmissionsSection
         v-if="activeSection === 'school-admissions'"
         @open-admissions-pdf="openAdmissionsPdf"
         @open-summer-pdf="openSummerCampPdf"
-        @open-nav="openSchoolNav"
         @open-inquiry="openInquiry"
       />
       </div>
@@ -637,6 +641,9 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+}
+.school-location-anchor {
+  scroll-margin-top: 150px;
 }
 .facility-card {
   background: #fff;
