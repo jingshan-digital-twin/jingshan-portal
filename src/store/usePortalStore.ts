@@ -262,6 +262,9 @@ function inferToastMeta(msg: string): { title: string; tone: ToastTone } {
   if (/领取/.test(msg)) return { title: '领取成功', tone: 'success' }
   if (/已收藏/.test(msg)) return { title: '收藏成功', tone: 'success' }
   if (/已复制/.test(msg)) return { title: '复制成功', tone: 'success' }
+  if (/赛事申报已提交/.test(msg)) return { title: '申报已提交', tone: 'success' }
+  if (/草稿已保存/.test(msg)) return { title: '草稿已保存', tone: 'success' }
+  if (/已删除草稿/.test(msg)) return { title: '已删除', tone: 'info' }
   if (/同步最新局分/.test(msg)) return { title: '比分已同步', tone: 'success' }
   return { title: '操作成功', tone: 'success' }
 }
@@ -303,6 +306,7 @@ export const MODULE_META_LIST: ModuleMeta[] = [
   { id: 11, code: '11', shortName: '互动反馈', title: '互动反馈' },
   { id: 12, code: '12', shortName: '网旅论坛', title: '网旅论坛' },
   { id: 13, code: '13', shortName: '个人中心', title: '个人中心' },
+  { id: 14, code: '14', shortName: '赛事申报', title: '赛事申报' },
 ]
 
 export function getModuleMeta(id: ModuleId): ModuleMeta {
@@ -312,11 +316,11 @@ export function getModuleMeta(id: ModuleId): ModuleMeta {
 function parseModuleFromUrl(): ModuleId | null {
   const params = new URLSearchParams(window.location.search)
   const queryId = Number(params.get('module'))
-  if (Number.isInteger(queryId) && queryId >= 2 && queryId <= 13 && queryId !== 10) return queryId as ModuleId
+  if (Number.isInteger(queryId) && queryId >= 2 && queryId <= 14 && queryId !== 10) return queryId as ModuleId
 
   const legacyMatch = window.location.hash.match(/^#m(\d+)$/)
   const legacyId = Number(legacyMatch?.[1])
-  return legacyId >= 2 && legacyId <= 13 ? legacyId as ModuleId : null
+  return legacyId >= 2 && legacyId <= 14 ? legacyId as ModuleId : null
 }
 
 function moduleQuery() {
@@ -1103,6 +1107,7 @@ export function usePortalStore() {
     else if (/公厕|卫生间|医疗|ATM|母婴|天气|路况/.test(q)) targetId = 10
     else if (/投诉|评价|预警|打卡|12345/.test(q)) targetId = 11
     else if (/论坛|发帖|经验帖|求问帖/.test(q)) targetId = 12
+    else if (/办赛|赛事申报|申办|材料报备|申报/.test(q)) targetId = 14
     else if (/积分|会员|五维|订单|票根|个人/.test(q)) targetId = 13
     else {
       const matches = restaurantCatalog.filter(r =>

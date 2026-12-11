@@ -22,6 +22,7 @@ import TournamentDetailPage from './components/TournamentDetailPage.vue'
 import TourneyRegistrationModal from './components/TourneyRegistrationModal.vue'
 import AmenitiesModule from './modules/amenities/AmenitiesModule.vue'
 import EntertainmentModule from './modules/entertainment/EntertainmentModule.vue'
+import EventFilingModule from './modules/eventFiling/EventFilingModule.vue'
 import FeedbackModule from './modules/feedback/FeedbackModule.vue'
 import FoodModule from './modules/food/FoodModule.vue'
 import FooterServices from './components/FooterServices.vue'
@@ -42,6 +43,7 @@ const { state, initHashRouting, returnFromModulePage, players, currentAccount } 
 const onboarding = ref(false)
 
 const profilePage = computed(() => state.isStandalonePage && state.activeModule === 13 && !state.activeDetail)
+const eventFilingPage = computed(() => state.isStandalonePage && state.activeModule === 14 && !state.activeDetail)
 const requestedAction = computed(() => state.tournamentRegistration ? 'registration' : profilePage.value ? 'profile' : null)
 watch([requestedAction, () => currentAccount.value.id], ([action]) => {
   onboarding.value = Boolean(action) && !players.value.length
@@ -66,6 +68,7 @@ const moduleMap = {
   11: FeedbackModule,
   12: ForumModule,
   13: ProfileModule,
+  14: EventFilingModule,
 } as const
 
 const activeComponent = computed(() => moduleMap[state.activeModule])
@@ -105,7 +108,7 @@ onMounted(() => {
 
     <!-- 业务专区页面：统一频道导航 + 完整业务模块 -->
     <template v-if="state.isStandalonePage">
-      <ModuleKingKongBar v-if="!state.activeDetail && !profilePage" />
+      <ModuleKingKongBar v-if="!state.activeDetail && !profilePage && !eventFilingPage" />
       <main v-show="!state.activeDetail" id="moduleStageAnchor" class="container stage-wrap subpage-stage" :class="{ 'forum-stage': state.activeModule === 12 }" style="scroll-margin-top: 90px">
         <KeepAlive :key="state.activeModule" include="FoodModule,PlayModule,StayModule,AmenitiesModule,TransitModule,TourModule,ShopModule,TrainingModule,FeedbackModule" :max="1">
           <component v-if="!state.activeDetail && !(profilePage && onboarding)" :is="activeComponent"

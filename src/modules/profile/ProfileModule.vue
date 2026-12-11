@@ -4,13 +4,17 @@ import { viewOrderReceipt } from '../../store/reservationFlow'
 import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
 import ProfileTripList from '../../components/journey/ProfileTripList.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import ProfileEventFilingList from '../eventFiling/ProfileEventFilingList.vue'
+import { useEventFilingStore } from '../eventFiling/eventFilingStore'
 import { useTripSheetStore } from '../../store/tripSheetStore'
 import { usePortalStore } from '../../store/usePortalStore'
 
 const { state, accountOrders, players, currentAccount, memberTier, switchModule, cancelOrder, redeemPoints, openActionModal } =
   usePortalStore()
 const { getAccountTrips, requestedProfileTab, consumeRequestedProfileTab } = useTripSheetStore()
+const { getAccountFilings } = useEventFilingStore()
 const accountTrips = computed(() => getAccountTrips(currentAccount.value.id))
+const accountFilings = computed(() => getAccountFilings(currentAccount.value.id))
 
 // ===== 会员等级体系 =====
 const MEMBER_TIERS = [
@@ -121,8 +125,8 @@ watch(
   },
 )
 
-// ===== 下半区 4-Tab 工作区 =====
-const bottomTab = ref<'orders' | 'trips' | 'coupons' | 'ability'>(consumeRequestedProfileTab() ?? 'orders')
+// ===== 下半区 5-Tab 工作区 =====
+const bottomTab = ref<'orders' | 'trips' | 'filings' | 'coupons' | 'ability'>(consumeRequestedProfileTab() ?? 'orders')
 
 watch(requestedProfileTab, (tab) => {
   if (tab) {
@@ -348,6 +352,14 @@ function pointCatClass(cat: string) {
           <button
             type="button"
             class="pf-sub-tab"
+            :class="{ active: bottomTab === 'filings' }"
+            @click="bottomTab = 'filings'"
+          >
+            赛事申报 <span>{{ accountFilings.length }}</span>
+          </button>
+          <button
+            type="button"
+            class="pf-sub-tab"
             :class="{ active: bottomTab === 'coupons' }"
             @click="bottomTab = 'coupons'"
           >
@@ -367,6 +379,11 @@ function pointCatClass(cat: string) {
       <!-- Tab 1: 我的出行单 -->
       <template v-if="bottomTab === 'trips'">
         <ProfileTripList :trips="accountTrips" />
+      </template>
+
+      <!-- Tab 1.5: 赛事申报 -->
+      <template v-else-if="bottomTab === 'filings'">
+        <ProfileEventFilingList :filings="accountFilings" />
       </template>
 
       <!-- Tab 2: 我的订单 -->

@@ -24,6 +24,7 @@ const moduleVisualMap: Record<ModuleId, { bg: string; desc: string }> = {
   11: { bg: 'linear-gradient(135deg,#0E8F67,#085F44)', desc: '球友口碑打卡评价、12345 投诉分办与商家信用公示' },
   12: { bg: 'linear-gradient(135deg,#1C6FE3,#114BA3)', desc: '政务、文旅、赛事、出行第三方官方小程序免登直连' },
   13: { bg: 'linear-gradient(135deg,#D89922,#A66D09)', desc: '会员权益、京网积分、电子票根与全部服务订单管理' },
+  14: { bg: 'linear-gradient(135deg,#0E8F67,#085F44)', desc: '赛事申办基本信息、保障需求与分类材料在线报备' },
 }
 
 const courtCount = resourceCatalog.filter(row => courtCodes.includes(row.code)).length || 356
@@ -42,6 +43,7 @@ const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
   11: [`${state.posts.length}条精选口碑`, `${state.complaints.length}条办结记录`, '12345自动分办'],
   12: ['政务/文旅/支付', '网球记同步', '统一身份认证'],
   13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 京网积分`, `${activeOrdersCount.value} 笔有效订单`],
+  14: ['在线申办', '材料报备', '进度可查'],
 }))
 
 const currentVisual = computed(() => moduleVisualMap[state.activeModule] ?? moduleVisualMap[1])

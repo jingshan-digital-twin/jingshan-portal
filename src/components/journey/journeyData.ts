@@ -70,10 +70,22 @@ export function estimateDriveText(meters: number): string {
 }
 
 export function getSelectableTournaments(): PortalTournament[] {
-  const open = PORTAL_TOURNAMENTS.filter(
-    (t) => t.status === '报名中' || t.status === '进行中' || t.divisions.some((d) => d.status === '报名中'),
-  )
-  return (open.length ? open : PORTAL_TOURNAMENTS).slice(0, 8)
+  const rank = (t: PortalTournament) => {
+    if (t.status === '报名中') return 0
+    if (t.status === '进行中') return 1
+    if (t.status === '未开始') return 2
+    return 3
+  }
+  const seenPhotos = new Set<string>()
+  const ordered = [...PORTAL_TOURNAMENTS]
+    .filter((t) => t.status === '报名中' || t.status === '进行中' || t.divisions.some((d) => d.status === '报名中'))
+    .sort((a, b) => rank(a) - rank(b))
+    .filter((t) => {
+      if (seenPhotos.has(t.photo)) return false
+      seenPhotos.add(t.photo)
+      return true
+    })
+  return (ordered.length ? ordered : PORTAL_TOURNAMENTS).slice(0, 6)
 }
 
 export function getOpenDivisions(tournament: PortalTournament): TournamentDivision[] {

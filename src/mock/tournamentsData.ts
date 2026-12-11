@@ -1,5 +1,6 @@
 import { resourceCatalog, type PortalResource } from '../data/resourceCatalog'
 import { courtVenueId, registeredVenueGroups } from '../data/sportResources'
+import { JSTR_REGULAR_TOURNAMENT } from './jstrTournament'
 
 export type TournamentStatus = '进行中' | '报名中' | '未开始' | '已结束'
 
@@ -8,6 +9,8 @@ export interface TournamentDivision {
   name: string
   fee: number
   jstrLevel?: number
+  jstrMin?: number
+  jstrMax?: number
   limitText: string
   enrolled: number
   maxPlayers?: number
@@ -1072,7 +1075,7 @@ const originalTournaments: PortalTournament[] = [
     dateRange: '2026-11-29 08:30:00 至 2026-11-29 18:00:00',
     venue: '京山文峰公园网球场',
     venueId: 'venue-wenfeng',
-    photo: '/images/scenic.jpg',
+    photo: '/images/albums/club-redclay-1.webp',
     summary: '周周有比赛、按CUTR/JS等级分组公平对抗！自动匹配您当前技术等级，完赛同步刷新五维能力档案与个人中心积分。',
     guideUnit: '京山市文化和旅游局（体育局）',
     organizerUnit: '京山市网球协会、京山网球产业发展有限公司',
@@ -1166,7 +1169,7 @@ const originalTournaments: PortalTournament[] = [
     dateRange: '2026-11-28 09:00:00 至 2026-12-01 18:00:00',
     venue: '京山文峰公园网球场',
     venueId: 'venue-wenfeng',
-    photo: '/images/tournament_1.jpg',
+    photo: '/images/albums/club-wenfeng-1.webp',
     summary: '文峰冬季公开赛采用单打淘汰制，胜者晋级次日决赛。',
     guideUnit: '赛事组委会',
     organizerUnit: '文峰冬季公开赛组委会',
@@ -1294,6 +1297,7 @@ function eventFromRecord(row: PortalResource): PortalTournament {
 const registerEvents = resourceCatalog.filter(r => r.code === '0601').map(eventFromRecord)
 const byId = new Map(registerEvents.map(event => [event.id, event]))
 export const PORTAL_TOURNAMENTS = [
+  JSTR_REGULAR_TOURNAMENT,
   ...originalTournaments.map(event => byId.get(event.id) ?? event),
   ...registerEvents.filter(event => event.id === event.resourceId),
 ]

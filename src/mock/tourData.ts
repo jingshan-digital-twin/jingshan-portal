@@ -744,18 +744,54 @@ function admissionPrices(offer: string) {
   return {}
 }
 
-export const TOUR_SPOTS = visitorProfiles(
-  originalSpots, ['0205', '0301'],
-  row => originalSpots.find(spot => spot.category === (row.code === '0205' ? '夜市消费' : '景区'))!,
-  (row, spot) => ({
-    badge: row.fields['合作权益'] || spot.badge,
-    ...admissionPrices(row.fields['合作权益'] || ''),
-    summary: row.description || spot.summary, intro: row.description || spot.intro,
-    openHours: row.fields['开市时段'] || row.fields['营业时间'] || spot.openHours,
-    tags: row.fields['景区标签']?.split(/[、,，]/).filter(Boolean) ?? spot.tags,
-  }),
-  { 空山洞: 'spot-kongshan', 京山天沐温泉: 'spot-tianmu' },
-)
+export const TOUR_SPOTS = [
+  {
+    id: 'spot-wenfeng-zhoumole',
+    hasLocation: true,
+    category: '乡村景点' as TourSpotCategory,
+    name: '文峰村“周末乐”',
+    badge: '🎾 中国网球第一村 · 28元盲盒组队',
+    photo: '/images/albums/venue-wenfeng-1.webp',
+    rating: 5.0,
+    reviewCount: 628,
+    duration: '建议游玩 2.5小时',
+    bestTime: '每周六、日 09:00–21:00',
+    openHours: '每周六、日 09:00 – 21:00',
+    price: 28,
+    stubPrice: 28,
+    priceUnit: '/人',
+    distance: '距网球中心 1.2km',
+    driveMin: '驾车约 5 分钟',
+    address: '湖北省荆门市京山市温泉街道文峰村（文峰特色网球村）',
+    lng: 113.1128,
+    lat: 31.0185,
+    tags: ['28元盲盒组队', '不限等级零门槛', '中国网球第一村', '文峰河畔夜市'],
+    summary: '28元盲盒随机组队挥拍、外地球友与文峰村民同场快乐交友，步行300米即达文峰河畔夜市与农家菜馆。',
+    intro: '扎根“中国网球第一村”温泉街道文峰村的特色乡村休闲体验。花28元即可参与盲盒抽签随机组队，与本地村民和各地游客同场快乐挥拍，不设等级门槛，重在流汗交友；玩乐之余还有京山桥米等农特伴手礼，步行300米即达文峰河畔夜市、农家菜馆与网球主题民宿。',
+    audioScript: '欢迎来到中国网球第一村文峰村。这里流传着“请人吃饭不如请人流汗”的佳话，周末花28元就能参与文峰村“周末乐”盲盒随机组队，和本地村民同场挥拍交友，傍晚步行300米就能逛文峰河畔夜市、品尝地道农家菜。',
+    hotItems: [
+      { name: '28元盲盒随机双打体验', price: '¥28/人', tag: '人气必玩', desc: '现场盲盒抽签配对，外地游客与文峰村民自由搭档，畅打3轮快乐交友。' },
+      { name: '亲子 / 新手趣味挥拍体验', price: '¥20/组', tag: '亲子友好', desc: '零基础也能轻松上场，含基础球拍借用与场地体验。' },
+      { name: '夜场灯光畅打 + 文峰夜市逛吃', price: '¥38/人', tag: '周末推荐', desc: '体验绿荫灯光球场后步行300米逛文峰河畔夜市、品桥米农家菜。' },
+    ],
+    reviews: [
+      { user: '武汉球友小周', origin: '武汉', score: 5.0, date: '2026-11-29', content: '28块钱盲盒组队太有意思了，抽到和文峰村本地大哥搭档，打完球直接去河畔夜市吃烧烤，周末玩得超开心！' },
+      { user: '长沙游客陈晨', origin: '长沙', score: 5.0, date: '2026-11-22', content: '完全不看水平高低，主打一个轻松快乐，村里网球氛围特别浓，还带了两袋京山桥米回去。' },
+    ],
+  },
+  ...visitorProfiles(
+    originalSpots, ['0205', '0301'],
+    row => originalSpots.find(spot => spot.category === (row.code === '0205' ? '夜市消费' : '景区'))!,
+    (row, spot) => ({
+      badge: row.fields['合作权益'] || spot.badge,
+      ...admissionPrices(row.fields['合作权益'] || ''),
+      summary: row.description || spot.summary, intro: row.description || spot.intro,
+      openHours: row.fields['开市时段'] || row.fields['营业时间'] || spot.openHours,
+      tags: row.fields['景区标签']?.split(/[、,，]/).filter(Boolean) ?? spot.tags,
+    }),
+    { 空山洞: 'spot-kongshan', 京山天沐温泉: 'spot-tianmu' },
+  ),
+]
 
 const tennisCenter = INITIAL_COURTS.find(court => court.id === 'venue-international')!
 const spring = TOUR_SPOTS.find(spot => spot.id === 'spot-tianmu')!

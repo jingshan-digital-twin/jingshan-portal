@@ -53,8 +53,15 @@ export function divisionAgeRule(name: string) {
   return { min: 0, max: Infinity, label: '未设置年龄限制' }
 }
 
-export function eligibility(player: PlayerProfile, group: { name: string; jstrLevel?: number }, date: string) {
+export function eligibility(
+  player: PlayerProfile,
+  group: { name: string; jstrLevel?: number; jstrMin?: number; jstrMax?: number },
+  date: string,
+) {
   if (group.jstrLevel !== undefined && player.level !== group.jstrLevel) return '本组要求 JSTR ' + group.jstrLevel.toFixed(1)
+  if ((group.jstrMin !== undefined && player.level < group.jstrMin) || (group.jstrMax !== undefined && player.level > group.jstrMax)) {
+    return `本组要求 JSTR ${(group.jstrMin ?? 1.5).toFixed(1)}–${(group.jstrMax ?? 5.5).toFixed(1)}`
+  }
   const age = playerAge(player.birth, date)
   const rule = divisionAgeRule(group.name)
   if (age > rule.max || age < rule.min) return '开赛日为' + age + '周岁，本组限' + rule.label

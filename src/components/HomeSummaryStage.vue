@@ -44,6 +44,7 @@ const kpiPillsMap = computed<Record<ModuleId, string[]>>(() => ({
   11: [`${state.posts.length}条精选口碑`, `${state.complaints.length}条办结记录`, '12345自动分办'],
   12: ['政务/文旅/支付', '网球记数据同步', '一键免登录直连'],
   13: [`${memberTier.value.code} ${memberTier.value.name}`, `${state.points} 京网积分`, `${activeOrdersCount.value} 笔有效订单`],
+  14: ['赛事申办', '保障协调', '分类材料报备'],
 }))
 
 const filteredHotCourts = computed(() => {

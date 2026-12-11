@@ -802,19 +802,51 @@ const originalEntertainment = [
   },
 ]
 
-export const ENTERTAINMENT_ITEMS = visitorProfiles(
-  originalEntertainment, ['0303', '0305', '0306'],
-  row => {
-    if (row.code === '0306' && /影城|电影/.test(row.name)) return originalEntertainment.find(item => item.id === 'ent-6')!
-    const category = row.code === '0303' ? '康养' : row.code === '0305' ? '亲子' : 'KTV/电影'
-    return originalEntertainment.find(item => item.catKey === category)!
-  },
-  (row, item) => ({
-    desc: row.description || row.fields['经营业态'] || item.desc,
-    catKey: row.fields['经营业态'] === '上网服务' ? '上网服务' : item.catKey,
-    intro: row.description || item.intro,
-    cat: row.fields['经营业态'] || item.cat,
-    openHours: row.fields['营业时间'] || item.openHours,
-    price: row.fields['票价'] || row.fields['合作权益'] || item.price,
-  }),
-)
+const wenfengZhoumoleItem = {
+  id: 'ent-wenfeng-zhoumole',
+  catKey: '农庄',
+  cat: '🎾 休闲体验',
+  name: '文峰村“周末乐”',
+  address: '湖北省荆门市京山市温泉街道文峰村（文峰特色网球村）',
+  lng: 113.1128,
+  lat: 31.0185,
+  driveMin: '驾车约 5 分钟',
+  openHours: '每周六、日 09:00 – 21:00',
+  photo: '/images/albums/venue-wenfeng-1.webp',
+  rating: 4.9,
+  dist: '中国网球第一村',
+  desc: '28元盲盒随机组队挥拍、不限等级快乐交友、逛文峰河畔夜市',
+  intro: '扎根“中国网球第一村”温泉街道文峰村的特色乡村休闲体验。花28元即可参与盲盒抽签随机组队，与本地村民和各地游客同场快乐挥拍，不设等级门槛，重在流汗交友；玩乐之余还有京山桥米等农特伴手礼，步行300米即达文峰河畔夜市、农家菜馆与网球主题民宿。',
+  tags: ['28元盲盒组队', '不限等级零门槛', '中国网球第一村', '文峰河畔夜市'],
+  hotItems: [
+    { name: '28元盲盒随机双打体验', price: '¥28/人', tag: '人气必玩', desc: '现场盲盒抽签配对，外地游客与文峰村民自由搭档，畅打3轮快乐交友。' },
+    { name: '亲子 / 新手趣味挥拍体验', price: '¥20/组', tag: '亲子友好', desc: '零基础也能轻松上场，含基础球拍借用与场地体验。' },
+    { name: '夜场灯光畅打 + 文峰夜市逛吃', price: '¥38/人', tag: '周末推荐', desc: '体验绿荫灯光球场后步行300米逛文峰河畔夜市、品桥米农家菜。' },
+  ],
+  detailedReviews: [
+    { user: '武汉球友小周', origin: '武汉', score: 5.0, date: '2026-11-29', content: '28块钱盲盒组队太有意思了，抽到和文峰村本地大哥搭档，打完球直接去河畔夜市吃烧烤，周末玩得超开心！' },
+    { user: '长沙游客陈晨', origin: '长沙', score: 4.9, date: '2026-11-22', content: '完全不看水平高低，主打一个轻松快乐，村里网球氛围特别浓，还带了两袋京山桥米回去。' },
+  ],
+  price: '¥28/人',
+  quote: '28元盲盒组队挥拍再逛文峰夜市，来京山周末必玩！',
+}
+
+export const ENTERTAINMENT_ITEMS = [
+  { ...wenfengZhoumoleItem, hasLocation: true, region: '温泉街道' },
+  ...visitorProfiles(
+    originalEntertainment, ['0303', '0305', '0306'],
+    row => {
+      if (row.code === '0306' && /影城|电影/.test(row.name)) return originalEntertainment.find(item => item.id === 'ent-6')!
+      const category = row.code === '0303' ? '康养' : row.code === '0305' ? '亲子' : 'KTV/电影'
+      return originalEntertainment.find(item => item.catKey === category)!
+    },
+    (row, item) => ({
+      desc: row.description || row.fields['经营业态'] || item.desc,
+      catKey: row.fields['经营业态'] === '上网服务' ? '上网服务' : item.catKey,
+      intro: row.description || item.intro,
+      cat: row.fields['经营业态'] || item.cat,
+      openHours: row.fields['营业时间'] || item.openHours,
+      price: row.fields['票价'] || row.fields['合作权益'] || item.price,
+    }),
+  ),
+]

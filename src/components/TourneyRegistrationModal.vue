@@ -733,6 +733,7 @@ function showModule(id: 4 | 5 | 6 | 13) {
           <legend>选择参赛人</legend>
           <p v-if="ageRule">可报名年龄：{{ ageRule.label }}<small v-if="ageRule.min || Number.isFinite(ageRule.max)">按开赛日（{{ event.dateRange.slice(0, 10) }}）计算周岁</small></p>
           <p v-if="division?.jstrLevel">本组要求 JSTR {{ division.jstrLevel.toFixed(1) }}</p>
+          <p v-else-if="division?.jstrMin !== undefined || division?.jstrMax !== undefined">本组要求 JSTR {{ (division.jstrMin ?? 1.5).toFixed(1) }}–{{ (division.jstrMax ?? 5.5).toFixed(1) }}</p>
           <label v-for="p in players" :key="p.id" :class="{ unavailable: !!unavailable(p) }">
             <input v-model="selectedIds" type="checkbox" :value="p.id" :disabled="!!unavailable(p)" />
             <img v-if="p.avatar" :src="p.avatar" alt="" /><b v-else class="player-initial">{{ p.name.slice(0, 1) }}</b>

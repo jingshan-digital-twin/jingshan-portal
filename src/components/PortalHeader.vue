@@ -91,6 +91,21 @@ onUnmounted(() => {
         <button
           type="button"
           class="hdr-pill"
+          :class="{ active: state.isStandalonePage && state.activeModule === 14 }"
+          @click="navigateToModulePage(14)"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="9" y1="13" x2="15" y2="13" />
+            <line x1="9" y1="17" x2="13" y2="17" />
+          </svg>
+          <span>赛事申报</span>
+        </button>
+
+        <button
+          type="button"
+          class="hdr-pill"
           @click="state.showArrivalGuideModal = true"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -199,6 +214,7 @@ onUnmounted(() => {
 }
 .search-bar {
   height: 42px;
+  min-width: 0;
   border-radius: 6px;
   background: #f4f6f4;
   border-color: rgba(15, 38, 31, 0.11);

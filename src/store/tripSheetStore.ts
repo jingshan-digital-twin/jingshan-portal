@@ -64,7 +64,7 @@ function saveTrips(list: TripSheet[]) {
 const tripSheets = ref<TripSheet[]>(loadTrips())
 const activeTripSheet = ref<TripSheet | null>(null)
 const tripOpenedFromCheckout = ref(false)
-const requestedProfileTab = ref<'orders' | 'trips' | 'coupons' | 'ability' | null>(null)
+const requestedProfileTab = ref<'orders' | 'trips' | 'filings' | 'coupons' | 'ability' | null>(null)
 
 export function useTripSheetStore() {
   function addTripSheet(sheet: TripSheet) {
@@ -86,7 +86,7 @@ export function useTripSheetStore() {
     return tripSheets.value.filter((item) => item.accountId === accountId)
   }
 
-  function requestProfileTab(tab: 'orders' | 'trips' | 'coupons' | 'ability') {
+  function requestProfileTab(tab: 'orders' | 'trips' | 'filings' | 'coupons' | 'ability') {
     requestedProfileTab.value = tab
   }
 
