@@ -49,9 +49,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             z-index: 2;
           "
         >
-          <div style="font-size: 24px; font-weight: 900">2026 中国青少年网球巡回赛总决赛 · 京山站</div>
+          <div style="font-size: 24px; font-weight: 900">2026 李宁京山杯青少年网球积分赛</div>
           <div style="font-size: 14px; color: rgba(255, 255, 255, 0.9); margin-top: 5px">
-            📅 2026年11月24日 — 12月3日 ｜ 📍 京山国际网球中心
+            📅 2026年12月10日 — 12月18日 ｜ 📍 京山网球训练基地
           </div>
         </div>
         <span class="badge-tl" style="background: #df2e38; z-index: 5">

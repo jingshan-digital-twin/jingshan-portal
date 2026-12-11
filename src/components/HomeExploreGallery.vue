@@ -31,7 +31,7 @@ const exploreColumns: ExploreColumn[] = [
     defaultModule: 9,
     defaultParams: { view: 'institutions' },
     subLinks: [
-      { label: '官方机构', module: 9, params: { view: 'institutions' } },
+      { label: '湖北省网球学校', module: 9, params: { view: 'institutions' } },
       { label: '网球课程', module: 9, params: { view: 'courses' } },
     ],
   },

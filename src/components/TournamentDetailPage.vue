@@ -8,7 +8,7 @@ import type { DetailPagePayload } from '../types/portal'
 const props = defineProps<{ selection: Extract<DetailPagePayload, { kind: 'tournament' }> }>()
 const { state, players, openNavigation, openTournamentRegistration, closeDetailPage } = usePortalStore()
 const event = getRegistrationEvent(props.selection.eventId)
-const group = event?.divisions.find((item) => item.id === props.selection.groupId)
+const group = event?.divisions.find((item) => item.id === props.selection.groupId) ?? event?.divisions[0]
 const status = computed(() => event && group ? getDivisionStatus(event, group, state.orders) : '报名已结束')
 const court = computed(() => state.courts.find(item => item.id === event?.venueId))
 function navigateToCourt() {

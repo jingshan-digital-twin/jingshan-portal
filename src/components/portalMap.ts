@@ -7,6 +7,7 @@ export const MAP_ICONS = {
   hotel: '🏨',
   court: '🎾',
   food: '🍜',
+  coffee: '☕',
   parking: '🅿️',
   charger: '⚡',
   medical: '🏥',

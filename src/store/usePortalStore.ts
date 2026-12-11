@@ -589,6 +589,7 @@ function parseDetailFromUrl(): DetailPagePayload | null {
     const raw = new URLSearchParams(window.location.search).get('detail')
     if (!raw) return null
     if (raw === 'cinema') return { kind: 'cinema' }
+    if (raw === 'school') return { kind: 'school' }
     const [kind, id, ...options] = raw.split(':')
     if (kind === 'practice-game' && practicePartners.some(p => p.name === id)) return { kind, name: id! }
     if (kind === 'restaurant' && id) return { kind, restaurantId: decodeURIComponent(id) }
@@ -654,6 +655,7 @@ function encodeDetailParam(payload: DetailPagePayload): string {
   if (payload.kind === 'product') return `product:${payload.productId}`
   if (payload.kind === 'venue') return `venue:${payload.venueId}`
   if (payload.kind === 'cinema') return payload.resourceId ? `resource:${encodeURIComponent(payload.resourceId)}` : 'cinema'
+  if (payload.kind === 'school') return 'school'
   if (payload.spotId) {
     const spot = `spot:${payload.spotId}`
     return payload.visit ? `${spot}:${payload.visit.date}:${encodeURIComponent(payload.visit.slot)}` : spot

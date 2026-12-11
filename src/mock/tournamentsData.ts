@@ -135,32 +135,32 @@ export interface PortalTournament {
 const originalTournaments: PortalTournament[] = [
   {
     id: 'tourney-youth-2026',
-    name: '2026中国青少年网球巡回赛总决赛（京山站）',
-    shortName: '2026中青赛总决赛',
-    typeBadge: '国家级标准赛',
+    name: '李宁京山杯青少年网球积分赛',
+    shortName: '李宁京山杯青少年积分赛',
+    typeBadge: 'CTJ-B系列积分赛',
     featured: true,
     status: '进行中',
-    dateText: '11.24 – 12.03',
-    dateRange: '2026-11-24 08:30:00 至 2026-12-03 18:00:00',
-    venue: '京山国际网球中心、京山网球训练基地',
-    venueId: 'venue-international',
+    dateText: '12.10 – 12.18',
+    dateRange: '2026-12-10 08:30:00 至 2026-12-18 18:00:00',
+    venue: '京山网球训练基地',
+    venueId: 'venue-training-base',
     photo: '/images/tournament_2.jpg',
-    summary: '中国青少年四大满贯级赛事之一，覆盖全国28个省市自治区768名青少年精英球员，实时同步网球记比分与技术统计。',
-    guideUnit: '国家体育总局网球运动管理中心、中国网球协会',
-    organizerUnit: '湖北省体育局网球运动管理中心、荆门市人民政府、京山市人民政府',
-    coOrganizerUnit: '京山市文化和旅游局（体育局）、京山网球产业发展有限公司',
+    summary: '中国网球协会积分认证B系列品牌赛事（CTJ-B500/B600），全年举办11站分站赛、团体赛及年度总决赛，覆盖全国29个省市、累计5,125名青少年选手参赛；年度总决赛设13个组别共502场对决，引入AI鹰眼系统护航。',
+    guideUnit: '中国网球协会（CTJ青少年积分认证）',
+    organizerUnit: '京山市文化和旅游局（体育局）',
+    coOrganizerUnit: '京山市网球运动管理中心、李宁（中国）体育用品有限公司',
     contact: '赛事组委会 0724-7228801',
-    regStart: '2026-10-15 09:00:00',
-    regEnd: '2026-11-28 20:00:00',
+    regStart: '2026-11-15 09:00:00',
+    regEnd: '2026-12-14 20:00:00',
     noticeList: [
-      '参赛选手须持有效身份证件及CTJ青少年注册编码提前30分钟检录。',
-      '赛事期间凭报名成功电子票根享全市79家联盟酒店、餐饮、天沐温泉85折礼遇。',
-      '温泉大道赛场段 07:30–19:00 实施交通管控，请自驾家长停靠P1/P2或乘坐高铁免费摆渡车。',
-      '采用三盘两胜制（决胜盘抢十），全程由国家级裁判执裁并接入实时鹰眼与技术统计。',
+      '参赛选手须持有效身份证件及CTJ中国青少年网球积分注册编码提前30分钟到基地检录。',
+      '年度总决赛设U10/U12/U14/U16等13个组别，全程通过「网球记」同步签表、比分与CTJ积分。',
+      '赛事期间凭电子参赛凭证享全市79家联盟酒店、餐饮、天沐温泉85折礼遇及高铁免费摆渡车接驳。',
+      '场馆配备AI鹰眼（BaselineVision）辅助判罚系统，保障各组别判罚精准与赛事公平。',
     ],
-    latestNotice: '【11/27 15:30 最新通知】男子U16半决赛正在中心球场激战中；受午后微风影响，室外5-8号场次顺延15分钟开球，请各位选手及时关注战表。',
-    tags: ['U16男单', 'U16女单', 'U14男单', 'U14女单'],
-    extraTagsCount: 4,
+    latestNotice: '【12/11 15:30 实时赛讯】2026“李宁·京山杯”青少年网球积分赛总决赛正在京山网球训练基地火热进行中，13个组别激战正酣，AI鹰眼系统全程护航。',
+    tags: ['CTJ-B600', 'U16男单', 'U14女单', 'U12单打', 'AI鹰眼'],
+    extraTagsCount: 9,
     divisions: [
       {
         id: 'div-u14-bs',
@@ -204,6 +204,19 @@ const originalTournaments: PortalTournament[] = [
         ],
       },
       {
+        id: 'div-u12-s',
+        name: 'U12 青少年单打（男/女）',
+        fee: 120,
+        limitText: '48签 · 余10席',
+        enrolled: 38,
+        maxPlayers: 48,
+        status: '报名中',
+        enrolledSample: [
+          { name: '周欣然', unit: '湖北省京山市', level: 'CUTR 3.5' },
+          { name: '林沐晴', unit: '湖北省武汉市', level: 'CUTR 3.4' },
+        ],
+      },
+      {
         id: 'div-u14-bd',
         name: 'U14 青少年双打组合',
         fee: 160,
@@ -216,11 +229,11 @@ const originalTournaments: PortalTournament[] = [
         ],
       },
     ],
-    historySummary: '京山已连续4年承办中国青少年网球巡回赛高级别赛事，累计吸引全国超3,200名青少年选手与家庭来京山“带着球拍游京山”，赛事复购率达42.6%。',
+    historySummary: '“李宁·京山杯”青少年网球积分赛是京山携手李宁打造的全国知名青少年CTJ积分IP，全年串联多站CTJ-B500积分赛、CTJ-G1200团体赛及CTJ-B600年度总决赛，2026赛季共举办11站赛事，累计吸引全国29个省市5,125名青少年球员齐聚京山。',
     historyRecords: [
-      { year: '2025年', edition: '2025中青赛总决赛（京山站）', participants: '712人', champion: '林泽宇（北京）/ 许嘉怡（上海）', runnerUp: '陈浩然（武汉）/ 宋婉清（杭州）', highlight: '全网直播观看98.6万人次，带动住宿餐饮消费1,860万元' },
-      { year: '2024年', edition: '2024中青赛CTJ-A2000京山站', participants: '648人', champion: '赵一帆（深圳）/ 吴桐（南京）', runnerUp: '孙铭阳（京山）/ 郑语涵（成都）', highlight: '首次启用训练基地红土场分赛区，获评年度最佳赛区' },
-      { year: '2023年', edition: '2023全国青少年网球积分总决赛', participants: '530人', champion: '高致远（广州）/ 刘若曦（武汉）', runnerUp: '郭天宇（西安）/ 何思语（长沙）', highlight: '开创“网球票根+温泉景区联游”办赛新模式' },
+      { year: '2026年', edition: '2026“李宁·京山杯”青少年网球积分赛（全年11站+总决赛）', participants: '累计5,125人次', champion: '13个组别总决赛优胜选手', runnerUp: '全国29省市晋级选手', highlight: '总决赛12月6日收官共502场角逐，引入AI鹰眼系统，全网浏览量突破230万次' },
+      { year: '2025年', edition: '2025“李宁·京山杯”青少年网球积分赛总决赛（CTJ-B600）', participants: '500人', champion: '林泽宇（北京）/ 许嘉怡（上海）', runnerUp: '陈浩然（武汉）/ 宋婉清（杭州）', highlight: '全年完成8站分站赛、2站团体赛及总决赛，带动“带着球拍游京山”文旅消费' },
+      { year: '2024年', edition: '2024“李宁·京山杯”青少年网球积分赛系列赛', participants: '460人', champion: '赵一帆（深圳）/ 吴桐（南京）', runnerUp: '孙铭阳（京山）/ 郑语涵（成都）', highlight: '构建“分站积分+团体对抗+年终总决赛”常态化青少年办赛体系' },
     ],
     drawTabs: ['U16男单', 'U14女单'],
     drawStages: ['第一阶段小组循环', '第二阶段淘汰赛'],
@@ -394,28 +407,28 @@ const originalTournaments: PortalTournament[] = [
     },
     standingsByTab: {
       'U16男单': [
-        { rank: 1, name: '周昊天（红土组冠军）', unit: '广东省深圳市', points: '2000 CTJ积分' },
-        { rank: 2, name: '张明轩（硬地组四强）', unit: '北京市朝阳区', points: '1400 CTJ积分' },
-        { rank: 3, name: '刘一鸣', unit: '陕西省西安市', points: '1200 CTJ积分' },
-        { rank: 4, name: '李子涵', unit: '湖北省武汉市', points: '900 CTJ积分' },
-        { rank: 5, name: '陈宇轩', unit: '湖北省京山市', points: '650 CTJ积分' },
-        { rank: 6, name: '孙浩博', unit: '浙江省杭州市', points: '520 CTJ积分' },
+        { rank: 1, name: '周昊天（总决赛冠军）', unit: '广东省深圳市', points: '600 CTJ积分' },
+        { rank: 2, name: '张明轩（总决赛亚军）', unit: '北京市朝阳区', points: '420 CTJ积分' },
+        { rank: 3, name: '刘一鸣', unit: '陕西省西安市', points: '300 CTJ积分' },
+        { rank: 4, name: '李子涵', unit: '湖北省武汉市', points: '240 CTJ积分' },
+        { rank: 5, name: '陈宇轩', unit: '湖北省京山市', points: '180 CTJ积分' },
+        { rank: 6, name: '孙浩博', unit: '浙江省杭州市', points: '150 CTJ积分' },
       ],
       'U14女单': [
-        { rank: 1, name: '陈思琪', unit: '上海市徐汇区', points: '1800 CTJ积分' },
-        { rank: 2, name: '王语桐', unit: '湖南省长沙市', points: '1300 CTJ积分' },
-        { rank: 3, name: '周欣然', unit: '湖北省京山市', points: '960 CTJ积分' },
-        { rank: 4, name: '林沐晴', unit: '湖北省武汉市', points: '720 CTJ积分' },
+        { rank: 1, name: '陈思琪', unit: '上海市徐汇区', points: '600 CTJ积分' },
+        { rank: 2, name: '王语桐', unit: '湖南省长沙市', points: '420 CTJ积分' },
+        { rank: 3, name: '周欣然', unit: '湖北省京山市', points: '300 CTJ积分' },
+        { rank: 4, name: '林沐晴', unit: '湖北省武汉市', points: '240 CTJ积分' },
       ],
     },
     techMatches: [
       {
         id: 'tm-y1',
         division: 'U16男单',
-        date: '2026-11-27',
+        date: '2026-12-11',
         stage: '淘汰赛',
         round: '半决赛',
-        courtLabel: 'U16男单 —— 中心球场 - 第1场',
+        courtLabel: 'U16男单 —— 训练基地中心场 - 第1场',
         playerA: 'A1. 张明轩 - 北京市朝阳区',
         playerB: 'A2. 李子涵 - 湖北省武汉市',
         scoreA: '6 / 4 (30)',
@@ -434,7 +447,7 @@ const originalTournaments: PortalTournament[] = [
       {
         id: 'tm-y2',
         division: 'U14女单',
-        date: '2026-11-27',
+        date: '2026-12-11',
         stage: '淘汰赛',
         round: '1/4决赛',
         courtLabel: 'U14女单 —— 3号硬地场 - 第2场',
@@ -454,9 +467,9 @@ const originalTournaments: PortalTournament[] = [
       {
         id: 'tm-y3',
         division: 'U16男单',
-        date: '2026-11-27',
+        date: '2026-12-11',
         stage: '淘汰赛',
-        round: '红土组决赛',
+        round: '半决赛',
         courtLabel: 'U16男单 —— 6号红土场 - 第1场',
         playerA: 'B1. 周昊天 - 广东省深圳市 🏆',
         playerB: 'B2. 刘一鸣 - 陕西省西安市',
@@ -472,11 +485,11 @@ const originalTournaments: PortalTournament[] = [
         ],
       },
     ],
-    scheduleDates: ['2026-11-27', '2026-11-28'],
+    scheduleDates: ['2026-12-11', '2026-12-12'],
     orderOfPlayByDate: {
-      '2026-11-27': [
+      '2026-12-11': [
         {
-          courtName: '中心球场',
+          courtName: '训练基地中心场',
           matches: [
             { matchOrder: '第1场', timeText: '14:00 激战中', division: 'U16男单', stageRound: '半决赛', teamA: 'A1. 张明轩（北京）', teamB: 'A2. 李子涵（武汉）', scoreA: '6-4 / 4-3', scoreB: '30-15', live: true },
             { matchOrder: '第2场', timeText: '紧跟前场', division: 'U14男单', stageRound: '1/4决赛', teamA: 'A1. 张小宇（武汉）', teamB: 'B2. 王浩然（北京）', scoreA: '待开赛', scoreB: '-' },
@@ -486,22 +499,22 @@ const originalTournaments: PortalTournament[] = [
           courtName: '3号硬地场',
           matches: [
             { matchOrder: '第1场', timeText: '13:30 激战中', division: 'U14女单', stageRound: '1/4决赛', teamA: 'A1. 陈思琪（上海）', teamB: 'A2. 王语桐（长沙）', scoreA: '7-5 / 2-2', scoreB: '40-30', live: true },
-            { matchOrder: '第2场', timeText: '紧跟前场', division: 'U14双打', stageRound: '第一阶段第3轮', teamA: '陈宇/赵天泽（京山）', teamB: '孙铭/高远（武汉）', scoreA: '待开赛', scoreB: '-' },
+            { matchOrder: '第2场', timeText: '紧跟前场', division: 'U14双打', stageRound: '小组赛第3轮', teamA: '陈宇/赵天泽（京山）', teamB: '孙铭/高远（武汉）', scoreA: '待开赛', scoreB: '-' },
           ],
         },
         {
           courtName: '6号红土场',
           matches: [
-            { matchOrder: '第1场', timeText: '13:00 已完赛', division: 'U16男单', stageRound: '红土组决赛', teamA: 'B1. 周昊天（深圳）', teamB: 'B2. 刘一鸣（西安）', scoreA: '6 / 6', scoreB: '3 / 2', winner: 'A' },
-            { matchOrder: '第2场', timeText: '16:00 开始', division: 'U12红土组', stageRound: '小组第2轮', teamA: '周欣然（京山）', teamB: '林沐晴（武汉）', scoreA: '待开赛', scoreB: '-' },
+            { matchOrder: '第1场', timeText: '13:00 已完赛', division: 'U16男单', stageRound: '半决赛', teamA: 'B1. 周昊天（深圳）', teamB: 'B2. 刘一鸣（西安）', scoreA: '6 / 6', scoreB: '3 / 2', winner: 'A' },
+            { matchOrder: '第2场', timeText: '16:00 开始', division: 'U12单打', stageRound: '小组第2轮', teamA: '周欣然（京山）', teamB: '林沐晴（武汉）', scoreA: '待开赛', scoreB: '-' },
           ],
         },
       ],
-      '2026-11-28': [
+      '2026-12-12': [
         {
-          courtName: '中心球场',
+          courtName: '训练基地中心场',
           matches: [
-            { matchOrder: '第1场', timeText: '09:30 开始', division: 'U16男单', stageRound: '总决赛', teamA: '张明轩/李子涵胜者', teamB: '周昊天（深圳）', scoreA: '待开赛', scoreB: '-' },
+            { matchOrder: '第1场', timeText: '09:30 开始', division: 'U16男单', stageRound: '年度总决赛', teamA: '张明轩/李子涵胜者', teamB: '周昊天（深圳）', scoreA: '待开赛', scoreB: '-' },
           ],
         },
         {
@@ -1165,8 +1178,8 @@ const originalTournaments: PortalTournament[] = [
     typeBadge: '标准赛',
     featured: true,
     status: '进行中',
-    dateText: '11.28 – 12.01',
-    dateRange: '2026-11-28 09:00:00 至 2026-12-01 18:00:00',
+    dateText: '12.10 – 12.16',
+    dateRange: '2026-12-10 09:00:00 至 2026-12-16 18:00:00',
     venue: '京山文峰公园网球场',
     venueId: 'venue-wenfeng',
     photo: '/images/albums/club-wenfeng-1.webp',
@@ -1175,13 +1188,13 @@ const originalTournaments: PortalTournament[] = [
     organizerUnit: '文峰冬季公开赛组委会',
     coOrganizerUnit: '京山文峰公园网球场',
     contact: '现场赛事服务台',
-    regStart: '2026-11-01 09:00:00',
-    regEnd: '2026-11-27 18:00:00',
+    regStart: '2026-11-20 09:00:00',
+    regEnd: '2026-12-15 18:00:00',
     noticeList: ['请参赛选手提前30分钟到场检录。'],
-    latestNotice: '11月30日半决赛在文峰2号场进行。',
+    latestNotice: '12月11日半决赛在文峰2号场进行，补充报名通道同步开放中。',
     tags: ['成人男子单打'],
     divisions: [
-      { id: 'div-wenfeng-winter', name: '成人男子单打', fee: 80, limitText: '32人', enrolled: 32, maxPlayers: 32, status: '报名已结束', enrolledSample: [] },
+      { id: 'div-wenfeng-winter', name: '成人男子单打', fee: 80, limitText: '32人 · 余8席', enrolled: 24, maxPlayers: 32, status: '报名中', enrolledSample: [] },
     ],
     historySummary: '',
     historyRecords: [],
@@ -1190,9 +1203,9 @@ const originalTournaments: PortalTournament[] = [
     drawGroupsByTab: {},
     standingsByTab: {},
     techMatches: [],
-    scheduleDates: ['2026-11-30'],
+    scheduleDates: ['2026-12-11'],
     orderOfPlayByDate: {
-      '2026-11-30': [
+      '2026-12-11': [
         {
           courtName: '文峰2号场',
           matches: [
@@ -1209,8 +1222,8 @@ const originalTournaments: PortalTournament[] = [
     typeBadge: '分级赛',
     featured: true,
     status: '进行中',
-    dateText: '11.29 – 12.02',
-    dateRange: '2026-11-29 09:00:00 至 2026-12-02 18:00:00',
+    dateText: '12.11 – 12.17',
+    dateRange: '2026-12-11 09:00:00 至 2026-12-17 18:00:00',
     venue: '京山网球训练基地',
     venueId: 'venue-training-base',
     photo: '/images/indoor_court.jpg',
@@ -1219,13 +1232,13 @@ const originalTournaments: PortalTournament[] = [
     organizerUnit: '冬季双打邀请赛组委会',
     coOrganizerUnit: '京山网球训练基地',
     contact: '现场赛事服务台',
-    regStart: '2026-11-01 09:00:00',
-    regEnd: '2026-11-27 18:00:00',
+    regStart: '2026-11-20 09:00:00',
+    regEnd: '2026-12-16 18:00:00',
     noticeList: ['请参赛选手提前30分钟到场检录。'],
-    latestNotice: '11月30日小组赛在基地1号场进行。',
+    latestNotice: '12月11日小组赛在基地1号场进行，双打组合持续接受报名。',
     tags: ['俱乐部双打'],
     divisions: [
-      { id: 'div-winter-doubles', name: '俱乐部双打', fee: 80, limitText: '16对', enrolled: 16, maxPlayers: 16, status: '报名已结束', enrolledSample: [] },
+      { id: 'div-winter-doubles', name: '俱乐部双打', fee: 80, limitText: '16对 · 余4对', enrolled: 12, maxPlayers: 16, status: '报名中', enrolledSample: [] },
     ],
     historySummary: '',
     historyRecords: [],
@@ -1234,9 +1247,9 @@ const originalTournaments: PortalTournament[] = [
     drawGroupsByTab: {},
     standingsByTab: {},
     techMatches: [],
-    scheduleDates: ['2026-11-30'],
+    scheduleDates: ['2026-12-11'],
     orderOfPlayByDate: {
-      '2026-11-30': [
+      '2026-12-11': [
         {
           courtName: '基地1号场',
           matches: [
@@ -1261,7 +1274,7 @@ function matchOriginal(row: PortalResource) {
   const year = eventDay(row.fields['开赛时间']).slice(0, 4)
   return originalTournaments.find(event =>
     event.dateRange.startsWith(year) && (event.name === row.name ||
-      (row.name === '中国青少年网球巡回赛总决赛' && event.id === 'tourney-youth-2026')),
+      (row.name === '李宁京山杯青少年网球积分赛' && event.id === 'tourney-youth-2026')),
   )
 }
 

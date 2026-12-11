@@ -65,8 +65,20 @@ function navigate() {
       <p>{{ point.description }}</p>
       <p class="flex-row"><strong>{{ point.highlight }}</strong></p>
       <PlaceContactInfo :address="point.address" :phone="point.phone" :on-navigate="point.lat !== undefined && point.lng !== undefined ? navigate : undefined" />
-      <DetailLocationMap v-if="point.lat !== undefined && point.lng !== undefined" :title="point.title" :address="point.address" :icon="point.icon" :lat="point.lat" :lng="point.lng" @navigate="navigate" />
+      <div v-if="point.lat !== undefined && point.lng !== undefined" class="mp-detail-map">
+        <DetailLocationMap :title="point.title" :address="point.address" :icon="point.icon" :lat="point.lat" :lng="point.lng" @navigate="navigate" />
+      </div>
     </section>
     <p v-else>未找到这个地图地点。</p>
   </main>
 </template>
+
+<style scoped>
+.mp-detail-map {
+  height: 360px;
+  margin-top: 16px;
+}
+.mp-detail-map :deep(.dp-map-shell) {
+  height: 100%;
+}
+</style>

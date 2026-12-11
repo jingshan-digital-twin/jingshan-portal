@@ -5,7 +5,7 @@ export const ENRICHED_MATCHES: LiveMatch[] = [
   {
     id: 'match-1',
     tournamentId: 'tourney-youth-2026',
-    eventName: '2026 中国青少年网球巡回赛总决赛',
+    eventName: '2026 李宁京山杯青少年网球积分赛',
     round: '男子 U16 单打 · 半决赛',
     venue: '京山国际网球中心',
     courtNo: '中心球场',
@@ -43,7 +43,7 @@ export const ENRICHED_MATCHES: LiveMatch[] = [
   {
     id: 'match-2',
     tournamentId: 'tourney-youth-2026',
-    eventName: '2026 中国青少年网球巡回赛总决赛',
+    eventName: '2026 李宁京山杯青少年网球积分赛',
     round: '女子 U14 单打 · 1/4决赛',
     venue: '京山国际网球中心',
     courtNo: '3号硬地场',
@@ -79,7 +79,7 @@ export const ENRICHED_MATCHES: LiveMatch[] = [
   {
     id: 'match-3',
     tournamentId: 'tourney-youth-2026',
-    eventName: '2026 中国青少年网球巡回赛总决赛',
+    eventName: '2026 李宁京山杯青少年网球积分赛',
     round: '男子 U16 红土组 · 决赛（已完赛）',
     venue: '京山网球训练基地',
     courtNo: '6号红土场',

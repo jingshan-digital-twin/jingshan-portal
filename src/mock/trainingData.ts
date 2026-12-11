@@ -304,16 +304,16 @@ export const INITIAL_YOUTH_TOURNAMENTS: YouthTournament[] = [
   {
     id: 'yt-1',
     groupTag: 'U16/U18',
-    levelBadge: 'CTJ-A2000 国家级',
-    name: '2026 中国青少年网球巡回赛总决赛（京山站）',
-    dateRange: '2026-11-24 至 12-03',
-    venue: '京山国际网球中心 & 训练基地',
+    levelBadge: 'CTJ-B600 国家级积分',
+    name: '2026 李宁京山杯青少年网球积分赛（总决赛）',
+    dateRange: '2026-12-10 至 12-18',
+    venue: '京山网球训练基地',
     surface: '标准硬地 / 红土',
-    fee: 0,
+    fee: 120,
     quotaRemain: 42,
     status: '火热进行中',
     pointsReward: 120,
-    desc: '中国青少年四大满贯级赛事，开放青少年球员现场观摩席与外卡选拔预登记，凭凭证享住宿85折。',
+    desc: '中国网球协会积分认证B系列青少年品牌赛事，全年11站覆盖全国29省市，总决赛设13个组别并引入AI鹰眼系统。',
   },
   {
     id: 'yt-2',
@@ -355,7 +355,7 @@ export const INITIAL_YOUTH_TOURNAMENTS: YouthTournament[] = [
     quotaRemain: 24,
     status: '即将开赛',
     pointsReward: 120,
-    desc: '面向全省及周边省份青少年开放，表现优异者可获省网校特长生试训推荐名额与冬令营学费减免。',
+    desc: '面向全省及周边省份青少年开放，表现优异者可获省网校特长生试训推荐名额与夏令营学费减免。',
   },
 ]
 

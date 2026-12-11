@@ -69,7 +69,9 @@ interface FocusedHudInfo {
 const props = withDefaults(defineProps<{
   mode: 'courts' | 'traffic' | 'amenities'
   radius?: RadiusOption
-  selectedPlace?: Pick<CourtVenue, 'id' | 'name' | 'lat' | 'lng' | 'address'>
+  selectedPlace?: Pick<CourtVenue, 'id' | 'name' | 'lat' | 'lng' | 'address'> & { photo?: string }
+  placeLabel?: string
+  placeIcon?: string
   selectedSpot?: TourSpot
   hotelListings?: { hotel: HotelProfile; room: HotelRoom; location: string }[]
   selectedHotel?: HotelProfile | null
@@ -144,6 +146,7 @@ const courtLegend = [
   { icon: MAP_ICONS.serviceDesk, label: '便民', color: '#0f766e' },
   { icon: MAP_ICONS.parking, label: '停车场', color: '#2563eb' },
   { icon: MAP_ICONS.court, label: '球场', color: '#0b7352' },
+  { icon: MAP_ICONS.coffee, label: '咖啡社交', color: '#b45309' },
   { icon: MAP_ICONS.food, label: '美食', color: '#e85525' },
   { icon: MAP_ICONS.hotel, label: '住宿', color: '#2563eb' },
   { icon: MAP_ICONS.scenic, label: '景区', color: '#15803d' },
@@ -591,7 +594,7 @@ function renderCourtPois(layers: L.LayerGroup) {
       tone: categoryToneMap[poi.category],
       label: poi.name,
       photo: 'hotelId' in poi && poi.hotelId ? hotelPhotos.get(poi.hotelId) : 'photo' in poi ? poi.photo : undefined,
-      description: `${poi.category} · 距${props.selectedHotel ? '酒店' : props.selectedSpot ? '景区' : props.selectedPlace ? '订单地点' : '球场'} ${poi.distanceText} · ${poi.address}`,
+      description: `${poi.category} · 距${props.placeLabel ?? (props.selectedHotel ? '酒店' : props.selectedSpot ? '景区' : props.selectedPlace ? '订单地点' : '球场')} ${poi.distanceText} · ${poi.address}`,
       highlight: nearbyPoiSummary(poi),
       actions: [
         { label: isRegisteredVenue ? '查看球馆详情' : '查看详情', run: () => openPoiDetail(poi) },
@@ -665,7 +668,7 @@ function renderOverlays(animatePan = false, fitCourtView = true) {
     const { name, address, lat, lng } = destination
     const photo = 'photo' in destination ? destination.photo as string : undefined
     const marker = addPortalMapMarker(overlayGroup, [lat, lng], {
-      title: name, label: name.split('（')[0] || name, icon: props.selectedPlace ? MAP_ICONS.scenic : props.selectedSpot ? MAP_ICONS.scenic : MAP_ICONS.hotel, tone: props.selectedSpot ? 'scenic' : 'hotel',
+      title: name, label: name.split('（')[0] || name, icon: props.placeIcon ?? (props.selectedPlace ? MAP_ICONS.scenic : props.selectedSpot ? MAP_ICONS.scenic : MAP_ICONS.hotel), tone: props.placeIcon ? 'court' : (props.selectedSpot ? 'scenic' : 'hotel'),
       photo, description: address, actions: mapNavigationActions(name, lat, lng),
     }, 750)
     marker.getElement()?.classList.add('is-context')

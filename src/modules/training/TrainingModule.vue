@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import StarText from '../../components/StarText.vue'
+import SchoolCampusServicesSection from '../../components/school/SchoolCampusServicesSection.vue'
 import practicePartners from '../../data/practicePartners'
 import { computed, reactive, ref, watch } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
@@ -208,48 +209,19 @@ function openCoachDetail(coach: PrivateCoach) {
 }
 
 function openSchoolDetail() {
-  openPhoto({
-    title: '湖北省网球学校（京山）',
-    category: '官方体教融合示范校',
-    photo: '/images/hubei-tennis-school.png',
-    rating: 5.0,
-    reviewCount: 512,
-    subtitle: '🎓 湖北省体育局与京山市人民政府共建 · 全国体教融合示范校',
-    intro: '湖北省网球学校坐落于“中国网球之城”京山，实行小学、初中、高中贯通培养与文化课+网球专项双轨教学，配备 31 片标准风雨馆、硬地及法网红土训练场，由国家级教练团队常驻执教。招生热线：0724-7228866。',
-    openHours: '周一至周日 08:30 – 17:30（支持预约实地探校与试训）',
-    priceInfo: '免费探校咨询',
-    priceNum: 0,
-    actionKind: 'club',
-    orderCategory: '课程',
-    phone: '0724-7228866',
-    address: '湖北省荆门市京山市温泉街道网球大道8号（湖北省网球学校）',
-    lng: 113.1235,
-    lat: 31.0251,
-    tags: ['体教融合示范校', '31片标准训练场', '国家级教练团队', '小初高贯通培养'],
-    hotItemsTitle: '🎓 官方招生与试训通道',
-    hotItems: [
-      { name: '小学/初中网球特长生招生试训', price: '免费预约', tag: '全日制贯通', desc: '文化课同步京山名校师资，每日系统网球与体能专项训练' },
-      { name: '高中体教融合单招冲刺班', price: '免费预约', tag: '升学定向', desc: '面向全国高一至高三网球特长生，冲刺双一流高校运动训练单招' },
-      { name: '寒暑假 7 天体验营插班', price: '¥2480', tag: '7天6晚', desc: '含营地食宿保险、国家级教练分层指导与官方五维能力评测证书' },
-      { name: '家长实地探校与免费体验课', price: '免费预约', tag: '周末可约', desc: '参观校园宿舍、文化课堂与红土/风雨馆，享 1 节试训体验评估' },
-    ],
-    reviews: [
-      { user: '武汉家长李女士', origin: '武汉', score: 5.0, date: '2026-11-22', content: '实地探校后当场决定让孩子入读，文化课抓得紧，球场硬件和教练水平在全省数一数二！' },
-      { user: '长沙球友爸爸', origin: '长沙', score: 5.0, date: '2026-11-18', content: '暑假送孩子来插班 7 天营，进步特别明显，回校后直接拿了市赛冠军。' },
-    ],
-  })
+  openDetailPage({ kind: 'school' })
 }
 
 function openSchoolNavigation() {
   openNavigation({
     placeName: '湖北省网球学校',
-    address: '湖北省荆门市京山市温泉街道网球大道8号（湖北省网球学校）',
+    address: '湖北省荆门市京山市温泉街道文峰大道（中农储农博汇对面 · 毗邻京山国际网球中心）',
     phone: '0724-7228866',
-    lng: 113.1235,
-    lat: 31.0251,
+    lng: 113.1392,
+    lat: 30.9958,
     distance: '城区直达',
     driveMin: '约 8 分钟',
-    tip: '支持预约实地探校与试训，周一至周日 08:30–17:30 开放咨询',
+    tip: '紧邻中农储商业综合体与京山国际网球中心，周一至周日 08:30–17:30 开放咨询',
   })
 }
 
@@ -276,7 +248,7 @@ function openClubDetail(club: TennisClub) {
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           <path d="m9 12 2 2 4-4" />
         </svg>
-        <span>官方机构</span>
+        <span>湖北省网球学校</span>
       </button>
 
       <button
@@ -735,127 +707,8 @@ function openClubDetail(club: TennisClub) {
         </aside>
       </section>
 
-      <!-- 1. 认证网球俱乐部 -->
-      <div>
-        <div class="card flex-between tr-sec-bar">
-          <div class="flex-row" style="gap: 8px">
-            <strong class="tr-sec-title">🏟️ 网球俱乐部与培训机构</strong>
-            <span class="tag gold tr-tag">五星认证</span>
-          </div>
-          <span class="dd-count-pill">共 {{ clubs.length }} 家</span>
-        </div>
-
-        <div class="tr-grid-3">
-          <div v-for="club in pagedClubs" :key="club.id" class="card tr-photo-card">
-            <div>
-              <div class="photo-box tr-photo" @click="openClubDetail(club)">
-                <img :src="club.photo" :alt="club.name" />
-              </div>
-              <div class="tr-photo-body">
-                <div class="flex-between" style="align-items: flex-start; gap: 6px">
-                  <div class="listing-title-row">
-                    <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="club.name" @click="openClubDetail(club)">{{ club.name }}</strong>
-                    <span class="listing-badge"><StarText :text="club.badge" /></span>
-                  </div>
-                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ club.rating }}</span>
-                </div>
-                <div class="tr-card-meta tr-clamp-1">
-                  {{ club.courtsInfo }} · {{ club.coachCount }}位教练
-                </div>
-              </div>
-            </div>
-
-            <div class="tr-photo-foot card-price-actions">
-              <span class="price tr-price">
-                ¥{{ Math.min(...club.courses.map((c) => c.memberPrice)) }}<small>起</small>
-              </span>
-              <div class="flex-row" style="gap: 6px">
-                <button
-                  class="btn-ghost tr-btn-sm"
-                  @click="openNavigation({ placeName: club.name, address: club.address, phone: club.phone, lng: club.lng, lat: club.lat, distance: '城区直达', driveMin: '约 6 分钟', tip: '' })"
-                >
-                  🧭 导航
-                </button>
-                <button class="btn-primary tr-btn-sm" @click="openClubDetail(club)">
-                  详情与预订
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <PaginationBar
-          v-if="clubs.length > PAGE_SIZE"
-          v-model:page="clubPage"
-          :total="clubs.length"
-          :page-size="PAGE_SIZE"
-          unit="家"
-        />
-      </div>
-
-      <!-- 2. 运动康复机构专区 -->
-      <div>
-        <div class="card flex-between tr-sec-bar">
-          <div class="flex-row" style="gap: 8px">
-            <strong class="tr-sec-title">🩺 运动康复机构保障</strong>
-            <span class="tag red tr-tag">赛期绿色通道</span>
-          </div>
-          <span class="dd-count-pill">共 {{ REHAB_CENTERS.length }} 家</span>
-        </div>
-
-        <div class="tr-grid-3">
-          <div
-            v-for="center in REHAB_CENTERS"
-            :key="center.id"
-            class="card tr-photo-card"
-          >
-            <div>
-              <div class="photo-box tr-photo" @click="openPhoto(rehabDetail(center))">
-                <img :src="center.photo" :alt="center.name" />
-              </div>
-              <div class="tr-photo-body">
-                <div class="flex-between" style="align-items: flex-start; gap: 6px">
-                  <div class="listing-title-row">
-                    <strong class="tr-card-title tr-clamp-1" style="cursor: pointer" :title="center.name" @click="openPhoto(rehabDetail(center))">{{ center.name }}</strong>
-                    <span class="listing-badge"><StarText :text="center.badge" /></span>
-                  </div>
-                  <span class="rating-pill" style="flex-shrink: 0"><span class="gold-star">★</span> {{ center.rating }}</span>
-                </div>
-                <div class="tr-card-meta tr-clamp-1">
-                  {{ center.distance }} · {{ center.services.length }}项理疗服务
-                </div>
-              </div>
-            </div>
-
-            <div class="tr-photo-foot card-price-actions">
-              <span class="price tr-price">
-                ¥{{ Math.min(...center.services.map((s) => s.price)) }}<small>/次起</small>
-              </span>
-              <div class="flex-row" style="gap: 6px">
-                <button
-                  class="btn-ghost tr-btn-sm"
-                  @click="openPhoto(rehabDetail(center))"
-                >
-                  详情
-                </button>
-                <button
-                  class="btn-orange tr-btn-sm"
-                  @click="
-                    createQuickOrder(
-                      '课程',
-                      `运动康复理疗：${center.name}`,
-                      `${center.services[0]!.name}（${center.services[0]!.duration}） · 赛期绿通`,
-                      center.services[0]!.price,
-                      60,
-                    )
-                  "
-                >
-                  一键预约理疗
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- 校内夏令营在线报名、技术加训 / 体能加训 / 康复理疗预约及孩子训练康复档案 -->
+      <SchoolCampusServicesSection />
     </template>
   </section>
 </template>

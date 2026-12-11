@@ -436,6 +436,7 @@ export type DetailPagePayload =
   | { kind: 'product'; productId: string }
   | { kind: 'venue'; venueId: string; date?: string; courtId?: string; slotTime?: string }
   | { kind: 'cinema'; resourceId?: string }
+  | { kind: 'school' }
   | { kind: 'place'; data: LightboxPayload; spotId?: string; visit?: TourSpotVisitSelection }
 
 export interface BookingDraft {

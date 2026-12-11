@@ -656,7 +656,53 @@ const registeredVenuePois = registeredVenueGroups().flatMap((venue): MapPoi[] =>
   }]
 })
 
-const locatedRecords = [...registeredPois, ...registeredVenuePois, ...foodPois]
+// 湖北省网球学校旁·中农储商业综合体网球关联业态集聚点位（紧邻京山网球驿站、美豪酒店、万达美华与京山国际网球中心）
+const schoolClusterPois: MapPoi[] = [
+  {
+    name: '中农储·网球主题咖啡店（球友社交空间）',
+    category: '美食',
+    lat: 30.99495,
+    lng: 113.13615,
+    photo: '/images/school/tennis-coffee-space.jpg',
+    badgeIcon: MAP_ICONS.coffee,
+    starLevel: 5,
+    rating: 5.0,
+    priceOrMeta: '网球主题咖啡 · 球友线下社交空间',
+    tag: '陪读家长主理',
+    address: '京山市温泉街道文峰大道中农储·华中农博汇商业综合体1楼（湖北省网球学校对面）',
+    desc: '由网球学校陪读家长看中中农储商业综合体网球关联业态集聚地段开设的网球主题咖啡店。毗邻网球主题酒店、网球装备店与餐饮夜市，主打网球特调咖啡、观赛沙龙与约球拼场公告墙——一边陪着孩子追逐网球梦想，一边用一杯咖啡，联结起全国各地奔赴热爱的球友。',
+  },
+  {
+    name: '辰光网球装备店（中农储旗舰店）',
+    category: '网球服务',
+    lat: 30.99472,
+    lng: 113.13535,
+    photo: '/images/prod_lining_racket.jpg',
+    badgeIcon: MAP_ICONS.equipment,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '球拍选配 · 专业穿线 · 装备补给',
+    tag: '官方授权门店',
+    address: '京山市温泉街道温泉路中农储·华中农博汇沿街商铺（距网球学校步行约4分钟）',
+    desc: '京山本土专业网球装备授权服务门店，提供青少年及成人球拍正品选配、专业电子穿线定制、磅数调试、手胶球鞋及赛事全套装备一站式补给。',
+  },
+  {
+    name: '中农储·网球小镇餐饮夜市',
+    category: '美食',
+    lat: 30.99448,
+    lng: 113.13582,
+    photo: '/images/night_market.jpg',
+    badgeIcon: MAP_ICONS.food,
+    starLevel: 5,
+    rating: 4.9,
+    priceOrMeta: '人均¥48 · 17:30-23:30',
+    tag: '网球主题烟火夜市',
+    address: '京山市温泉街道温泉路中农储·华中农博汇外广场及沿河街区',
+    desc: '中农储商业综合体特色餐饮夜市，集结京山桥米小吃、炭火烧烤、小龙虾与精酿茶饮，是白天练球观赛、夜晚球友聚餐打卡的烟火街区。',
+  },
+]
+
+const locatedRecords = [...schoolClusterPois, ...registeredPois, ...registeredVenuePois, ...foodPois]
 const registeredPremises = new Set(locatedRecords.filter(r => !r.exampleLocation && r.address)
   .map(r => r.name.trim() + '|' + r.address.trim()))
 export const NEARBY_BUSINESS_POIS: MapPoi[] = [

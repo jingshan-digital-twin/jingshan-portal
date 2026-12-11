@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import ParkingDetailDialog from './components/ParkingDetailDialog.vue'
 import PlayerWizard from './components/PlayerWizard.vue'
 import NewsDetailPage from './components/NewsDetailPage.vue'
+import SchoolDetailPage from './components/SchoolDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
 import ArrivalGuideModal from './components/ArrivalGuideModal.vue'
 import EventPopupModal from './components/EventPopupModal.vue'
@@ -88,6 +89,7 @@ onMounted(() => {
       <TournamentDetailPage v-if="state.activeDetail.kind === 'tournament'" :key="state.activeDetail.eventId + state.activeDetail.groupId" :selection="state.activeDetail" />
       <MapPointDetailPage v-else-if="state.activeDetail.kind === 'map-point'" :selection="state.activeDetail" />
       <NewsDetailPage v-else-if="state.activeDetail.kind === 'news'" :article-id="state.activeDetail.articleId" />
+      <SchoolDetailPage v-else-if="state.activeDetail.kind === 'school'" />
       <ListingDetailPage v-else />
     </template>
 
