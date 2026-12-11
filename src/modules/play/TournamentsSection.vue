@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TennisScoreboard from "../../components/TennisScoreboard.vue"
 import { BOOKING_DATES } from '../../mock/schedules'
-import { computed, nextTick, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import { getDivisionStatus, getTournamentEntries } from '../../mock/tournamentRegistration'
 import { PORTAL_TOURNAMENTS, type PortalTournament, type TournamentDivision, type TournamentStatus } from '../../mock/tournamentsData'
@@ -107,7 +107,7 @@ const divisionRows = computed(() => {
   }) ?? []
 })
 
-function openTournament(t: PortalTournament, tab: typeof activeDetailTab.value = 'info') {
+function applyTournamentState(t: PortalTournament, tab: typeof activeDetailTab.value = 'info') {
   selectedTournamentId.value = t.id
   activeDetailTab.value = tab
   infoSubTab.value = 'divisions'
@@ -122,12 +122,61 @@ function openTournament(t: PortalTournament, tab: typeof activeDetailTab.value =
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+function openTournament(t: PortalTournament, tab: typeof activeDetailTab.value = 'info') {
+  applyTournamentState(t, tab)
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('event') !== t.id) {
+      url.searchParams.set('event', t.id)
+      window.history.pushState(
+        {
+          ...window.history.state,
+          hasPortalPrev: true,
+          tournamentView: t.id,
+        },
+        '',
+        url.toString(),
+      )
+    }
+  } catch {
+    // ignore history errors
+  }
+}
+
+function syncTournamentFromUrl() {
+  const eventId = new URLSearchParams(window.location.search).get('event')
+  if (!eventId) {
+    selectedTournamentId.value = null
+    return
+  }
+  const found = PORTAL_TOURNAMENTS.find(event => event.id === eventId || event.resourceId === eventId)
+  if (found && selectedTournamentId.value !== found.id) {
+    applyTournamentState(found)
+  }
+}
+
 const initialEvent = new URLSearchParams(window.location.search).get('event')
 const linkedEvent = initialEvent && PORTAL_TOURNAMENTS.find(event => event.id === initialEvent || event.resourceId === initialEvent)
-if (linkedEvent) openTournament(linkedEvent)
+if (linkedEvent) applyTournamentState(linkedEvent)
+
+onMounted(() => window.addEventListener('popstate', syncTournamentFromUrl))
+onUnmounted(() => window.removeEventListener('popstate', syncTournamentFromUrl))
 
 function backToList() {
+  if (window.history.state?.hasPortalPrev && window.history.state?.tournamentView) {
+    window.history.back()
+    return
+  }
   selectedTournamentId.value = null
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('event')) {
+      url.searchParams.delete('event')
+      window.history.replaceState({ ...window.history.state, tournamentView: undefined }, '', url.toString())
+    }
+  } catch {
+    // ignore history errors
+  }
 }
 
 function openEnrollDialog(division?: TournamentDivision) {

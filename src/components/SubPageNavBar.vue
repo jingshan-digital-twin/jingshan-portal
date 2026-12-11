@@ -9,7 +9,6 @@ import type { ModuleId } from '../types/portal'
 const { state, memberTier, activeOrdersCount, switchModule, returnFromModulePage } = usePortalStore()
 
 const currentMeta = computed(() => getModuleMeta(state.activeModule))
-const isUtilityPage = computed(() => state.activeModule === 11 || state.activeModule === 12 || state.activeModule === 13)
 
 const moduleVisualMap: Record<ModuleId, { bg: string; desc: string }> = {
   1: { bg: 'linear-gradient(135deg,#0E8F67,#085F44)', desc: '全城网旅热门服务总览' },
@@ -57,7 +56,7 @@ const currentKpis = computed(() => kpiPillsMap.value[state.activeModule] ?? [])
           <button
             type="button"
             class="subpage-back-btn"
-            @click="isUtilityPage ? returnFromModulePage() : switchModule(1)"
+            @click="returnFromModulePage()"
           >
             返回
           </button>

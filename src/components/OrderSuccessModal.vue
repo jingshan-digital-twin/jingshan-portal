@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted } from 'vue'
 import { usePortalStore } from '../store/usePortalStore'
 
-const { state, closeOrderSuccess, openActionModal, switchModule } = usePortalStore()
+const { state, closeOrderSuccess, openActionModal, navigateToModulePage } = usePortalStore()
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && state.orderSuccessModal) {
@@ -15,9 +15,9 @@ function viewTicketStub() {
   openActionModal({ type: 'stub', code: state.ticketStubCode })
 }
 
-function goToProfilePoints() {
+function goToProfileOrders() {
   closeOrderSuccess()
-  switchModule(13)
+  navigateToModulePage(13)
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -93,16 +93,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           <button type="button" class="btn-ghost" @click="closeOrderSuccess">
             继续选购
           </button>
-          <button type="button" class="btn-primary" @click="goToProfilePoints">
-            查看个人中心积分
+          <button type="button" class="btn-primary" @click="goToProfileOrders">
+            查看个人中心记录
           </button>
         </template>
         <template v-else>
           <button type="button" class="btn-ghost" @click="viewTicketStub">
             查看电子票根
           </button>
-          <button type="button" class="btn-primary" @click="closeOrderSuccess">
-            我知道了
+          <button type="button" class="btn-primary" @click="goToProfileOrders">
+            去个人中心查看订单
           </button>
         </template>
       </div>

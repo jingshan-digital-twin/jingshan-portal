@@ -7,6 +7,15 @@ import { visitorDetailFor } from '../data/visitorDetail'
 import practicePartners from '../data/practicePartners'
 import { accountPlayers } from './playerRoster'
 import { eligibility } from './playerProfiles'
+import {
+  clearJourneyView,
+  getJourneyModeLabel,
+  getJourneyStepLabel,
+  parseJourneyFromUrl,
+  registerJourneyBeforeEnter,
+  syncJourneyFromLocation,
+  useJourneyState,
+} from './journeyState'
 import { computed, reactive, watch } from 'vue'
 import { apiRequest, USE_MOCK } from '../api/client'
 import { requestReservation, ReservationUnavailable, type ReservationSummary } from './reservationFlow'
@@ -313,6 +322,8 @@ function parseModuleFromUrl(): ModuleId | null {
 function moduleQuery() {
   const params = new URLSearchParams(window.location.search)
   params.delete('detail')
+  params.delete('event')
+  params.delete('post')
   return params.toString()
 }
 
@@ -692,6 +703,7 @@ watch(
 )
 
 let toastTimer: number | undefined
+const detailPayloadCache = new Map<string, DetailPagePayload>()
 
 export function usePortalStore() {
   const currentAccount = computed(() => {
@@ -828,8 +840,19 @@ export function usePortalStore() {
     persistStateNow()
     try {
       const url = new URL(window.location.href)
-      url.searchParams.set('detail', encodeDetailParam(selection.kind === 'restaurant' ? selection : payload))
-      window.history.pushState({ detail: true, moduleId: state.activeModule, sourceTab: state.detailSourceTab }, '', url.toString())
+      const detailParam = encodeDetailParam(selection.kind === 'restaurant' ? selection : payload)
+      detailPayloadCache.set(detailParam, payload)
+      url.searchParams.set('detail', detailParam)
+      window.history.pushState(
+        {
+          detail: true,
+          hasPortalPrev: true,
+          moduleId: state.activeModule,
+          sourceTab: state.detailSourceTab,
+        },
+        '',
+        url.toString(),
+      )
     } catch {
       // ignore history errors
     }
@@ -845,15 +868,24 @@ export function usePortalStore() {
 
   function closeDetailPage() {
     if (!state.activeDetail) return
+    if (window.history.state?.hasPortalPrev) {
+      window.history.back()
+      return
+    }
     state.activeDetail = null
     try {
       const url = new URL(window.location.href)
       url.searchParams.delete('detail')
-      window.history.replaceState({ moduleId: state.activeModule }, '', url.toString())
+      window.history.replaceState({ ...window.history.state, detail: false, moduleId: state.activeModule }, '', url.toString())
     } catch {
       // ignore history errors
     }
-    updateDocumentTitle(state.activeModule, state.isStandalonePage)
+    const journey = parseJourneyFromUrl()
+    if (journey) {
+      document.title = `${getJourneyModeLabel(journey.mode)} · ${getJourneyStepLabel(journey.mode, journey.step)} - 京山网球`
+    } else {
+      updateDocumentTitle(state.activeModule, state.isStandalonePage)
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -921,13 +953,21 @@ export function usePortalStore() {
     if (id === 4 && (state.activeModule !== 4 || options?.params)) {
       state.foodFilters = { keyword: options?.params?.q ?? '', region: '' }
     }
+    const { activeJourney } = useJourneyState()
     const previousModule = state.activeModule
     const targetStandalone = id !== 1
-    if (state.isStandalonePage === targetStandalone && state.activeModule === id && !state.activeDetail && !options?.params) {
+    if (
+      state.isStandalonePage === targetStandalone &&
+      state.activeModule === id &&
+      !state.activeDetail &&
+      !activeJourney.value &&
+      !options?.params
+    ) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
 
+    clearJourneyView()
     state.activeDetail = null
     state.isStandalonePage = targetStandalone
     state.activeModule = id
@@ -935,7 +975,11 @@ export function usePortalStore() {
     try {
       const nextUrl = buildModuleUrl(id, options?.params)
       window.history.replaceState({ ...window.history.state, moduleId: previousModule }, '')
-      window.history.pushState({ moduleId: id, returnToPortalPage: targetStandalone }, '', nextUrl)
+      window.history.pushState(
+        { moduleId: id, returnToPortalPage: targetStandalone, hasPortalPrev: true },
+        '',
+        nextUrl,
+      )
       state.moduleQuery = moduleQuery()
     } catch {
       // ignore history errors
@@ -966,7 +1010,7 @@ export function usePortalStore() {
   }
 
   function returnFromModulePage() {
-    if (window.history.state?.returnToPortalPage) window.history.back()
+    if (window.history.state?.hasPortalPrev || window.history.state?.returnToPortalPage) window.history.back()
     else switchModule(1)
   }
 
@@ -1777,10 +1821,20 @@ export function usePortalStore() {
       },
     )
 
+    registerJourneyBeforeEnter(() => {
+      state.activeDetail = null
+      state.isStandalonePage = false
+      state.activeModule = 1
+      state.parkingDetailId = null
+    })
+
     const syncFromLocation = () => {
       state.moduleQuery = moduleQuery()
-      const urlDetail = parseDetailFromUrl()
+      const rawDetailParam = new URLSearchParams(window.location.search).get('detail')
+      const urlDetail = parseDetailFromUrl() ?? (rawDetailParam ? detailPayloadCache.get(rawDetailParam) ?? null : null)
       const urlModule = parseModuleFromUrl()
+      syncJourneyFromLocation()
+      const urlJourney = parseJourneyFromUrl()
       if (urlModule) {
         if (urlModule === 4 && !(state.activeModule === 4 && state.activeDetail && !urlDetail)) {
           state.foodFilters = { keyword: new URLSearchParams(window.location.search).get('q') ?? '', region: '' }
@@ -1826,10 +1880,14 @@ export function usePortalStore() {
         }
         return
       }
-      if (!new URLSearchParams(window.location.search).get('detail')) {
+      if (!rawDetailParam) {
         state.activeDetail = null
       }
-      updateDocumentTitle(state.activeModule, state.isStandalonePage)
+      if (urlJourney && !urlModule) {
+        document.title = `${getJourneyModeLabel(urlJourney.mode)} · ${getJourneyStepLabel(urlJourney.mode, urlJourney.step)} - 京山网球`
+      } else {
+        updateDocumentTitle(state.activeModule, state.isStandalonePage)
+      }
     }
 
     syncFromLocation()

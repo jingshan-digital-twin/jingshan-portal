@@ -52,7 +52,7 @@ onUnmounted(() => {
 
 <template>
   <header class="header">
-    <div class="container">
+    <div class="container header-rail">
       <div class="header-left">
         <div class="brand" role="button" tabindex="0" @click="switchModule(1)" @keyup.enter="switchModule(1)">
           <img class="brand-logo" src="../assets/jingshan-brand-white.png" alt="" />
@@ -180,6 +180,58 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.header {
+  height: 72px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(15, 38, 31, 0.08);
+  box-shadow: 0 2px 14px rgba(8, 34, 25, 0.04);
+}
+.header-rail {
+  width: 1280px;
+  max-width: calc(100% - 40px);
+}
+.brand-name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.search-bar {
+  height: 42px;
+  border-radius: 6px;
+  background: #f4f6f4;
+  border-color: rgba(15, 38, 31, 0.11);
+}
+.search-btn {
+  height: 32px;
+  border-radius: 4px;
+}
+.hdr-pill {
+  height: 36px;
+  border-radius: 6px;
+}
+@media (max-width: 1024px) {
+  .header {
+    height: auto;
+    position: relative;
+    padding: 8px 0;
+  }
+}
+@media (max-width: 700px) {
+  .header {
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+  .brand-name {
+    font-size: 18px;
+  }
+  .search-bar {
+    height: 38px;
+  }
+  .hdr-pill {
+    height: auto;
+  }
+}
 .hdr-account-wrap {
   position: relative;
 }

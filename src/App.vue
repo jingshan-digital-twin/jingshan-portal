@@ -6,8 +6,11 @@ import NewsDetailPage from './components/NewsDetailPage.vue'
 import ActionDetailModal from './components/ActionDetailModal.vue'
 import ArrivalGuideModal from './components/ArrivalGuideModal.vue'
 import EventPopupModal from './components/EventPopupModal.vue'
-import HomePartnerDirectory from './components/HomePartnerDirectory.vue'
+import HomeRecommendations from './components/HomeRecommendations.vue'
+import HomeServiceGuide from './components/HomeServiceGuide.vue'
 import HeroSpotlightCarousel from './components/HeroSpotlightCarousel.vue'
+import PortalJourneyFlow from './components/journey/PortalJourneyFlow.vue'
+import TripSheetModal from './components/journey/TripSheetModal.vue'
 import MapPointDetailPage from './components/MapPointDetailPage.vue'
 import ListingDetailPage from './components/ListingDetailPage.vue'
 import ModuleKingKongBar from './components/ModuleKingKongBar.vue'
@@ -31,8 +34,10 @@ import StayModule from './modules/stay/StayModule.vue'
 import TourModule from './modules/tour/TourModule.vue'
 import TrainingModule from './modules/training/TrainingModule.vue'
 import TransitModule from './modules/transit/TransitModule.vue'
+import { useJourneyState } from './store/journeyState'
 import { usePortalStore } from './store/usePortalStore'
 
+const { activeJourney } = useJourneyState()
 const { state, initHashRouting, returnFromModulePage, players, currentAccount } = usePortalStore()
 const onboarding = ref(false)
 
@@ -83,13 +88,18 @@ onMounted(() => {
       <ListingDetailPage v-else />
     </template>
 
-    <template v-else-if="!state.isStandalonePage">
-      <HeroSpotlightCarousel />
-      <HomePartnerDirectory />
-      <ModuleKingKongBar class="home-channel-bar" />
+    <template v-else-if="activeJourney">
+      <PortalJourneyFlow :mode="activeJourney" />
+    </template>
 
-      <main id="moduleStageAnchor" class="container stage-wrap home-overview-stage" style="scroll-margin-top: 90px">
-        <OverviewModule />
+    <template v-else-if="!state.isStandalonePage">
+      <div class="home-spotlight">
+        <HeroSpotlightCarousel />
+      </div>
+      <HomeServiceGuide />
+
+      <main id="moduleStageAnchor" class="home-recommend-stage" style="scroll-margin-top: 90px">
+        <HomeRecommendations />
       </main>
     </template>
 
@@ -125,6 +135,7 @@ onMounted(() => {
     <EventPopupModal />
     <TourneyRegistrationModal :enabled="!onboarding" />
     <OrderSuccessModal />
+    <TripSheetModal />
     <ReservationDialog />
     <ToastNoticeModal />
   </div>

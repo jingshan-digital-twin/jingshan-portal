@@ -11,14 +11,14 @@ interface ChannelTile {
 }
 
 const mainTiles: ChannelTile[] = [
-  { id: 2, color: '#2463ff', tint: '#eff6ff' },
-  { id: 3, color: '#008a45', tint: '#effcf3' },
-  { id: 4, color: '#922bdb', tint: '#faf5ff' },
-  { id: 5, color: '#e8530a', tint: '#fff7ed' },
-  { id: 6, color: '#2463ff', tint: '#eff6ff' },
-  { id: 7, color: '#008a45', tint: '#effcf3' },
-  { id: 8, color: '#922bdb', tint: '#faf5ff' },
-  { id: 9, color: '#e8530a', tint: '#fff7ed' },
+  { id: 2, color: '#0b7352', tint: '#ebf6f1' },
+  { id: 3, color: '#1b7a5e', tint: '#edf7f4' },
+  { id: 4, color: '#c84b22', tint: '#fdf2ec' },
+  { id: 5, color: '#26619c', tint: '#eef4fa' },
+  { id: 6, color: '#3b6d7c', tint: '#eff5f7' },
+  { id: 7, color: '#b57b1c', tint: '#fbf5e8' },
+  { id: 8, color: '#78509a', tint: '#f5f0f9' },
+  { id: 9, color: '#0d6b66', tint: '#ebf6f5' },
 ]
 
 function isTileActive(id: ModuleId): boolean {
@@ -78,3 +78,46 @@ function isTileActive(id: ModuleId): boolean {
     </div>
   </nav>
 </template>
+
+<style scoped>
+.top-channel-bar.home-channel-bar {
+  background: transparent;
+  padding: 6px 0 4px;
+}
+.home-channel-bar .container {
+  width: 1280px;
+  max-width: calc(100% - 40px);
+}
+.home-channel-bar .kk-row-main {
+  gap: 12px;
+}
+.home-channel-bar .kk-btn {
+  min-height: 108px;
+  padding: 14px 8px;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 38, 31, 0.08);
+  box-shadow: 0 4px 14px rgba(10, 36, 28, 0.04);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.home-channel-bar .kk-btn:hover {
+  transform: translateY(-4px);
+  border-color: rgba(11, 115, 82, 0.28);
+  box-shadow: 0 12px 26px rgba(10, 36, 28, 0.09);
+}
+.home-channel-bar .kk-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+}
+.home-channel-bar .kk-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.home-channel-bar .kk-btn .kk-label {
+  margin-top: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #102a22;
+}
+</style>

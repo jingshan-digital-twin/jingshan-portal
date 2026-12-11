@@ -28,7 +28,8 @@ const { openActionModal } = usePortalStore()
 .footer-services { padding: 12px 0; background: #eaeceb; }
 .footer-services + :global(.footer) { margin-top: 0; }
 .services-layout {
-  width: 1440px;
+  width: 1280px;
+  max-width: calc(100% - 40px);
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
   align-items: center;

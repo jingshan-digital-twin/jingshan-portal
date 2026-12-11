@@ -1,18 +1,20 @@
 <script setup lang="ts">
+import ImageLightboxModal from './ImageLightboxModal.vue'
 import { computed, nextTick, ref } from 'vue'
 import { resourceCatalog, resourceLoadError, type PortalResource } from '../data/resourceCatalog'
 
 const entries = [
-  { title: '一对一网旅管家', role: '网旅管家' },
-  { title: '自媒体推荐官', role: '网球推介官' },
+  { title: '一对一网旅管家', lines: ['一对一', '网旅管家'], role: '网旅管家' },
+  { title: '自媒体推荐官', lines: ['自媒体', '推荐官'], role: '网球推介官' },
 ] as const
 type Entry = (typeof entries)[number]
 const dialog = ref<HTMLDialogElement>()
+const lightbox = ref<InstanceType<typeof ImageLightboxModal>>()
 const active = ref<Entry>(entries[0])
 const selected = ref<PortalResource>()
 const query = ref('')
 const copyStatus = ref('')
-const roleLabel = computed(() => active.value.role === '网旅管家' ? '网旅管家' : '京网推介官')
+const roleLabel = computed(() => active.value.role === '网旅管家' ? '网旅管家' : '网球推荐官')
 const backButton = ref<HTMLButtonElement>()
 let profileTrigger: HTMLButtonElement | null = null
 
@@ -58,12 +60,24 @@ async function backToList() {
 
 <template>
   <aside class="partner-tools" aria-label="京网特色服务">
-    <button v-for="entry in entries" :key="entry.role" type="button" aria-haspopup="dialog" @click="show(entry)">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <g v-if="entry.role === '网旅管家'"><path d="M4 13v-2a8 8 0 0 1 16 0v5a4 4 0 0 1-4 4h-3"/><rect x="3" y="10" width="4" height="7" rx="2"/><rect x="17" y="10" width="4" height="7" rx="2"/></g>
-        <g v-else><path d="M4 9h5l10-5v15L9 14H4zM6 14l2 6h3l-2-6M22 9v5"/></g>
-      </svg>
-      {{ entry.title }}
+    <button
+      v-for="entry in entries"
+      :key="entry.role"
+      type="button"
+      class="partner-tool-btn"
+      aria-haspopup="dialog"
+      :aria-label="entry.title"
+      @click="show(entry)"
+    >
+      <span class="partner-tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <g v-if="entry.role === '网旅管家'"><path d="M4 13v-2a8 8 0 0 1 16 0v5a4 4 0 0 1-4 4h-3"/><rect x="3" y="10" width="4" height="7" rx="2"/><rect x="17" y="10" width="4" height="7" rx="2"/></g>
+          <g v-else><path d="M4 9h5l10-5v15L9 14H4zM6 14l2 6h3l-2-6M22 9v5"/></g>
+        </svg>
+      </span>
+      <span class="partner-tool-label">
+        <span v-for="line in entry.lines" :key="line">{{ line }}</span>
+      </span>
     </button>
   </aside>
   <dialog ref="dialog" class="partner-directory" aria-labelledby="partner-directory-title" @click.self="dialog?.close()">
@@ -75,7 +89,15 @@ async function backToList() {
       </header>
       <article v-if="selected" class="person-detail">
         <div class="detail-card person-heading">
-          <img v-if="selected.image" :src="selected.image" alt="" />
+          <button
+            v-if="selected.image"
+            type="button"
+            class="photo-zoom-trigger"
+            aria-label="点击查看大图"
+            @click="lightbox?.open({ src: selected.image, title: selected.name, caption: selected.fields['简介'] || roleLabel })"
+          >
+            <img :src="selected.image" :alt="selected.name" />
+          </button>
           <span v-else class="monogram" aria-hidden="true">{{ selected.name[0] }}</span>
           <div>
             <h3>{{ selected.name }} <small class="gender">{{ selected.fields['性别'] }}</small></h3>
@@ -93,11 +115,24 @@ async function backToList() {
         </section>
         <section v-if="selected.fields['简介']" class="detail-card">
           <h4>简介</h4><p>{{ selected.fields['简介'] }}</p>
-          <img v-if="selected.douyinQrImage" class="detail-photo douyin-code" :src="selected.douyinQrImage" :alt="selected.name + '的抖音二维码'" />
+          <img
+            v-if="selected.douyinQrImage"
+            class="detail-photo douyin-code zoomable-img"
+            :src="selected.douyinQrImage"
+            :alt="selected.name + '的抖音二维码'"
+            @click="lightbox?.open({ src: selected.douyinQrImage, title: selected.name + ' · 抖音主页' })"
+          />
         </section>
         <section v-if="selected.description && selected.description !== selected.fields['简介']" class="detail-card">
           <h4>详细介绍</h4><p>{{ selected.description }}</p>
-          <img v-for="(image, index) in selected.detailImages" :key="image" class="detail-photo" :src="image" :alt="selected.name + '的介绍配图 ' + (index + 1)" />
+          <img
+            v-for="(image, index) in selected.detailImages"
+            :key="image"
+            class="detail-photo zoomable-img"
+            :src="image"
+            :alt="selected.name + '的介绍配图 ' + (index + 1)"
+            @click="lightbox?.open({ src: image, title: selected.name })"
+          />
         </section>
       </article>
       <input v-show="!selected" v-model="query" type="search" placeholder="搜索姓名或简介" aria-label="搜索姓名或简介" />
@@ -121,13 +156,94 @@ async function backToList() {
         </article>
       </div>
     </section>
+    <ImageLightboxModal ref="lightbox" />
   </dialog>
 </template>
 
 <style scoped>
-.partner-tools { position: fixed; z-index: 80; right: 12px; bottom: max(18px, 7vh); display: grid; gap: 6px; }
-.partner-tools button { display: grid; justify-items: center; gap: 4px; width: 94px; padding: 8px 4px; background: white; color: #095c43; border: 1px solid #bad8ca; border-radius: 10px; box-shadow: 0 3px 12px #123b2820; font: 600 12px/1.4 "Microsoft YaHei",sans-serif; }
-.partner-tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.partner-tools {
+  position: fixed;
+  z-index: 80;
+  right: 8px;
+  bottom: max(24px, 6vh);
+  width: 58px;
+  padding: 5px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(11, 88, 63, 0.14);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(8, 36, 27, 0.12), 0 2px 6px rgba(8, 36, 27, 0.05);
+}
+.partner-tool-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 7px 2px;
+  background: transparent;
+  color: #164436;
+  border: 0;
+  border-radius: 5px;
+  font: 600 10.5px/1.28 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.partner-tool-btn + .partner-tool-btn::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 6px;
+  right: 6px;
+  height: 1px;
+  background: rgba(15, 38, 31, 0.08);
+}
+.partner-tool-btn:hover {
+  background: #edf7f2;
+  color: #07593f;
+}
+.partner-tool-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: #f1f7f4;
+  color: #0b7352;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.partner-tool-btn:hover .partner-tool-icon {
+  background: #0b7352;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.partner-tools svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.partner-tool-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  white-space: nowrap;
+}
+@media (max-width: 1410px) and (min-width: 701px) {
+  .partner-tools {
+    right: 0;
+    width: 54px;
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+  }
+}
 .partner-directory { margin: auto 14px auto auto; width: min(440px, calc(100vw - 28px)); max-height: 90dvh; padding: 0; border: 1px solid #cce0d5; border-radius: 16px; color: #193a2e; background: #f3f7f4; }
 .partner-directory::backdrop { background: #112a234d; }
 .directory-shell { padding: 18px; display: flex; flex-direction: column; gap: 12px; height: min(710px, 88dvh); }
@@ -151,6 +267,9 @@ async function backToList() {
 .detail-card { padding: 15px; background: white; border: 1px solid #e2ebe5; border-radius: 10px; }
 .douyin-code { width: 260px; }
 .detail-photo { display: block; max-width: 100%; height: auto; margin: 10px auto 0; }
+.zoomable-img { cursor: zoom-in; border-radius: 6px; }
+.photo-zoom-trigger { padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 10px; overflow: hidden; flex: none; }
+.photo-zoom-trigger img { display: block; width: 66px; height: 66px; object-fit: cover; object-position: center 20%; }
 .detail-card h4 { margin: 0 0 8px; padding-left: 7px; border-left: 3px solid #198550; font-size: 15px; }
 .detail-card p { white-space: pre-line; line-height: 1.8; margin: 0; }
 .detail-card.person-heading img { width: 66px; height: 66px; }
@@ -162,8 +281,10 @@ async function backToList() {
 .call, .copy { display: inline-flex; align-items: center; padding: 7px 13px; border: 1px solid #16824a; border-radius: 20px; background: #16824a; color: white; font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; }
 .copy { background: white; color: #176b45; border-color: #cbdad0; }
 @media (max-width: 700px) {
-  .partner-tools { position: static; display: flex; justify-content: center; gap: 8px; padding: 8px 12px; background: white; }
-  .partner-tools button { display: flex; align-items: center; justify-content: center; width: auto; flex: 1; min-height: 42px; }
+  .partner-tools { position: static; width: auto; flex-direction: row; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 0; border-inline: 0; box-shadow: none; background: white; }
+  .partner-tool-btn { flex-direction: row; justify-content: center; width: auto; flex: 1; min-height: 42px; padding: 6px 10px; border: 1px solid #d5e5dd; }
+  .partner-tool-btn + .partner-tool-btn::before { display: none; }
+  .partner-tool-label { flex-direction: row; font-size: 12.5px; }
   .partner-directory { width: calc(100% - 16px); margin: auto; }
   .directory-shell { padding: 12px; }
 }

@@ -17,6 +17,7 @@ import { ENTERTAINMENT_ITEMS, RESTAURANT_MENUS } from '../mock/data'
 import { CINEMA_MOVIES, HOTEL_PROFILES, PRODUCT_CATALOG } from '../mock/details'
 import { BOOKING_DATES, getCourtBookingDates, COURT_HOURS, formatHourRange } from '../mock/schedules'
 import { TOUR_PACKAGES, TOUR_SPOTS, TOUR_VISIT_SLOTS } from '../mock/tourData'
+import { getJourneyModeLabel, getJourneyStepLabel, useJourneyState } from '../store/journeyState'
 import { isBookingQuantity } from '../store/reservationFlow'
 import { getModuleMeta, usePortalStore } from '../store/usePortalStore'
 import type { CourtUnit, LightboxReview, MenuDish } from '../types/portal'
@@ -38,6 +39,7 @@ const {
   showToast,
 } = usePortalStore()
 
+const { activeJourney, journeyStep } = useJourneyState()
 const detail = computed(() => state.activeDetail)
 const cinema = computed(() => {
   const selection = detail.value
@@ -45,6 +47,12 @@ const cinema = computed(() => {
     ? ENTERTAINMENT_ITEMS.find(item => item.resourceId === selection.resourceId) : undefined
 })
 const moduleMeta = computed(() => getModuleMeta(state.activeModule))
+const sourceBreadcrumbLabel = computed(() => {
+  if (activeJourney.value) {
+    return `${getJourneyModeLabel(activeJourney.value)} · ${getJourneyStepLabel(activeJourney.value, journeyStep.value)}`
+  }
+  return state.detailSourceTab || moduleMeta.value.channelName || moduleMeta.value.shortName
+})
 
 // ===== Scroll-activated sticky sub-nav =====
 const showStickyBar = ref(false)
@@ -1003,7 +1011,7 @@ function triggerPrimaryNav() {
         <div class="dp-crumb-trail">
           <span class="dp-crumb-link" @click="switchModule(1)">京山网球首页</span>
           <span>/</span>
-          <span class="dp-crumb-link" @click="closeDetailPage">{{ state.detailSourceTab || moduleMeta.channelName || moduleMeta.shortName }}</span>
+          <span class="dp-crumb-link" @click="closeDetailPage">{{ sourceBreadcrumbLabel }}</span>
           <span>/</span>
           <span class="dp-crumb-cur">{{ displayTitle }}</span>
         </div>

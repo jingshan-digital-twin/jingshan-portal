@@ -2,11 +2,15 @@
 import { computed, ref, watch } from 'vue'
 import { viewOrderReceipt } from '../../store/reservationFlow'
 import AbilityRadarChart from '../../components/AbilityRadarChart.vue'
+import ProfileTripList from '../../components/journey/ProfileTripList.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import { useTripSheetStore } from '../../store/tripSheetStore'
 import { usePortalStore } from '../../store/usePortalStore'
 
 const { state, accountOrders, players, currentAccount, memberTier, switchModule, cancelOrder, redeemPoints, openActionModal } =
   usePortalStore()
+const { getAccountTrips, requestedProfileTab, consumeRequestedProfileTab } = useTripSheetStore()
+const accountTrips = computed(() => getAccountTrips(currentAccount.value.id))
 
 // ===== 会员等级体系 =====
 const MEMBER_TIERS = [
@@ -117,8 +121,14 @@ watch(
   },
 )
 
-// ===== 下半区 3-Tab 工作区 =====
-const bottomTab = ref<'orders' | 'coupons' | 'ability'>('orders')
+// ===== 下半区 4-Tab 工作区 =====
+const bottomTab = ref<'orders' | 'trips' | 'coupons' | 'ability'>(consumeRequestedProfileTab() ?? 'orders')
+
+watch(requestedProfileTab, (tab) => {
+  if (tab) {
+    bottomTab.value = consumeRequestedProfileTab() ?? tab
+  }
+})
 
 const ORDER_PAGE_SIZE = 6
 const orderCat = ref<'全部' | '商品' | '场地' | '住宿' | '门票' | '课程'>('全部')
@@ -330,6 +340,14 @@ function pointCatClass(cat: string) {
           <button
             type="button"
             class="pf-sub-tab"
+            :class="{ active: bottomTab === 'trips' }"
+            @click="bottomTab = 'trips'"
+          >
+            我的出行单 <span>{{ accountTrips.length }}</span>
+          </button>
+          <button
+            type="button"
+            class="pf-sub-tab"
             :class="{ active: bottomTab === 'coupons' }"
             @click="bottomTab = 'coupons'"
           >
@@ -346,8 +364,13 @@ function pointCatClass(cat: string) {
         </div>
       </div>
 
-      <!-- Tab 1: 我的订单 -->
-      <template v-if="bottomTab === 'orders'">
+      <!-- Tab 1: 我的出行单 -->
+      <template v-if="bottomTab === 'trips'">
+        <ProfileTripList :trips="accountTrips" />
+      </template>
+
+      <!-- Tab 2: 我的订单 -->
+      <template v-else-if="bottomTab === 'orders'">
         <div class="pf-order-toolbar">
           <div class="flex-row" style="gap: 6px">
             <button

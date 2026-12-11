@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { usePortalStore } from '../../store/usePortalStore'
 
 type Category = '经验帖' | '求问帖'
@@ -170,11 +170,28 @@ async function loadComments() {
   }
 }
 
-function openPost(post: Post) {
+function openPost(post: Post, pushHistory = true) {
   selected.value = post
   reply.value = ''
   parent.value = undefined
   comments.value = []
+  if (pushHistory) {
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('post', post.id)
+      window.history.pushState(
+        {
+          ...window.history.state,
+          hasPortalPrev: true,
+          forumPostId: post.id,
+        },
+        '',
+        url.toString(),
+      )
+    } catch {
+      // ignore history errors
+    }
+  }
   void loadComments()
 }
 
@@ -247,12 +264,46 @@ function onReplyKeydown(e: KeyboardEvent) {
   }
 }
 
+function syncPostFromUrl() {
+  const postId = new URLSearchParams(window.location.search).get('post')
+  if (!postId) {
+    if (selected.value) {
+      selected.value = undefined
+      void feed()
+    }
+    return
+  }
+  const matched = posts.value.find(p => p.id === postId)
+  if (matched && selected.value?.id !== matched.id) {
+    openPost(matched, false)
+  }
+}
+
 function back() {
+  if (window.history.state?.hasPortalPrev && window.history.state?.forumPostId) {
+    window.history.back()
+    return
+  }
   selected.value = undefined
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('post')) {
+      url.searchParams.delete('post')
+      window.history.replaceState({ ...window.history.state, forumPostId: undefined }, '', url.toString())
+    }
+  } catch {
+    // ignore history errors
+  }
   void feed()
 }
 
-onMounted(() => feed())
+onMounted(() => {
+  window.addEventListener('popstate', syncPostFromUrl)
+  void feed()
+})
+onUnmounted(() => {
+  window.removeEventListener('popstate', syncPostFromUrl)
+})
 </script>
 
 <template>
