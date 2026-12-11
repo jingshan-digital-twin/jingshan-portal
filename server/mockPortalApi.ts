@@ -1,5 +1,5 @@
 import type { Connect, Plugin } from 'vite'
-import { forumApi } from './forum'
+import { forumApi } from './forum.ts'
 
 export function mockPortalApi(): Plugin {
   const handle: Connect.NextHandleFunction = (req, res, next) => {
